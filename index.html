@@ -1278,7 +1278,11 @@ function renderText(box,sp,tx,slideObj,inh){
   const bpChain=[bp, inh.layoutSp&&kid(kid(inh.layoutSp,NS.p,"txBody"),NS.a,"bodyPr"), inh.masterSp&&kid(kid(inh.masterSp,NS.p,"txBody"),NS.a,"bodyPr")].filter(Boolean);
   const bpa=(n,d)=>{for(const e of bpChain)if(e.hasAttribute(n))return e.getAttribute(n);return d};
   const inset=n=>(+bpa(n,n==="lIns"||n==="rIns"?91440:45720))/EMU_PT;
-  box.style.padding=`${inset("tIns")}px ${inset("rIns")}px ${inset("bIns")}px ${inset("lIns")}px`;
+  { // 內距加起來比框還大時，瀏覽器會把框撐大（細線、分隔條會變粗），這種情況內距設為 0
+    let pt=inset("tIns"),pr=inset("rIns"),pb=inset("bIns"),pl=inset("lIns"); const bw=parseFloat(box.style.width),bh=parseFloat(box.style.height);
+    if(bw===bw&&pl+pr>bw){pl=0;pr=0} if(bh===bh&&pt+pb>bh){pt=0;pb=0}
+    box.style.padding=`${pt}px ${pr}px ${pb}px ${pl}px`;
+  }
   const anchor=bpa("anchor","t"); box.style.justifyContent=anchor==="ctr"?"center":anchor==="b"?"flex-end":"flex-start";
   const na=bp&&kid(bp,NS.a,"normAutofit")||bpChain.map(e=>kid(e,NS.a,"normAutofit")).find(Boolean);
   const fscale=na&&na.getAttribute("fontScale")?+na.getAttribute("fontScale")/100000:1;
