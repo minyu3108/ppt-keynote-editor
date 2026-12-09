@@ -238,7 +238,8 @@ body.reading #reader{display:flex}
 <div id="ihelp" hidden><div class="card"><h3>圖示說明</h3><div id="ihBody" style="display:flex;flex-direction:column;gap:10px"></div><div class="acts" style="display:flex;justify-content:flex-end"><button id="ihClose" class="primary">關閉</button></div></div></div>
 <div id="pdfDlg" hidden><div class="card">
   <h3>匯出 PDF</h3>
-  <label class="opt"><input type="radio" name="pdfm" value="slides" checked><span>只有投影片<small>每頁一張，頁面大小同投影片</small></span></label>
+  <label class="opt"><input type="radio" name="pdfm" value="file" checked><span>只有投影片（直接產生）<small>頁面大小一定同投影片，不會問紙張；文字可選取、可搜尋（畫面是圖片）</small></span></label>
+  <label class="opt"><input type="radio" name="pdfm" value="slides"><span>只有投影片（列印方式）<small>文字可選取，但部分瀏覽器會要你自己選紙張</small></span></label>
   <label class="opt"><input type="radio" name="pdfm" value="both"><span>投影片＋講稿<small>A4 直式，上方投影片、下方講稿，適合列印</small></span></label>
   <label class="opt"><input type="radio" name="pdfm" value="notes"><span>只有講稿<small>A4 直式，依頁碼排出每一頁的講稿，節省紙張</small></span></label>
   <p class="sub">按「開始」後會開啟列印視窗：電腦選「另存為 PDF」；iPad／iPhone 按分享圖示再選「儲存到檔案」。PDF 內的圖片是預覽用的縮小版（最長邊 2000 像素）。選「只有投影片」時，若紙張大小不對（較舊的 iPad 可能發生），請改用有講稿的 A4 版本。</p>
@@ -1754,7 +1755,7 @@ async function exportPdf(mode){
   const W=S.size.cx/EMU_PT,Hh=S.size.cy/EMU_PT, A4W=700;
   const root=document.createElement("div"); root.id="printRoot"; document.body.appendChild(root);
   const st=document.createElement("style"); st.id="printStyle";
-  st.textContent=mode==="slides"?`@page{size:${W}px ${Hh}px;margin:0}`:`@page{size:A4 portrait;margin:12mm}`;
+  st.textContent=mode==="slides"?`@page{size:${W.toFixed(2)}pt ${Hh.toFixed(2)}pt;margin:0}`:`@page{size:A4 portrait;margin:12mm}`;
   document.head.appendChild(st);
   try{
     if(mode!=="notes"){
@@ -1767,10 +1768,10 @@ async function exportPdf(mode){
     for(let i=0;i<S.slides.length;i++){
       toast(`準備第 ${i+1}/${S.slides.length} 頁…`,8000);
       const pg=document.createElement("section"); pg.className="ppage "+mode; root.appendChild(pg);
-      if(mode==="slides")pg.style.cssText=`width:${W}px;height:${Hh}px`;
+      if(mode==="slides")pg.style.cssText=`width:${W.toFixed(2)}pt;height:${(Hh-0.3).toFixed(2)}pt;overflow:hidden;position:relative`;
       if(mode!=="slides"){const t=document.createElement("div");t.className="ptitle";t.textContent=`第 ${i+1} 頁`;pg.appendChild(t)}
       if(mode!=="notes"){
-        const host=document.createElement("div"); host.className="phost slidebox"; host.style.width=(mode==="slides"?W:A4W)+"px"; pg.appendChild(host);
+        const host=document.createElement("div"); host.className="phost slidebox"; host.style.width=(mode==="slides"?W:A4W)+"px"; if(mode==="slides"){host.style.transformOrigin="0 0";host.style.transform="scale(1.333333)"} pg.appendChild(host);
         await renderSlide(i,host,{hi:true});
       }
       if(mode!=="slides"){
@@ -1787,12 +1788,111 @@ async function exportPdf(mode){
     window.print();
   }catch(e){console.error(e);toast("匯出失敗："+(e.message||e),5000);root.remove();st.remove()}
 }
+
+/* ---- 直接產生 PDF 檔（不經過列印視窗，頁面大小一定等於投影片；內容是圖片，文字不能選取）---- */
+async function blobToDataUrl(u){const b=await (await fetch(u)).blob();return await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(b)})}
+
+// 把畫面上每一行文字的位置和內容抓出來，當作 PDF 裡看不見的文字層（可選取、可搜尋）
+function collectLines(el,Hh){
+  const out=[], base=el.getBoundingClientRect();
+  const tw=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);
+  let n; const rg=document.createRange();
+  while((n=tw.nextNode())){
+    const t=n.nodeValue; if(!t||!t.trim())continue;
+    let cur=null;
+    const flush=()=>{if(cur&&cur.s.trim())out.push(cur);cur=null};
+    for(let i=0;i<t.length;){
+      const cp=t.codePointAt(i), len=cp>0xFFFF?2:1;
+      rg.setStart(n,i); rg.setEnd(n,i+len);
+      const r=rg.getClientRects()[0]; i+=len;
+      if(!r||r.height<1){continue}
+      const x=r.left-base.left, y=r.top-base.top;
+      if(cur&&Math.abs(y-cur.y)<cur.h*0.5&&x>=cur.x2-2){cur.s+=String.fromCodePoint(cp);cur.x2=x+r.width;cur.n++}
+      else{flush();cur={s:String.fromCodePoint(cp),x,y,h:r.height,x2:x+r.width,n:1}}
+    }
+    flush();
+  }
+  return out.map(l=>({s:l.s,x:l.x,w:l.x2-l.x,y:Hh-(l.y+l.h*0.82),fs:l.h*0.85}));
+}
+async function slideToJpeg(i,host,W,Hh,sc,css){
+  const el=await renderSlide(i,host,{hi:true});
+  await Promise.all([...el.querySelectorAll("img")].map(im=>im.decode?im.decode().catch(()=>{}):0));
+  el.style.transform="none";
+  const lines=collectLines(el,Hh);
+  let xml=new XMLSerializer().serializeToString(el);
+  const urls=[...new Set(xml.match(/blob:[^"')\s&<]+/g)||[])];
+  for(const u of urls){let d=""; try{d=await blobToDataUrl(u)}catch(e){} xml=xml.split(u).join(d)}
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W*sc}" height="${Hh*sc}" viewBox="0 0 ${W} ${Hh}"><foreignObject width="${W}" height="${Hh}"><div xmlns="http://www.w3.org/1999/xhtml" style="width:${W}px;height:${Hh}px;position:relative;overflow:hidden;background:#fff"><style>${css}</style>${xml}</div></foreignObject></svg>`;
+  const img=new Image(); img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);
+  await img.decode();
+  const cv=document.createElement("canvas"); cv.width=Math.round(W*sc); cv.height=Math.round(Hh*sc);
+  const cx=cv.getContext("2d"); cx.fillStyle="#fff"; cx.fillRect(0,0,cv.width,cv.height); cx.drawImage(img,0,0,cv.width,cv.height);
+  const blob=await new Promise(r=>cv.toBlob(r,"image/jpeg",0.92));
+  return {data:new Uint8Array(await blob.arrayBuffer()),w:cv.width,h:cv.height,lines};
+}
+function buildPdf(pages,W,Hh){
+  const enc=new TextEncoder(), chunks=[], offs=[]; let pos=0;
+  const put=x=>{const b=typeof x==="string"?enc.encode(x):x; chunks.push(b); pos+=b.length};
+  const obj=(n,body)=>{offs[n]=pos; put(`${n} 0 obj\n`); put(body); put("\nendobj\n")};
+  const N=pages.length, cid=new Map(), cps=[0];
+  const hex4=v=>v.toString(16).padStart(4,"0");
+  // 先把每頁的文字層組成內容；每個字元對應一個編號（CID），再用 ToUnicode 說明它是哪個字
+  const texts=pages.map(p=>{let c="";
+    for(const l of p.lines||[]){
+      let h=""; for(const ch of l.s){const cp=ch.codePointAt(0); if(cp<32)continue; if(!cid.has(cp)&&cps.length<65000){cid.set(cp,cps.length);cps.push(cp)} if(cid.has(cp))h+=hex4(cid.get(cp))}
+      if(!h)continue;
+      const nat=h.length/4*l.fs, tz=Math.max(10,Math.min(400,l.w/nat*100));
+      c+=`BT 3 Tr /F1 ${l.fs.toFixed(2)} Tf ${tz.toFixed(1)} Tz 1 0 0 1 ${l.x.toFixed(2)} ${l.y.toFixed(2)} Tm <${h}> Tj ET\n`;
+    } return c});
+  const uni=cp=>{if(cp>0xFFFF){const v=cp-0x10000;return hex4(0xD800+(v>>10))+hex4(0xDC00+(v&0x3FF))}return hex4(cp)};
+  let cm="/CIDInit /ProcSet findresource begin\n12 dict begin\nbegincmap\n/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def\n/CMapName /Adobe-Identity-UCS def\n/CMapType 2 def\n1 begincodespacerange\n<0000> <FFFF>\nendcodespacerange\n";
+  for(let i=1;i<cps.length;i+=100){const part=cps.slice(i,i+100); cm+=`${part.length} beginbfchar\n`+part.map((cp,k)=>`<${hex4(i+k)}> <${uni(cp)}>`).join("\n")+"\nendbfchar\n"}
+  cm+="endcmap\nCMapName currentdict /CMap defineresource pop\nend\nend";
+  put("%PDF-1.4\n");
+  const kids=pages.map((_,i)=>`${7+i*3} 0 R`).join(" ");
+  obj(1,"<< /Type /Catalog /Pages 2 0 R >>");
+  obj(2,`<< /Type /Pages /Kids [${kids}] /Count ${N} >>`);
+  obj(3,"<< /Type /Font /Subtype /Type0 /BaseFont /SlideText /Encoding /Identity-H /DescendantFonts [4 0 R] /ToUnicode 6 0 R >>");
+  obj(4,"<< /Type /Font /Subtype /CIDFontType2 /BaseFont /SlideText /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /FontDescriptor 5 0 R /DW 1000 /CIDToGIDMap /Identity >>");
+  obj(5,"<< /Type /FontDescriptor /FontName /SlideText /Flags 4 /FontBBox [0 -200 1000 900] /ItalicAngle 0 /Ascent 880 /Descent -120 /CapHeight 700 /StemV 80 >>");
+  obj(6,`<< /Length ${enc.encode(cm).length} >>\nstream\n${cm}\nendstream`);
+  pages.forEach((p,i)=>{
+    const a=7+i*3, c=a+1, im=a+2, ct=`q ${W.toFixed(2)} 0 0 ${Hh.toFixed(2)} 0 0 cm /Im0 Do Q\n${texts[i]}`, cb=enc.encode(ct);
+    obj(a,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W.toFixed(2)} ${Hh.toFixed(2)}] /Resources << /XObject << /Im0 ${im} 0 R >> /Font << /F1 3 0 R >> >> /Contents ${c} 0 R >>`);
+    offs[c]=pos; put(`${c} 0 obj\n<< /Length ${cb.length} >>\nstream\n`); put(cb); put("\nendstream\nendobj\n");
+    offs[im]=pos; put(`${im} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${p.w} /Height ${p.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.data.length} >>\nstream\n`); put(p.data); put("\nendstream\nendobj\n");
+  });
+  const total=7+N*3, xr=pos;
+  put(`xref\n0 ${total}\n0000000000 65535 f \n`);
+  for(let n=1;n<total;n++)put(String(offs[n]).padStart(10,"0")+" 00000 n \n");
+  put(`trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF`);
+  return new Blob(chunks,{type:"application/pdf"});
+}
+async function exportPdfFile(){
+  const W=S.size.cx/EMU_PT,Hh=S.size.cy/EMU_PT, sc=Math.min(2,2400/W);
+  const css=[...document.styleSheets].map(ss=>{try{return [...ss.cssRules].filter(r=>r.type!==CSSRule.MEDIA_RULE||!/print/.test(r.conditionText||r.media.mediaText)).map(r=>r.cssText).join("\n")}catch(e){return ""}}).join("\n");
+  const host=document.createElement("div"); host.className="slidebox"; host.style.cssText=`position:absolute;left:-99999px;top:0;width:${W}px`; document.body.appendChild(host);
+  const pages=[];
+  try{
+    for(let i=0;i<S.slides.length;i++){
+      toast(`產生 PDF ${i+1}/${S.slides.length}…`,8000);
+      pages.push(await slideToJpeg(i,host,W,Hh,sc,css));
+      if(i%3===2)await new Promise(r=>setTimeout(r,0));
+    }
+    const blob=buildPdf(pages,W,Hh);
+    const a=document.createElement("a"); a.href=URL.createObjectURL(blob);
+    a.download=((S.name||"簡報").replace(/\.pptx$/i,""))+".pdf"; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+    toast("PDF 已產生",3000);
+  }catch(e){console.error(e);toast("產生失敗："+(e.message||e)+"，可改用列印方式",6000)}
+  finally{host.remove()}
+}
 window.addEventListener("afterprint",()=>{document.getElementById("printRoot")?.remove();document.getElementById("printStyle")?.remove()});
 function openPdfDlg(){ if(!document.body.classList.contains("loaded")){toast("請先開啟簡報");return} $("#pdfDlg").hidden=false }
 $("#btnPdf").onclick=openPdfDlg; $("#mmPdf").onclick=()=>{$("#moreMenu").classList.remove("open");openPdfDlg()};
 $("#pdfCancel").onclick=()=>{$("#pdfDlg").hidden=true};
 $("#pdfDlg").addEventListener("click",e=>{if(e.target.id==="pdfDlg")$("#pdfDlg").hidden=true});
-$("#pdfOk").onclick=()=>{const m=(document.querySelector('input[name=pdfm]:checked')||{}).value||"slides";$("#pdfDlg").hidden=true;exportPdf(m)};
+$("#pdfOk").onclick=()=>{const m=(document.querySelector('input[name=pdfm]:checked')||{}).value||"file";$("#pdfDlg").hidden=true;m==="file"?exportPdfFile():exportPdf(m)};
 $("#btnMore").onclick=e=>{e.stopPropagation();$("#moreMenu").classList.toggle("open")};
 document.addEventListener("click",e=>{if(!e.target.closest("#moreMenu"))$("#moreMenu").classList.remove("open")});
 $("#mmGF").onclick=()=>{$("#moreMenu").classList.remove("open");$("#btnGF").click()};
