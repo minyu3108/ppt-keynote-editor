@@ -68,6 +68,8 @@ body.loaded #empty{display:none}
 .prow .tools button,.prow .tools select{min-height:34px;padding:2px 9px;font-size:13px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
 .ribbon{position:sticky;top:-12px;z-index:6;margin:-12px -12px 4px;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
 .ribbon.off .rrow{opacity:.5}
+.rrow button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.fhint{font-size:12px;color:var(--sub);margin:0 0 4px}
 .rrow{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
 .rrow button,.rrow select{height:34px;min-height:34px;padding:0 8px;font-size:13px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--text)}
 .rrow button{min-width:34px}
@@ -323,7 +325,7 @@ function applyLines(sp,lines){
   let prev=pre?paras[pre-1]:null;
   newMid.forEach((ln,k)=>{
     let p;
-    if(k<oldMid.length){p=oldMid[k]; if(paraText(p)!==ln)setParaText(p,ln)}
+    if(k<oldMid.length){p=oldMid[k]; updateParaText(p,ln)}
     else{
       const src=prev||paras[old.length-suf]||paras[0];
       p=src?src.cloneNode(true):doc.createElementNS(NS.a,"a:p");
@@ -334,6 +336,86 @@ function applyLines(sp,lines){
     prev=p;
   });
   oldMid.slice(newMid.length).forEach(p=>p.remove());
+}
+/* ===== 段落內的 run 模型（讓格式可以只套用到選取的文字，編輯文字時也保留各段格式）===== */
+function paraUnits(p){
+  const out=[];
+  for(const c of p.children){
+    if(c.localName==="r"||c.localName==="fld"){const t=kid(c,NS.a,"t");out.push({el:c,kind:c.localName,len:t?t.textContent.length:0})}
+    else if(c.localName==="br")out.push({el:c,kind:"br",len:1});
+  }
+  return out;
+}
+function splitRunAt(p,off){
+  let pos=0;
+  for(const u of paraUnits(p)){
+    if(u.kind==="r"&&off>pos&&off<pos+u.len){
+      const t=kid(u.el,NS.a,"t"),txt=t.textContent,c=u.el.cloneNode(true);
+      kid(c,NS.a,"t").textContent=txt.slice(off-pos); t.textContent=txt.slice(0,off-pos); u.el.parentNode.insertBefore(c,u.el.nextSibling); return;
+    }
+    pos+=u.len;
+  }
+}
+function mergeRuns(p){
+  const ser=e=>{const r=kid(e,NS.a,"rPr");return r?new XMLSerializer().serializeToString(r):""};
+  let prev=null;
+  for(const c of [...p.children]){
+    if(c.localName==="r"){
+      if(prev&&ser(prev)===ser(c)){kid(prev,NS.a,"t").textContent+=kid(c,NS.a,"t").textContent;c.remove();continue}
+      prev=c;
+    }else prev=null;
+  }
+}
+function runAtOffset(p,off){
+  let pos=0,last=null;
+  for(const u of paraUnits(p)){
+    if(u.kind!=="br"){last=u.el; if(off>=pos&&off<pos+u.len)return u.el}
+    pos+=u.len;
+  }
+  return last;
+}
+function formatRange(p,from,to,fn){
+  splitRunAt(p,from); splitRunAt(p,to);
+  let pos=0;
+  for(const u of paraUnits(p)){const s0=pos,e0=pos+u.len;pos=e0; if(u.kind!=="br"&&s0>=from&&e0<=to&&u.len>0)fn(ensureRPr(p,u.el))}
+  mergeRuns(p);
+}
+function mkRun(doc,rPrSrc,text){
+  const r=doc.createElementNS(NS.a,"a:r"); if(rPrSrc)r.appendChild(renameEl(rPrSrc.cloneNode(true),"rPr"));
+  const t=doc.createElementNS(NS.a,"a:t"); t.textContent=text; r.appendChild(t); return r;
+}
+function mkBr(doc,rPrSrc){const b=doc.createElementNS(NS.a,"a:br"); if(rPrSrc)b.appendChild(renameEl(rPrSrc.cloneNode(true),"rPr")); return b}
+function updateParaText(p,nt){
+  const ot=paraText(p); if(ot===nt)return;
+  const doc=p.ownerDocument;
+  let a=0; while(a<ot.length&&a<nt.length&&ot[a]===nt[a])a++;
+  let b=0; while(b<ot.length-a&&b<nt.length-a&&ot[ot.length-1-b]===nt[nt.length-1-b])b++;
+  const ds=a,de=ot.length-b,ins=nt.slice(a,nt.length-b);
+  let lastRPr=null;
+  if(de>ds){
+    splitRunAt(p,ds); splitRunAt(p,de);
+    let pos=0;
+    for(const u of paraUnits(p)){const s0=pos,e0=pos+u.len;pos=e0; if(s0>=ds&&e0<=de){const rp=kid(u.el,NS.a,"rPr");if(rp)lastRPr=rp.cloneNode(true);u.el.remove()}}
+  }
+  if(ins!==""){
+    const parts=ins.split("↵"); splitRunAt(p,ds);
+    let left=null,right=null,pos=0;
+    for(const u of paraUnits(p)){const s0=pos,e0=pos+u.len;pos=e0; if(u.kind==="r"){if(e0===ds&&u.len>0)left=u.el; if(s0===ds&&!right)right=u.el}}
+    const mk=(src,list)=>{const out=[];list.forEach((txt,i)=>{if(i>0)out.push(mkBr(doc,src));if(txt!=="")out.push(mkRun(doc,src,txt))});return out};
+    if(left){
+      const src=kid(left,NS.a,"rPr"); const t=kid(left,NS.a,"t"); t.textContent+=parts[0];
+      let ref=left; for(const n of mk(src,["",...parts.slice(1)])){ref.parentNode.insertBefore(n,ref.nextSibling);ref=n}
+    }else if(right){
+      const src=kid(right,NS.a,"rPr"); for(const n of mk(src,parts))right.parentNode.insertBefore(n,right);
+    }else{
+      const endPr=kid(p,NS.a,"endParaRPr"); const src=lastRPr||(endPr?endPr:null);
+      const prevRun=[...p.children].filter(c=>c.localName==="r").pop(); const src2=src||(prevRun&&kid(prevRun,NS.a,"rPr"));
+      for(const n of mk(src2,parts))insertBeforeEnd(p,n,endPr);
+    }
+  }
+  const hasRun=[...p.children].some(c=>c.localName==="r"||c.localName==="fld");
+  if(!hasRun&&lastRPr&&!kid(p,NS.a,"endParaRPr"))p.appendChild(renameEl(lastRPr,"endParaRPr"));
+  mergeRuns(p);
 }
 function setParaText(p,text){
   const doc=p.ownerDocument;
@@ -1036,9 +1118,9 @@ function setAlignOn(p,v){
   let pPr=kid(p,NS.a,"pPr"); if(!pPr){pPr=p.ownerDocument.createElementNS(NS.a,"a:pPr");p.insertBefore(pPr,p.firstChild)}
   pPr.setAttribute("algn",v);
 }
-function effOf(slide,sp,p){
+function effOf(slide,sp,p,runEl){
   const tx=txBodyOf(sp); const pPr=kid(p,NS.a,"pPr"); const chain=styleChain(slide,sp,tx,paraLvl(p));
-  const runs=[...p.children].filter(c=>c.localName==="r"); const r=(runs[0]&&kid(runs[0],NS.a,"rPr"))||kid(p,NS.a,"endParaRPr");
+  const runs=[...p.children].filter(c=>c.localName==="r"); const r=(runEl&&kid(runEl,NS.a,"rPr"))||(runs[0]&&kid(runs[0],NS.a,"rPr"))||kid(p,NS.a,"endParaRPr");
   const flag=a=>chainDefRPr(chain,pPr,r,x=>x.getAttribute(a));
   const face=n=>{const v=chainDefRPr(chain,pPr,r,x=>{const e=kid(x,NS.a,n);return e?e.getAttribute("typeface"):null});return themeFont(v)||""};
   return {
@@ -1060,8 +1142,9 @@ function makeRibbon(opts){
     if(!st.slide)return; markDirty(st.slide.path); const c=S.cur;
     debounce("fmt",async()=>{await renderSlide(c,$("#preview"),{collect:[]});await refreshThumb(c)},250); refresh();
   };
-  const fmt=fn=>{const ps=st.getParas(); if(!ps.length)return; applyFmt(ps,fn); changed()};
-  const eff=()=>{const ps=st.getParas(); return ps.length&&st.sp?effOf(st.slide,st.sp,ps[0]):null};
+  const rangesNow=()=>{const ps=st.getParas();if(!ps.length)return [];return st.getRanges?st.getRanges():ps.map(p=>({p,from:null,to:null}))};
+  const fmt=fn=>{const rs=rangesNow(); if(!rs.length)return; for(const r of rs){if(r.from==null)applyFmt([r.p],fn);else formatRange(r.p,r.from,r.to,fn)} changed()};
+  const eff=()=>{const rs=rangesNow(); if(!rs.length||!st.sp)return null; const r=rs[0]; return effOf(st.slide,st.sp,r.p,r.from!=null?runAtOffset(r.p,r.from):null)};
   // 第一列：字型與字級
   const r1=row(); const zh=sel(r1,"中文字型"), en=sel(r1,"英數字型"), sz=sel(r1,"字級");
   fill(sz,SIZES.map(v=>[v,v])); 
@@ -1077,7 +1160,8 @@ function makeRibbon(opts){
   const bC=btn(r2,'<span class="clr"><span>A</span><i></i></span>',"文字顏色",()=>{pal.classList.toggle("open")});
   sep(r2);
   const al={};
-  for(const [v,t,ti] of [["l","≡","靠左"],["ctr","☰","置中"],["r","≣","靠右"]])al[v]=btn(r2,t,ti,()=>{const ps=st.getParas();ps.forEach(p=>setAlignOn(p,v));changed()});
+  const ico=d=>`<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="${d}"/></svg>`;
+  for(const [v,t,ti] of [["l",ico("M2 4h14M2 8h9M2 12h14M2 16h9"),"靠左對齊"],["ctr",ico("M2 4h14M5 8h8M2 12h14M5 16h8"),"置中對齊"],["r",ico("M2 4h14M7 8h9M2 12h14M7 16h9"),"靠右對齊"]])al[v]=btn(r2,t,ti,()=>{const ps=st.getParas();ps.forEach(p=>setAlignOn(p,v));changed()});
   // 第三列：符號、縮排、順序（僅文字框）
   let listSel=null,chk=null;
   if(opts.structure){
@@ -1125,7 +1209,7 @@ function markerOf(slide,sp,p){
   if(b.k==="char")return dingbat(b.ch,b.font); if(b.k==="num")return "#"; return "";
 }
 function buildTextPane(){
-  const pane=$("#pText"); const top=pane.scrollTop; pane.innerHTML=""; pane.appendChild(TR.el);
+  const pane=$("#pText"); const top=pane.scrollTop; pane.innerHTML=""; pane.appendChild(TR.el); {const fh=document.createElement("div");fh.className="fhint";fh.textContent="先選取文字再按格式，只會改選取的部分；沒有選取時改整個段落。";pane.appendChild(fh)}
   const slide=S.slides[S.cur]; const boxes=UI.textBoxes.filter(sp=>shapeParas(sp).length);
   if(!boxes.length){const h=document.createElement("div");h.className="hint";h.textContent="這一頁沒有可編輯的文字框。";pane.appendChild(h);TR.setTarget({slide,sp:null,p:null,getParas:()=>[]});return}
   let focusTa=null;
@@ -1141,7 +1225,10 @@ function buildTextPane(){
       ta.addEventListener("focus",()=>{
         pane.querySelectorAll(".prow2.sel").forEach(x=>x.classList.remove("sel")); row.classList.add("sel");
         const after=(nsi,npi)=>{UI.pendingFocus={si:nsi,pi:npi};markDirty(slide.path);redrawCurrent(true)};
-        TR.setTarget({slide,sp,p,si,pi,getParas:()=>TR.st.whole?shapeParas(sp):[p],ops:{
+        TR.setTarget({slide,sp,p,si,pi,ta,sel:{start:ta.selectionStart,end:ta.selectionEnd},
+          getParas:()=>TR.st.whole?shapeParas(sp):[p],
+          getRanges:()=>{if(TR.st.whole)return shapeParas(sp).map(x=>({p:x,from:null,to:null}));const q=TR.st.sel;if(!q||q.start===q.end)return [{p,from:null,to:null}];return [{p,from:q.start,to:q.end}]},
+          ops:{
           indent:d=>{TR.st.getParas().forEach(x=>changeLevel(x,d));after(si,pi)},
           list:v=>{TR.st.getParas().forEach(x=>setListType(x,v));after(si,pi)},
           up:()=>{const pr=p.previousElementSibling;if(pr&&pr.localName==="p"){p.parentNode.insertBefore(p,pr);after(si,pi-1)}},
@@ -1151,9 +1238,10 @@ function buildTextPane(){
         }});
       });
       ta.addEventListener("input",()=>{
-        setParaText(p,ta.value.replace(/\n/g,"↵")); markDirty(slide.path); ta.rows=Math.max(1,ta.value.split("\n").length); mk.textContent=markerOf(slide,sp,p);
+        updateParaText(p,ta.value.replace(/\n/g,"↵")); markDirty(slide.path); ta.rows=Math.max(1,ta.value.split("\n").length); mk.textContent=markerOf(slide,sp,p);
         const c=S.cur; debounce("tx",async()=>{await renderSlide(c,$("#preview"),{collect:[]});await refreshThumb(c)},350);
       });
+      ta._rib=TR; ta.addEventListener("blur",()=>{if(TR.st.ta===ta)TR.st.sel={start:ta.selectionStart,end:ta.selectionEnd}});
       if(UI.pendingFocus&&UI.pendingFocus.si===si&&UI.pendingFocus.pi===pi)focusTa=ta;
       row.append(mk,ta); w.appendChild(row);
     });
@@ -1194,7 +1282,7 @@ function tableOp(gf,tbl,op,r,c){
   return true;
 }
 function buildTablePane(){
-  const pane=$("#pTable"); pane.innerHTML=""; pane.appendChild(TB.el);
+  const pane=$("#pTable"); pane.innerHTML=""; pane.appendChild(TB.el); {const fh=document.createElement("div");fh.className="fhint";fh.textContent="先選取儲存格內的文字再按格式，只會改選取的部分；沒有選取時改整個儲存格。";pane.appendChild(fh)}
   const slide=S.slides[S.cur]; const gfs=slideTables(slide);
   $("#tTable").textContent=gfs.length?`表格 (${gfs.length})`:"表格";
   TB.setTarget({slide,sp:null,p:null,getParas:()=>[]});
@@ -1222,17 +1310,20 @@ function buildTablePane(){
         const td=document.createElement("td"); td.style.cssText="border:1px solid var(--line);padding:2px;vertical-align:top;min-width:100px";
         if(tc.getAttribute("hMerge")==="1"||tc.getAttribute("vMerge")==="1"){td.style.background="var(--hover)";td.innerHTML='<span class="hint">（合併）</span>';row.appendChild(td);return}
         if(+tc.getAttribute("gridSpan")>1)td.colSpan=+tc.getAttribute("gridSpan"); if(+tc.getAttribute("rowSpan")>1)td.rowSpan=+tc.getAttribute("rowSpan");
-        const ta=document.createElement("textarea"); ta.value=shapeParas(tc).map(paraText).join("\n").replace(/↵/g,"\n"); ta.rows=Math.max(1,ta.value.split("\n").length);
+        const ta=document.createElement("textarea"); ta.value=shapeParas(tc).map(paraText).join("\n"); ta.title="「↵」代表儲存格內的換行"; ta.rows=Math.max(1,ta.value.split("\n").length);
         ta.style.cssText="width:100%;min-height:34px;border:0;background:transparent;resize:none;padding:4px;line-height:1.4";
         td.style.outline=(sel.r===ri&&sel.c===ci)?"2px solid var(--accent)":"none";
         ta.addEventListener("focus",()=>{
           sel.r=ri;sel.c=ci;[...pane.querySelectorAll("td")].forEach(x=>x.style.outline="none");td.style.outline="2px solid var(--accent)";
-          TB.setTarget({slide,sp:tc,p:null,getParas:()=>shapeParas(tc)});
+          TB.setTarget({slide,sp:tc,p:null,ta,sel:{start:ta.selectionStart,end:ta.selectionEnd},getParas:()=>shapeParas(tc),
+            getRanges:()=>{const ps=shapeParas(tc),q=TB.st.sel; if(!q||q.start===q.end)return ps.map(x=>({p:x,from:null,to:null}));
+              let pos=0;const out=[];for(const x of ps){const len=paraText(x).length,ps0=pos,pe=pos+len;pos=pe+1;const f=Math.max(q.start,ps0),t=Math.min(q.end,pe);if(t>f)out.push({p:x,from:f-ps0,to:t-ps0})}return out}});
         });
         ta.addEventListener("input",()=>{
           applyLines(tc,ta.value.split("\n")); markDirty(slide.path); ta.rows=Math.max(1,ta.value.split("\n").length);
           const c=S.cur; debounce("tx",async()=>{await renderSlide(c,$("#preview"),{collect:[]});await refreshThumb(c)},350);
         });
+        ta._rib=TB; ta.addEventListener("blur",()=>{if(TB.st.ta===ta)TB.st.sel={start:ta.selectionStart,end:ta.selectionEnd}});
         td.appendChild(ta); row.appendChild(td);
       });
       t.appendChild(row);
@@ -1317,6 +1408,10 @@ async function replacePicture(slide,pic,file,mode){
   markDirty(slide.path);
   await redrawCurrent(true); buildImagePane();
 }
+document.addEventListener("selectionchange",()=>{
+  const ta=document.activeElement; if(!ta||ta.tagName!=="TEXTAREA"||!ta._rib||ta._rib.st.ta!==ta)return;
+  ta._rib.st.sel={start:ta.selectionStart,end:ta.selectionEnd}; ta._rib.refresh();
+});
 $("#preview").addEventListener("click",e=>{const b=e.target.closest("[data-pic]"); if(!b)return; UI.picSel=+b.dataset.pic; showTab("image"); buildImagePane()});
 function renderReader(){
   const body=$("#rBody"); body.innerHTML="";
