@@ -277,23 +277,27 @@ async function readNotes(slide){
   return shapeParas(sp).map(paraText);
 }
 
-/* 以「行」為單位回寫段落：行數相同時只改有變動的段落，保留其餘段落格式 */
+/* 以「行」為單位回寫段落：沒改動的段落原樣保留；新增的行複製前一段的格式（項目符號、編號、縮排）*/
 function applyLines(sp,lines){
-  const tx=kid(sp,NS.p,"txBody"); const paras=kids(tx,NS.a,"p");
-  const old=paras.map(paraText);
-  const same=old.length===lines.length;
-  if(same){
-    lines.forEach((ln,i)=>{if(ln!==old[i])setParaText(paras[i],ln)});
-    return;
-  }
-  // 行數改變：以第一段（或最後一段）為樣板重建
-  const tpl=(paras[0]||null);
-  paras.forEach(p=>p.remove());
-  lines.forEach((ln,i)=>{
-    const src=paras[Math.min(i,paras.length-1)]||tpl;
-    const p=src?src.cloneNode(true):tx.ownerDocument.createElementNS(NS.a,"a:p");
-    setParaText(p,ln); tx.appendChild(p);
+  const tx=kid(sp,NS.p,"txBody"); const doc=tx.ownerDocument;
+  const paras=kids(tx,NS.a,"p"); const old=paras.map(paraText);
+  let pre=0; while(pre<old.length&&pre<lines.length&&old[pre]===lines[pre])pre++;
+  let suf=0; while(suf<old.length-pre&&suf<lines.length-pre&&old[old.length-1-suf]===lines[lines.length-1-suf])suf++;
+  const oldMid=paras.slice(pre,old.length-suf), newMid=lines.slice(pre,lines.length-suf);
+  let prev=pre?paras[pre-1]:null;
+  newMid.forEach((ln,k)=>{
+    let p;
+    if(k<oldMid.length){p=oldMid[k]; if(paraText(p)!==ln)setParaText(p,ln)}
+    else{
+      const src=prev||paras[old.length-suf]||paras[0];
+      p=src?src.cloneNode(true):doc.createElementNS(NS.a,"a:p");
+      setParaText(p,ln);
+      if(prev&&prev.parentNode===tx)tx.insertBefore(p,prev.nextSibling);
+      else tx.insertBefore(p,kids(tx,NS.a,"p")[0]||null);
+    }
+    prev=p;
   });
+  oldMid.slice(newMid.length).forEach(p=>p.remove());
 }
 function setParaText(p,text){
   const doc=p.ownerDocument;
@@ -851,7 +855,13 @@ function buildTextPane(){
     const bIn=document.createElement("button"); bIn.textContent="⇥ 增加縮排"; bIn.style.cssText=bOut.style.cssText;
     bOut.onclick=()=>{shiftIndent(ta,-1);ta.focus()}; bIn.onclick=()=>{shiftIndent(ta,1);ta.focus()};
     bar.append(bOut,bIn);
-    ta.addEventListener("keydown",e=>{if(e.key==="Tab"){e.preventDefault();shiftIndent(ta,e.shiftKey?-1:1)}}); ta.rows=Math.min(8,Math.max(2,ta.value.split("\n").length));
+    ta.addEventListener("keydown",e=>{
+      if(e.key==="Tab"){e.preventDefault();shiftIndent(ta,e.shiftKey?-1:1)}
+      else if(e.key==="Enter"&&!e.isComposing&&ta.selectionStart===ta.selectionEnd){
+        const v=ta.value,a=ta.selectionStart; const ls=v.lastIndexOf("\n",a-1)+1; const tabs=v.slice(ls).match(/^\t*/)[0];
+        if(tabs){e.preventDefault();const ins="\n"+tabs; ta.setRangeText(ins,a,a,"end"); ta.dispatchEvent(new Event("input"))}
+      }
+    }); ta.rows=Math.min(8,Math.max(2,ta.value.split("\n").length));
     ta.addEventListener("input",()=>{
       applyShapeLines(sp,ta.value.split("\n")); markDirty(S.slides[S.cur].path);
       const cur=S.cur; debounce("tx",async()=>{await renderSlide(cur,$("#preview"),{collect:[]});await refreshThumb(cur)},350);
