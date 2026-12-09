@@ -14,6 +14,7 @@ body.dark{
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{background:var(--bg);color:var(--text);font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
 button,select,textarea,input{font:inherit;color:inherit}
 button{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 14px;min-height:42px;cursor:pointer}
@@ -880,6 +881,22 @@ const FA={
  "georgia":{l:['Georgia','Times New Roman'],g:"serif"},"cambria":{l:['Cambria','Georgia'],g:"serif"},
  "courier new":{l:['Courier New','Courier','Menlo'],g:"monospace"},"consolas":{l:['Consolas','Menlo','Courier New'],g:"monospace"}
 };
+
+/* 字型檢查：系統的 Times New Roman／Arial／Calibri 如果字寬和內嵌的相容字型一樣（真的字型或相容字型），就用系統的；
+   不一樣（例如 Android 把它換成別的 serif），就把內嵌字型提到最前面，讓各裝置排版一致 */
+(async function fontCheck(){
+  try{
+    const pairs=[[TNR,'Times New Roman','TinosEmb','serif'],[FA.arial.l,'Arial','ArimoEmb','sans-serif'],[FA.calibri.l,'Calibri','CarlitoEmb','sans-serif']];
+    await Promise.all(pairs.map(([,,e])=>document.fonts.load(`16px ${e}`).catch(()=>{})));
+    const cv=document.createElement("canvas").getContext("2d"), T="The quick brown fox jumps over the lazy dog 0123456789 WMiwl";
+    const w=f=>{cv.font=`100px ${f}`;return cv.measureText(T).width};
+    for(const [arr,sys,emb,gen] of pairs){
+      const ws=w(`"${sys}",monospace`), we=w(`${emb},monospace`), wm=w("monospace");
+      const sysReal=Math.abs(ws-wm)>1; // 系統有這個字型（或有別名）
+      if(!sysReal||Math.abs(ws-we)>we*0.003){const i=arr.indexOf(emb); if(i>0){arr.splice(i,1);arr.unshift(emb)}}
+    }
+  }catch(e){}
+})();
 function fontFamilyFor(lat,ea){
   const faces=[themeFont(lat),themeFont(ea)].filter(Boolean);
   const list=[]; let g=null;
@@ -1171,10 +1188,10 @@ function prefetchSlide(k){
 }
 /* 把還沒載入的圖片接上網址；hi 為目前顯示的頁面 */
 function hookImages(el,hi){
-  el.querySelectorAll("img[data-p]").forEach(im=>{
-    const pth=im.dataset.p; if(im.getAttribute("src"))return;
-    imageUrl(pth,hi?"hi":undefined).then(u=>{if(u)im.src=u});
-  });
+  return Promise.all([...el.querySelectorAll("img[data-p]")].map(im=>{
+    const pth=im.dataset.p; if(im.getAttribute("src"))return null;
+    return imageUrl(pth,hi?"hi":undefined).then(u=>{if(u)im.src=u}).catch(()=>{});
+  }));
 }
 function xfrmOf(spPr){
   const x=spPr&&kid(spPr,NS.a,"xfrm"); if(!x)return null;
@@ -1499,7 +1516,7 @@ async function _renderSlide(idx,host,opts={}){
   fit(host);
   fitAutofit(el);
   hangPunct(el);
-  hookImages(el,!!opts.hi);
+  el._ready=hookImages(el,!!opts.hi);
   return el;
 }
 function fit(host){
@@ -2041,6 +2058,7 @@ function collectLines(el,Hh){
 }
 async function slideToJpeg(i,host,W,Hh,sc,css,q){
   const el=await renderSlide(i,host,{hi:true});
+  await el._ready; // 圖片是非同步載入的，平板較慢，一定要等載入完才轉成圖
   await Promise.all([...el.querySelectorAll("img")].map(im=>im.decode?im.decode().catch(()=>{}):0));
   el.style.transform="none";
   const lines=collectLines(el,Hh);
