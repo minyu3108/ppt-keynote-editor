@@ -66,6 +66,32 @@ body.loaded #empty{display:none}
 .prow{border:1px solid var(--line);border-radius:8px;padding:6px;margin-bottom:6px;background:var(--panel)}
 .prow .tools{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
 .prow .tools button,.prow .tools select{min-height:34px;padding:2px 9px;font-size:13px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.ribbon{position:sticky;top:-12px;z-index:6;margin:-12px -12px 4px;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
+.ribbon.off .rrow{opacity:.5}
+.rrow{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+.rrow button,.rrow select{height:34px;min-height:34px;padding:0 8px;font-size:13px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--text)}
+.rrow button{min-width:34px}
+.rrow .sep{width:1px;height:22px;background:var(--line);margin:0 2px}
+.rrow label{font-size:12px;color:var(--sub);display:flex;align-items:center;gap:4px;margin-left:auto}
+.rrow .clr{display:inline-flex;flex-direction:column;align-items:center;line-height:1;gap:1px;padding-top:3px}
+.rrow .clr i{display:block;width:18px;height:4px;border-radius:1px;border:1px solid var(--line)}
+.pal{position:absolute;left:12px;top:100%;margin-top:4px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px;box-shadow:0 6px 20px rgba(0,0,0,.25);display:none;width:244px}
+.pal.open{display:block}
+.pal .grid{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin-bottom:6px}
+.pal .grid.s{grid-template-columns:repeat(7,1fr)}
+.pal .sw{height:20px;border-radius:4px;border:1px solid rgba(0,0,0,.25);padding:0;min-height:0;min-width:0}
+.pal .cap{font-size:11px;color:var(--sub);margin:2px 0 4px}
+.pal .acts{display:flex;gap:6px;align-items:center}
+.pal .acts button{height:30px;min-height:30px;font-size:12px}
+.pal input[type=color]{width:44px;height:30px;padding:0;border:1px solid var(--line);border-radius:6px;background:none}
+.prow2{display:flex;align-items:flex-start;gap:4px;margin-bottom:4px}
+.prow2 .mk{flex:none;width:22px;text-align:right;color:var(--sub);font-size:13px;padding-top:9px}
+.prow2 textarea{flex:1;min-height:36px!important;padding:6px 8px!important;line-height:1.45!important}
+.prow2.sel textarea{outline:2px solid var(--accent)}
+.imgcard{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--bg)}
+.imgcard.sel{outline:2px solid var(--accent)}
+.imgcard .th{width:96px;height:64px;object-fit:contain;background:var(--panel);border-radius:6px;border:1px solid var(--line);flex:none}
+.imgcard .meta{flex:1;min-width:0;font-size:13px;color:var(--sub);word-break:break-all}
 .shape textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--panel);resize:vertical;min-height:44px;line-height:1.5}
 
 /* 閱讀模式 */
@@ -105,6 +131,7 @@ body.reading #reader{display:flex}
   </span>
   <button id="btnDark" title="深色模式">深色</button>
   <button id="btnSave" disabled>下載 .pptx</button>
+  <input type="file" id="imgFile" accept="image/*" hidden>
   <input type="file" id="file" accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation" hidden>
 </header>
 
@@ -131,6 +158,7 @@ body.reading #reader{display:flex}
         <button id="tNotes" class="on">講稿</button>
         <button id="tText">投影片文字</button>
         <button id="tTable">表格</button>
+        <button id="tImage">圖片</button>
       </div>
       <div class="pane on" id="pNotes">
         <textarea id="notesEdit" placeholder="在這裡輸入這一頁的講稿；每一行會成為一個段落。"></textarea>
@@ -138,6 +166,7 @@ body.reading #reader{display:flex}
       </div>
       <div class="pane" id="pText"></div>
       <div class="pane" id="pTable"></div>
+      <div class="pane" id="pImage"></div>
     </div>
   </div>
 
@@ -436,20 +465,28 @@ function themeFont(face){
   return face;
 }
 
-/* 字型別名：平板上不一定有 Windows 字型，依序嘗試對應字型 */
+/* 字型別名：平板上不一定有 Windows 字型，依序嘗試對應字型；g 是最後使用的通用字型族 */
 const KAI=['標楷體','DFKai-SB','BiauKai','Kaiti TC','KaiTi','STKaiti','Noto Serif TC'];
 const TNR=['Times New Roman','Times','Liberation Serif','Tinos'];
-const FONT_ALIAS={"標楷體":KAI,"dfkai-sb":KAI,"biaukai":KAI,"kaiti tc":KAI,"kaiti":KAI,"times new roman":TNR,"times":TNR};
-const SERIF_SET=new Set([...KAI,...TNR].map(x=>x.toLowerCase()));
+const MING=['PMingLiU','新細明體','MingLiU','細明體','Songti TC','Noto Serif TC'];
+const JH=['Microsoft JhengHei','微軟正黑體','PingFang TC','Noto Sans TC'];
+const FA={
+ "標楷體":{l:KAI,g:"serif"},"dfkai-sb":{l:KAI,g:"serif"},"biaukai":{l:KAI,g:"serif"},"kaiti tc":{l:KAI,g:"serif"},"kaiti":{l:KAI,g:"serif"},
+ "times new roman":{l:TNR,g:"serif"},"times":{l:TNR,g:"serif"},
+ "新細明體":{l:MING,g:"serif"},"pmingliu":{l:MING,g:"serif"},"細明體":{l:MING,g:"serif"},"mingliu":{l:MING,g:"serif"},
+ "微軟正黑體":{l:JH,g:"sans-serif"},"microsoft jhenghei":{l:JH,g:"sans-serif"},
+ "noto sans tc":{l:['Noto Sans TC','思源黑體','PingFang TC'],g:"sans-serif"},"noto serif tc":{l:['Noto Serif TC','思源宋體','Songti TC'],g:"serif"},
+ "arial":{l:['Arial','Helvetica','Liberation Sans'],g:"sans-serif"},"calibri":{l:['Calibri','Carlito'],g:"sans-serif"},
+ "verdana":{l:['Verdana','DejaVu Sans'],g:"sans-serif"},"segoe ui":{l:['Segoe UI','Helvetica Neue'],g:"sans-serif"},"tahoma":{l:['Tahoma','Verdana'],g:"sans-serif"},
+ "georgia":{l:['Georgia','Times New Roman'],g:"serif"},"cambria":{l:['Cambria','Georgia'],g:"serif"},
+ "courier new":{l:['Courier New','Courier','Menlo'],g:"monospace"},"consolas":{l:['Consolas','Menlo','Courier New'],g:"monospace"}
+};
 function fontFamilyFor(lat,ea){
   const faces=[themeFont(lat),themeFont(ea)].filter(Boolean);
-  const list=[]; let serif=false;
-  for(const f of faces){
-    const al=FONT_ALIAS[f.toLowerCase()]||FONT_ALIAS[f];
-    if(al){list.push(...al);serif=true}else list.push(f);
-  }
+  const list=[]; let g=null;
+  for(const f of faces){const al=FA[f.toLowerCase()]; if(al){list.push(...al.l);g=g||al.g}else list.push(f)}
   const q=list.map(f=>`"${f}"`);
-  const base=serif?['"Noto Serif TC"','"Songti TC"','"PMingLiU"','serif']:['"PingFang TC"','"Microsoft JhengHei"','"Noto Sans TC"','sans-serif'];
+  const base={"serif":['"Noto Serif TC"','"Songti TC"','"PMingLiU"','serif'],"monospace":['"PingFang TC"','"Noto Sans TC"','monospace']}[g]||['"PingFang TC"','"Microsoft JhengHei"','"Noto Sans TC"','sans-serif'];
   return [...new Set(q.concat(base))].join(",");
 }
 /* 項目符號：Wingdings／Symbol 等符號字型的字元對照成 Unicode（只列 PowerPoint 常見的項目符號） */
@@ -725,6 +762,7 @@ async function renderPic(parent,pic,slideObj,grp){
   const blip=pic.getElementsByTagNameNS(NS.a,"blip")[0]; const rid=blip&&blip.getAttributeNS(NS.r,"embed");
   const rel=rid&&slideObj.rels[rid]; const url=rel&&rel.path?await imageUrl(rel.path):null;
   const box=document.createElement("div"); placeBox(box,b,grp); box.style.overflow="hidden";
+  if(slideObj.path){box.dataset.pic=[...slideObj.doc.getElementsByTagNameNS(NS.p,"pic")].indexOf(pic); box.style.cursor="pointer"}
   if(!url){box.style.background="#e5e7eb";parent.appendChild(box);return}
   const img=document.createElement("img"); img.src=url; img.draggable=false;
   const src=path(pic,"p:blipFill","a:srcRect"); const g=n=>src?+(src.getAttribute(n)||0)/100000:0;
@@ -912,7 +950,7 @@ async function goto(i){
   const collect=[]; UI.textBoxes=collect;
   if(UI.mode==="edit"){
     await renderSlide(i,$("#preview"),{collect});
-    fillNotesEditor(); buildTextPane(); buildTablePane();
+    fillNotesEditor(); buildTextPane(); buildTablePane(); buildImagePane();
   }else{
     await renderSlide(i,$("#rMini"));
     renderReader();
@@ -969,48 +1007,162 @@ async function redrawCurrent(keepScroll){
   if(keepScroll){buildTextPane();pane.scrollTop=top}
   refreshThumb(cur);
 }
-function structChanged(){markDirty(S.slides[S.cur].path);redrawCurrent(true)}
+/* ===== 格式工具列（仿 PowerPoint 常用格式，集中在面板最上方）===== */
+const ZH_FONTS=[["微軟正黑體","微軟正黑體"],["標楷體","標楷體"],["新細明體","新細明體"],["細明體","細明體"],["Noto Sans TC","思源黑體"],["Noto Serif TC","思源宋體"]];
+const EN_FONTS=["Arial","Calibri","Verdana","Segoe UI","Tahoma","Times New Roman","Georgia","Cambria","Courier New","Consolas"];
+const SIZES=[8,9,10,11,12,14,16,18,20,24,28,32,36,40,44,48,54,60,72,80,96];
+const STD_COLORS=[["000000","黑"],["FFFFFF","白"],["7F7F7F","灰"],["C00000","深紅"],["FF0000","紅"],["FFC000","橘"],["FFFF00","黃"],["92D050","淺綠"],["00B050","綠"],["00B0F0","淺藍"],["0070C0","藍"],["002060","深藍"],["7030A0","紫"],["FF66CC","粉紅"]];
+const THEME_COLORS=["tx1","bg1","tx2","bg2","accent1","accent2","accent3","accent4","accent5","accent6"];
+const RPR_ORDER=["ln","noFill","solidFill","gradFill","blipFill","pattFill","grpFill","effectLst","effectDag","highlight","uLnTx","uLn","uFillTx","uFill","latin","ea","cs","sym","hlinkClick","hlinkMouseOver","rtl","extLst"];
+function ensureRPr(p,r){
+  let rPr=r?kid(r,NS.a,"rPr"):kid(p,NS.a,"endParaRPr");
+  if(!rPr){rPr=p.ownerDocument.createElementNS(NS.a,r?"a:rPr":"a:endParaRPr"); if(r)r.insertBefore(rPr,r.firstChild); else p.appendChild(rPr)}
+  return rPr;
+}
+function placeInRPr(rPr,el){const i=RPR_ORDER.indexOf(el.localName);const next=[...rPr.children].find(c=>RPR_ORDER.indexOf(c.localName)>i);rPr.insertBefore(el,next||null)}
+function fmtTargets(p){const runs=[...p.children].filter(c=>c.localName==="r"||c.localName==="fld");return runs.length?runs.map(r=>ensureRPr(p,r)):[ensureRPr(p,null)]}
+function applyFmt(paras,fn){for(const p of paras)for(const rPr of fmtTargets(p))fn(rPr)}
+function setColorOn(rPr,spec){
+  for(const n of ["noFill","solidFill","gradFill","blipFill","pattFill","grpFill"])for(const e of kids(rPr,NS.a,n))e.remove();
+  if(!spec)return;
+  const doc=rPr.ownerDocument; const sf=doc.createElementNS(NS.a,"a:solidFill");
+  const c=doc.createElementNS(NS.a,spec.scheme?"a:schemeClr":"a:srgbClr"); c.setAttribute("val",spec.scheme||spec.hex); sf.appendChild(c); placeInRPr(rPr,sf);
+}
+function setFontOn(rPr,kind,face){
+  for(const e of kids(rPr,NS.a,kind))e.remove();
+  const e=rPr.ownerDocument.createElementNS(NS.a,"a:"+kind); e.setAttribute("typeface",face); placeInRPr(rPr,e);
+}
+function setAlignOn(p,v){
+  let pPr=kid(p,NS.a,"pPr"); if(!pPr){pPr=p.ownerDocument.createElementNS(NS.a,"a:pPr");p.insertBefore(pPr,p.firstChild)}
+  pPr.setAttribute("algn",v);
+}
+function effOf(slide,sp,p){
+  const tx=txBodyOf(sp); const pPr=kid(p,NS.a,"pPr"); const chain=styleChain(slide,sp,tx,paraLvl(p));
+  const runs=[...p.children].filter(c=>c.localName==="r"); const r=(runs[0]&&kid(runs[0],NS.a,"rPr"))||kid(p,NS.a,"endParaRPr");
+  const flag=a=>chainDefRPr(chain,pPr,r,x=>x.getAttribute(a));
+  const face=n=>{const v=chainDefRPr(chain,pPr,r,x=>{const e=kid(x,NS.a,n);return e?e.getAttribute("typeface"):null});return themeFont(v)||""};
+  return {
+    sz:chainDefRPr(chain,pPr,r,x=>x.getAttribute("sz")?+x.getAttribute("sz")/100:null)||18,
+    b:flag("b")==="1",i:flag("i")==="1",u:!!flag("u")&&flag("u")!=="none",
+    color:chainDefRPr(chain,pPr,r,x=>{const sf=kid(x,NS.a,"solidFill");return sf?colorOf(sf):null})||"#000000",
+    latin:face("latin"),ea:face("ea"),algn:chainAttr(chain,pPr,"algn")||"l"
+  };
+}
+function makeRibbon(opts){
+  const el=document.createElement("div"); el.className="ribbon off";
+  const st={slide:null,sp:null,p:null,getParas:()=>[],ops:{}};
+  const row=()=>{const r=document.createElement("div");r.className="rrow";el.appendChild(r);return r};
+  const btn=(par,txt,title,fn)=>{const b=document.createElement("button");b.type="button";b.innerHTML=txt;b.title=title;b.addEventListener("mousedown",e=>e.preventDefault());b.onclick=fn;par.appendChild(b);return b};
+  const sep=par=>{const x=document.createElement("span");x.className="sep";par.appendChild(x)};
+  const sel=(par,title)=>{const x=document.createElement("select");x.title=title;par.appendChild(x);return x};
+  const fill=(x,items)=>{x.innerHTML="";for(const [v,t] of items){const o=document.createElement("option");o.value=v;o.textContent=t;x.appendChild(o)}};
+  const changed=()=>{
+    if(!st.slide)return; markDirty(st.slide.path); const c=S.cur;
+    debounce("fmt",async()=>{await renderSlide(c,$("#preview"),{collect:[]});await refreshThumb(c)},250); refresh();
+  };
+  const fmt=fn=>{const ps=st.getParas(); if(!ps.length)return; applyFmt(ps,fn); changed()};
+  const eff=()=>{const ps=st.getParas(); return ps.length&&st.sp?effOf(st.slide,st.sp,ps[0]):null};
+  // 第一列：字型與字級
+  const r1=row(); const zh=sel(r1,"中文字型"), en=sel(r1,"英數字型"), sz=sel(r1,"字級");
+  fill(sz,SIZES.map(v=>[v,v])); 
+  zh.onchange=()=>fmt(r=>setFontOn(r,"ea",zh.value)); en.onchange=()=>fmt(r=>{setFontOn(r,"latin",en.value)});
+  sz.onchange=()=>fmt(r=>r.setAttribute("sz",String(Math.round(+sz.value*100))));
+  const step=d=>{const e=eff();if(!e)return;const cur=e.sz;let n=d>0?SIZES.find(v=>v>cur):[...SIZES].reverse().find(v=>v<cur);if(n)fmt(r=>r.setAttribute("sz",String(n*100)))};
+  btn(r1,"A<small>▲</small>","放大字級",()=>step(1)); btn(r1,"A<small>▼</small>","縮小字級",()=>step(-1));
+  // 第二列：粗斜底線、顏色、對齊
+  const r2=row();
+  const bB=btn(r2,"<b>B</b>","粗體",()=>{const e=eff();if(e)fmt(r=>r.setAttribute("b",e.b?"0":"1"))});
+  const bI=btn(r2,"<i>I</i>","斜體",()=>{const e=eff();if(e)fmt(r=>r.setAttribute("i",e.i?"0":"1"))});
+  const bU=btn(r2,"<u>U</u>","底線",()=>{const e=eff();if(e)fmt(r=>r.setAttribute("u",e.u?"none":"sng"))});
+  const bC=btn(r2,'<span class="clr"><span>A</span><i></i></span>',"文字顏色",()=>{pal.classList.toggle("open")});
+  sep(r2);
+  const al={};
+  for(const [v,t,ti] of [["l","≡","靠左"],["ctr","☰","置中"],["r","≣","靠右"]])al[v]=btn(r2,t,ti,()=>{const ps=st.getParas();ps.forEach(p=>setAlignOn(p,v));changed()});
+  // 第三列：符號、縮排、順序（僅文字框）
+  let listSel=null,chk=null;
+  if(opts.structure){
+    sep(r2);
+    btn(r2,"⇤","減少縮排",()=>st.ops.indent&&st.ops.indent(-1)); btn(r2,"⇥","增加縮排",()=>st.ops.indent&&st.ops.indent(1));
+    const r3=row(); listSel=sel(r3,"項目符號"); fill(listSel,LIST_OPTS); listSel.onchange=()=>st.ops.list&&st.ops.list(listSel.value);
+    btn(r3,"↑","上移段落",()=>st.ops.up&&st.ops.up()); btn(r3,"↓","下移段落",()=>st.ops.down&&st.ops.down());
+    btn(r3,"＋","在下方新增段落",()=>st.ops.add&&st.ops.add()); btn(r3,"🗑","刪除段落",()=>st.ops.del&&st.ops.del());
+    const lb=document.createElement("label"); chk=document.createElement("input"); chk.type="checkbox"; chk.onchange=()=>{st.whole=chk.checked;refresh()};
+    lb.append(chk,document.createTextNode("整個文字框")); r3.appendChild(lb);
+  }
+  // 顏色面板
+  const pal=document.createElement("div"); pal.className="pal"; el.appendChild(pal);
+  const mkSw=(hex,title,spec)=>{const b=document.createElement("button");b.type="button";b.className="sw";b.style.background="#"+hex;b.title=title;b.addEventListener("mousedown",e=>e.preventDefault());b.onclick=()=>{pal.classList.remove("open");fmt(r=>setColorOn(r,spec))};return b};
+  const cap1=document.createElement("div");cap1.className="cap";cap1.textContent="佈景主題色彩";pal.appendChild(cap1);
+  const g1=document.createElement("div");g1.className="grid";pal.appendChild(g1);
+  const cap2=document.createElement("div");cap2.className="cap";cap2.textContent="標準色彩";pal.appendChild(cap2);
+  const g2=document.createElement("div");g2.className="grid s";pal.appendChild(g2);
+  const acts=document.createElement("div");acts.className="acts";pal.appendChild(acts);
+  const refreshPal=()=>{g1.innerHTML="";for(const n of THEME_COLORS){const h=themeColor(n);if(h)g1.appendChild(mkSw(h,n,{scheme:n}))}};
+  for(const [h,t] of STD_COLORS)g2.appendChild(mkSw(h,t,{hex:h}));
+  const cc=document.createElement("input");cc.type="color";cc.title="自訂顏色";acts.appendChild(cc);
+  cc.onchange=()=>{pal.classList.remove("open");fmt(r=>setColorOn(r,{hex:cc.value.slice(1).toUpperCase()}))};
+  btn(acts,"自動（沿用預設）","移除自訂顏色",()=>{pal.classList.remove("open");fmt(r=>setColorOn(r,null))});
+  document.addEventListener("pointerdown",e=>{if(pal.classList.contains("open")&&!pal.contains(e.target)&&!bC.contains(e.target))pal.classList.remove("open")});
+  function refresh(){
+    const e=eff(); el.classList.toggle("off",!e); if(!e)return;
+    const zl=ZH_FONTS.slice(); if(e.ea&&!zl.some(f=>f[0]===e.ea))zl.unshift([e.ea,e.ea]); fill(zh,zl); zh.value=e.ea||"";
+    const nl=EN_FONTS.map(f=>[f,f]); if(e.latin&&!EN_FONTS.includes(e.latin))nl.unshift([e.latin,e.latin]); fill(en,nl); en.value=e.latin||"";
+    if(!e.ea)zh.selectedIndex=-1; if(!e.latin)en.selectedIndex=-1;
+    if(!SIZES.includes(e.sz)){const o=document.createElement("option");o.value=e.sz;o.textContent=e.sz;sz.insertBefore(o,sz.firstChild)} sz.value=e.sz;
+    for(const [b,on] of [[bB,e.b],[bI,e.i],[bU,e.u]])b.classList.toggle("on",on);
+    bC.querySelector("i").style.background=e.color;
+    for(const k in al)al[k].classList.toggle("on",(e.algn==="just"?"l":e.algn)===k);
+    if(listSel){const ps=st.getParas();if(ps.length){const v=listValueOf(effBullet(st.slide,st.sp,ps[0]));if(v==="keep"&&![...listSel.options].some(o=>o.value==="keep")){const o=document.createElement("option");o.value="keep";o.textContent="目前符號";listSel.insertBefore(o,listSel.firstChild)}listSel.value=v}}
+    refreshPal();
+  }
+  return {el,st,refresh,setTarget(t){Object.assign(st,t);refresh()}};
+}
+const TR=makeRibbon({structure:true}), TB=makeRibbon({structure:false});
+
+/* ---- 投影片文字：緊湊段落列表，格式與結構操作都在上方工具列 ---- */
+function markerOf(slide,sp,p){
+  const b=effBullet(slide,sp,p); if(!paraText(p))return "";
+  if(b.k==="char")return dingbat(b.ch,b.font); if(b.k==="num")return "#"; return "";
+}
 function buildTextPane(){
-  const pane=$("#pText"); pane.innerHTML="";
-  const slide=S.slides[S.cur];
-  const boxes=UI.textBoxes.filter(sp=>shapeParas(sp).length);
-  if(!boxes.length){pane.innerHTML='<div class="hint">這一頁沒有可編輯的文字框。</div>';return}
-  const note=document.createElement("div"); note.className="hint";
-  note.textContent="每張卡片是一個段落。文字框內按 Enter 會在同一段內換行；要新增項目請按「＋」。若一個段落內有多種字型或顏色，修改該段後會統一套用第一段文字的格式。";
-  pane.appendChild(note);
-  boxes.forEach((sp,n)=>{
+  const pane=$("#pText"); const top=pane.scrollTop; pane.innerHTML=""; pane.appendChild(TR.el);
+  const slide=S.slides[S.cur]; const boxes=UI.textBoxes.filter(sp=>shapeParas(sp).length);
+  if(!boxes.length){const h=document.createElement("div");h.className="hint";h.textContent="這一頁沒有可編輯的文字框。";pane.appendChild(h);TR.setTarget({slide,sp:null,p:null,getParas:()=>[]});return}
+  let focusTa=null;
+  boxes.forEach((sp,si)=>{
     const info=phInfo(sp); const name={title:"標題",ctrTitle:"標題",subTitle:"副標題",body:"內文",obj:"內容"}[info?.type]||(info?"文字":"文字方塊");
     const w=document.createElement("div"); w.className="shape";
-    const lab=document.createElement("label"); lab.textContent=`${name} ${n+1}`; w.appendChild(lab);
+    const lab=document.createElement("label"); lab.textContent=`${name} ${si+1}`; w.appendChild(lab);
     const paras=shapeParas(sp);
-    paras.forEach((p,i)=>{
-      const row=document.createElement("div"); row.className="prow"; row.style.marginLeft=Math.min(paraLvl(p),5)*14+"px";
-      const tools=document.createElement("div"); tools.className="tools";
-      const btn=(t,title,fn,dis)=>{const b=document.createElement("button");b.textContent=t;b.title=title;b.disabled=!!dis;b.onclick=()=>{fn();};return b};
-      const sel=document.createElement("select"); sel.title="項目符號";
-      const cur=listValueOf(effBullet(slide,sp,p));
-      const opts=LIST_OPTS.slice(); if(cur==="keep")opts.unshift(["keep","目前符號"]);
-      opts.forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;sel.appendChild(o)}); sel.value=cur;
-      sel.onchange=()=>{setListType(p,sel.value);structChanged()};
-      tools.append(
-        btn("⇤","減少縮排",()=>{changeLevel(p,-1);structChanged()},paraLvl(p)===0),
-        btn("⇥","增加縮排",()=>{changeLevel(p,1);structChanged()},paraLvl(p)>=8),
-        sel,
-        btn("↑","上移",()=>{const prev=p.previousElementSibling;if(prev&&prev.localName==="p"){p.parentNode.insertBefore(p,prev);structChanged()}},i===0),
-        btn("↓","下移",()=>{const next=p.nextElementSibling;if(next&&next.localName==="p"){p.parentNode.insertBefore(next,p);structChanged()}},i===paras.length-1),
-        btn("＋","在下方新增段落",()=>{const c=p.cloneNode(true);setParaText(c,"");p.parentNode.insertBefore(c,p.nextSibling);structChanged()}),
-        btn("🗑","刪除段落",()=>{if(paras.length===1){setParaText(p,"")}else p.remove();structChanged()})
-      );
-      const ta=document.createElement("textarea"); ta.value=paraText(p).replace(/↵/g,"\n"); ta.rows=Math.max(1,ta.value.split("\n").length);
+    paras.forEach((p,pi)=>{
+      const row=document.createElement("div"); row.className="prow2"; row.style.marginLeft=Math.min(paraLvl(p),5)*14+"px";
+      const mk=document.createElement("span"); mk.className="mk"; mk.textContent=markerOf(slide,sp,p);
+      const ta=document.createElement("textarea"); ta.value=paraText(p).replace(/↵/g,"\n"); ta.rows=Math.max(1,ta.value.split("\n").length); ta.style.cssText="width:100%;border:1px solid var(--line);border-radius:8px;background:var(--panel);resize:none";
+      ta.addEventListener("focus",()=>{
+        pane.querySelectorAll(".prow2.sel").forEach(x=>x.classList.remove("sel")); row.classList.add("sel");
+        const after=(nsi,npi)=>{UI.pendingFocus={si:nsi,pi:npi};markDirty(slide.path);redrawCurrent(true)};
+        TR.setTarget({slide,sp,p,si,pi,getParas:()=>TR.st.whole?shapeParas(sp):[p],ops:{
+          indent:d=>{TR.st.getParas().forEach(x=>changeLevel(x,d));after(si,pi)},
+          list:v=>{TR.st.getParas().forEach(x=>setListType(x,v));after(si,pi)},
+          up:()=>{const pr=p.previousElementSibling;if(pr&&pr.localName==="p"){p.parentNode.insertBefore(p,pr);after(si,pi-1)}},
+          down:()=>{const nx=p.nextElementSibling;if(nx&&nx.localName==="p"){p.parentNode.insertBefore(nx,p);after(si,pi+1)}},
+          add:()=>{const c=p.cloneNode(true);setParaText(c,"");p.parentNode.insertBefore(c,p.nextSibling);after(si,pi+1)},
+          del:()=>{if(paras.length===1){setParaText(p,"");after(si,0)}else{p.remove();after(si,Math.max(0,pi-1))}}
+        }});
+      });
       ta.addEventListener("input",()=>{
-        setParaText(p,ta.value.replace(/\n/g,"↵")); markDirty(slide.path);
-        ta.rows=Math.max(1,ta.value.split("\n").length);
+        setParaText(p,ta.value.replace(/\n/g,"↵")); markDirty(slide.path); ta.rows=Math.max(1,ta.value.split("\n").length); mk.textContent=markerOf(slide,sp,p);
         const c=S.cur; debounce("tx",async()=>{await renderSlide(c,$("#preview"),{collect:[]});await refreshThumb(c)},350);
       });
-      row.append(tools,ta); w.appendChild(row);
+      if(UI.pendingFocus&&UI.pendingFocus.si===si&&UI.pendingFocus.pi===pi)focusTa=ta;
+      row.append(mk,ta); w.appendChild(row);
     });
     pane.appendChild(w);
   });
+  pane.scrollTop=top;
+  if(focusTa){UI.pendingFocus=null;focusTa.focus({preventScroll:true})}
+  else if(TR.st.sp&&!boxes.includes(TR.st.sp)){TR.setTarget({sp:null,p:null,getParas:()=>[]})}
+  else TR.refresh();
 }
 /* ---- 表格面板 ---- */
 function slideTables(slide){return [...slide.doc.getElementsByTagNameNS(NS.p,"graphicFrame")].filter(g=>g.getElementsByTagNameNS(NS.a,"tbl").length)}
@@ -1042,40 +1194,41 @@ function tableOp(gf,tbl,op,r,c){
   return true;
 }
 function buildTablePane(){
-  const pane=$("#pTable"); pane.innerHTML="";
+  const pane=$("#pTable"); pane.innerHTML=""; pane.appendChild(TB.el);
   const slide=S.slides[S.cur]; const gfs=slideTables(slide);
   $("#tTable").textContent=gfs.length?`表格 (${gfs.length})`:"表格";
-  if(!gfs.length){pane.innerHTML='<div class="hint">這一頁沒有表格。</div>';return}
+  TB.setTarget({slide,sp:null,p:null,getParas:()=>[]});
+  if(!gfs.length){const h=document.createElement("div");h.className="hint";h.textContent="這一頁沒有表格。";pane.appendChild(h);return}
   gfs.forEach((gf,ti)=>{
     gf.__id=gf.__id||("t"+S.cur+"_"+ti); const tbl=gf.getElementsByTagNameNS(NS.a,"tbl")[0];
     const trs=kids(tbl,NS.a,"tr"); const ncol=kids(kid(tbl,NS.a,"tblGrid"),NS.a,"gridCol").length;
     const merged=tblHasMerge(tbl); const sel=tblSel[gf.__id]||(tblSel[gf.__id]={r:0,c:0});
     sel.r=Math.min(sel.r,trs.length-1); sel.c=Math.min(sel.c,ncol-1);
     const w=document.createElement("div"); w.className="shape";
-    const lab=document.createElement("label"); lab.textContent=`表格 ${ti+1}（${trs.length} 列 × ${ncol} 欄）`; w.appendChild(lab);
-    const bar=document.createElement("div"); bar.className="tools"; bar.style.cssText="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px";
-    const ops=[["rowAbove","↑ 上方加列"],["rowBelow","↓ 下方加列"],["colLeft","← 左側加欄"],["colRight","→ 右側加欄"],["delRow","刪除此列"],["delCol","刪除此欄"]];
-    ops.forEach(([op,t])=>{
-      const b=document.createElement("button"); b.textContent=t; b.style.cssText="min-height:34px;padding:2px 9px;font-size:13px"; b.disabled=merged;
+    const lab=document.createElement("label"); lab.textContent=`表格 ${ti+1}（${trs.length} 列 × ${ncol} 欄）`+(merged?"　含合併儲存格：只能改文字與格式":""); w.appendChild(lab);
+    const bar=document.createElement("div"); bar.style.cssText="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px";
+    [["rowAbove","↑ 上方加列"],["rowBelow","↓ 下方加列"],["colLeft","← 左側加欄"],["colRight","→ 右側加欄"],["delRow","刪除此列"],["delCol","刪除此欄"]].forEach(([op,t])=>{
+      const b=document.createElement("button"); b.textContent=t; b.style.cssText="min-height:32px;height:32px;padding:0 8px;font-size:12px"; b.disabled=merged;
       b.onclick=()=>{ if(tableOp(gf,tbl,op,sel.r,sel.c)===false){toast("至少要保留一列／一欄");return}
         markDirty(slide.path); redrawCurrent(false).then(buildTablePane) };
       bar.appendChild(b);
     });
     w.appendChild(bar);
-    if(merged){const h=document.createElement("div");h.className="hint";h.style.marginBottom="6px";h.textContent="此表格含合併儲存格，目前只能修改文字，不能新增或刪除列、欄。";w.appendChild(h)}
-    else{const h=document.createElement("div");h.className="hint";h.style.marginBottom="6px";h.textContent="先點選要操作的儲存格，再按上方按鈕。新增的列／欄會複製選取位置的格式，內容為空白。";w.appendChild(h)}
     const wrap=document.createElement("div"); wrap.style.cssText="overflow-x:auto";
     const t=document.createElement("table"); t.style.cssText="border-collapse:collapse;min-width:100%";
     trs.forEach((tr,ri)=>{
       const row=document.createElement("tr");
       kids(tr,NS.a,"tc").forEach((tc,ci)=>{
-        const td=document.createElement("td"); td.style.cssText="border:1px solid var(--line);padding:3px;vertical-align:top;min-width:110px";
+        const td=document.createElement("td"); td.style.cssText="border:1px solid var(--line);padding:2px;vertical-align:top;min-width:100px";
         if(tc.getAttribute("hMerge")==="1"||tc.getAttribute("vMerge")==="1"){td.style.background="var(--hover)";td.innerHTML='<span class="hint">（合併）</span>';row.appendChild(td);return}
         if(+tc.getAttribute("gridSpan")>1)td.colSpan=+tc.getAttribute("gridSpan"); if(+tc.getAttribute("rowSpan")>1)td.rowSpan=+tc.getAttribute("rowSpan");
         const ta=document.createElement("textarea"); ta.value=shapeParas(tc).map(paraText).join("\n").replace(/↵/g,"\n"); ta.rows=Math.max(1,ta.value.split("\n").length);
-        ta.style.cssText="width:100%;min-height:38px;border:0;background:transparent;resize:none;padding:4px;line-height:1.4";
-        const mark=()=>{td.style.outline=(sel.r===ri&&sel.c===ci)?"2px solid var(--accent)":"none"}; mark();
-        ta.addEventListener("focus",()=>{sel.r=ri;sel.c=ci;[...pane.querySelectorAll("td")].forEach(x=>x.style.outline="none");td.style.outline="2px solid var(--accent)"});
+        ta.style.cssText="width:100%;min-height:34px;border:0;background:transparent;resize:none;padding:4px;line-height:1.4";
+        td.style.outline=(sel.r===ri&&sel.c===ci)?"2px solid var(--accent)":"none";
+        ta.addEventListener("focus",()=>{
+          sel.r=ri;sel.c=ci;[...pane.querySelectorAll("td")].forEach(x=>x.style.outline="none");td.style.outline="2px solid var(--accent)";
+          TB.setTarget({slide,sp:tc,p:null,getParas:()=>shapeParas(tc)});
+        });
         ta.addEventListener("input",()=>{
           applyLines(tc,ta.value.split("\n")); markDirty(slide.path); ta.rows=Math.max(1,ta.value.split("\n").length);
           const c=S.cur; debounce("tx",async()=>{await renderSlide(c,$("#preview"),{collect:[]});await refreshThumb(c)},350);
@@ -1087,6 +1240,84 @@ function buildTablePane(){
     wrap.appendChild(t); w.appendChild(wrap); pane.appendChild(w);
   });
 }
+
+/* ---- 圖片：列出本頁圖片，可更換 ---- */
+UI.picSel=0; UI.imgMode="cover";
+function slidePics(slide){return [...slide.doc.getElementsByTagNameNS(NS.p,"pic")]}
+async function buildImagePane(){
+  const pane=$("#pImage"); pane.innerHTML=""; const slide=S.slides[S.cur]; const pics=slidePics(slide);
+  $("#tImage").textContent=pics.length?`圖片 (${pics.length})`:"圖片";
+  if(!pics.length){pane.innerHTML='<div class="hint">這一頁沒有圖片。</div>';return}
+  const top=document.createElement("div"); top.className="rrow"; top.style.cssText="display:flex;gap:6px;align-items:center;flex-wrap:wrap";
+  top.innerHTML='<span class="hint">新圖片的放法：</span>';
+  const ms=document.createElement("select"); ms.style.cssText="height:34px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--text);padding:0 8px";
+  for(const [v,t] of [["cover","維持框大小，裁切多出的部分"],["contain","完整顯示，依圖片比例調整框高度"]]){const o=document.createElement("option");o.value=v;o.textContent=t;ms.appendChild(o)}
+  ms.value=UI.imgMode; ms.onchange=()=>{UI.imgMode=ms.value}; top.appendChild(ms); pane.appendChild(top);
+  for(let i=0;i<pics.length;i++){
+    const pic=pics[i]; const card=document.createElement("div"); card.className="imgcard"+(i===UI.picSel?" sel":"");
+    const img=document.createElement("img"); img.className="th";
+    const blip=pic.getElementsByTagNameNS(NS.a,"blip")[0]; const rid=blip&&blip.getAttributeNS(NS.r,"embed"); const rel=rid&&slide.rels[rid];
+    if(rel&&rel.path){imageUrl(rel.path).then(u=>{if(u)img.src=u})}
+    const cn=path(pic,"p:nvPicPr","p:cNvPr"); const meta=document.createElement("div"); meta.className="meta";
+    meta.textContent=`圖片 ${i+1}　`+((cn&&cn.getAttribute("name"))||"")+(rel&&rel.path?"\n"+rel.path.split("/").pop():"");
+    meta.style.whiteSpace="pre-line";
+    const b=document.createElement("button"); b.textContent="更換圖片"; b.style.cssText="height:38px;padding:0 12px;border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:8px";
+    b.onclick=()=>{UI.picSel=i;UI.replaceIdx=i;$("#imgFile").click()};
+    card.append(img,meta,b); pane.appendChild(card);
+  }
+}
+$("#imgFile").onchange=async e=>{
+  const f=e.target.files[0]; e.target.value=""; if(!f)return;
+  try{toast("處理圖片中…",6000); await replacePicture(S.slides[S.cur],slidePics(S.slides[S.cur])[UI.replaceIdx],f,UI.imgMode); toast("已更換圖片")}
+  catch(err){console.error(err);toast("更換失敗："+(err.message||err),4500)}
+};
+function loadImg(blob){return new Promise((res,rej)=>{const u=URL.createObjectURL(blob);const im=new Image();im.onload=()=>res({im,u});im.onerror=()=>rej(new Error("無法讀取這張圖片"));im.src=u})}
+async function normalizeImage(file){
+  const {im,u}=await loadImg(file); const w=im.naturalWidth||300,h=im.naturalHeight||150;
+  const direct=["image/png","image/jpeg","image/gif"].includes(file.type); const big=Math.max(w,h)>2560;
+  if(direct&&!(big&&file.type!=="image/gif")){URL.revokeObjectURL(u);return {buf:await file.arrayBuffer(),ext:file.type==="image/png"?"png":file.type==="image/gif"?"gif":"jpeg",w,h}}
+  const k=big?2560/Math.max(w,h):1; const cw=Math.max(1,Math.round(w*k)),ch=Math.max(1,Math.round(h*k));
+  const cv=document.createElement("canvas"); cv.width=cw; cv.height=ch; const cx=cv.getContext("2d");
+  const jpg=file.type==="image/jpeg"; if(jpg){cx.fillStyle="#fff";cx.fillRect(0,0,cw,ch)} cx.drawImage(im,0,0,cw,ch); URL.revokeObjectURL(u);
+  const blob=await new Promise(r=>cv.toBlob(r,jpg?"image/jpeg":"image/png",0.92));
+  return {buf:await blob.arrayBuffer(),ext:jpg?"jpeg":"png",w:cw,h:ch};
+}
+async function replacePicture(slide,pic,file,mode){
+  const img=await normalizeImage(file);
+  let n=1; while(S.zip.file(`ppt/media/image${n}.png`)||S.zip.file(`ppt/media/image${n}.jpeg`)||S.zip.file(`ppt/media/image${n}.gif`)||S.zip.file(`ppt/media/image${n}.jpg`))n++;
+  const np=`ppt/media/image${n}.${img.ext}`; S.zip.file(np,img.buf);
+  // Content types
+  const ct=S.ctDoc.documentElement;
+  if(![...ct.children].some(c=>c.localName==="Default"&&c.getAttribute("Extension").toLowerCase()===img.ext)){
+    const d=S.ctDoc.createElementNS(NS.ct,"Default"); d.setAttribute("Extension",img.ext); d.setAttribute("ContentType",{png:"image/png",jpeg:"image/jpeg",gif:"image/gif"}[img.ext]); ct.insertBefore(d,ct.firstChild); markDirty("[Content_Types].xml");
+  }
+  // 新關聯
+  const rp=relsPathOf(slide.path); const rd=await loadXml(rp);
+  let k=1; const used=new Set([...rd.documentElement.children].map(r=>r.getAttribute("Id"))); while(used.has("rId"+k))k++;
+  const nid="rId"+k; const rel=rd.createElementNS(NS.rel,"Relationship");
+  rel.setAttribute("Id",nid); rel.setAttribute("Type",REL+"image"); rel.setAttribute("Target",relTarget(slide.path,np)); rd.documentElement.appendChild(rel); markDirty(rp);
+  slide.rels[nid]={type:REL+"image",target:relTarget(slide.path,np),path:np};
+  const blip=pic.getElementsByTagNameNS(NS.a,"blip")[0]; const old=blip.getAttributeNS(NS.r,"embed");
+  blip.setAttributeNS(NS.r,"r:embed",nid); for(const e of kids(blip,NS.a,"extLst"))e.remove();
+  // 舊關聯若已無人使用就移除
+  const stillUsed=[...slide.doc.getElementsByTagName("*")].some(e=>[...e.attributes].some(a=>a.namespaceURI===NS.r&&a.value===old));
+  if(old&&!stillUsed){const oe=[...rd.documentElement.children].find(r=>r.getAttribute("Id")===old); if(oe)oe.remove(); delete slide.rels[old]}
+  // 裁切／框大小
+  const bf=pic.getElementsByTagNameNS(NS.p,"blipFill")[0]; const spPr=kid(pic,NS.p,"spPr"); const xf=kid(spPr,NS.a,"xfrm");
+  for(const e of kids(bf,NS.a,"srcRect"))e.remove();
+  const ext=kid(xf,NS.a,"ext"), off=kid(xf,NS.a,"off"); const fw=+ext.getAttribute("cx"), fh=+ext.getAttribute("cy"); const ir=img.w/img.h;
+  if(mode==="contain"){
+    const nh=Math.round(fw/ir); off.setAttribute("y",String(Math.round(+off.getAttribute("y")+(fh-nh)/2))); ext.setAttribute("cy",String(nh));
+  }else{
+    const fr=fw/fh; const sr=bf.ownerDocument.createElementNS(NS.a,"a:srcRect");
+    if(ir>fr){const c=Math.round((1-fr/ir)/2*100000);sr.setAttribute("l",String(c));sr.setAttribute("r",String(c))}
+    else{const c=Math.round((1-ir/fr)/2*100000);sr.setAttribute("t",String(c));sr.setAttribute("b",String(c))}
+    if(sr.attributes.length)bf.insertBefore(sr,blip.nextSibling);
+  }
+  markDirty(slide.path);
+  await redrawCurrent(true); buildImagePane();
+}
+$("#preview").addEventListener("click",e=>{const b=e.target.closest("[data-pic]"); if(!b)return; UI.picSel=+b.dataset.pic; showTab("image"); buildImagePane()});
 function renderReader(){
   const body=$("#rBody"); body.innerHTML="";
   const lines=S.slides[S.cur].notes;
@@ -1142,8 +1373,8 @@ window.addEventListener("beforeunload",e=>{if(S.changed){e.preventDefault();e.re
 $("#prev").onclick=$("#rPrev").onclick=()=>goto(S.cur-1);
 $("#next").onclick=$("#rNext").onclick=()=>goto(S.cur+1);
 $("#mEdit").onclick=()=>setMode("edit"); $("#mRead").onclick=()=>setMode("read");
-function showTab(n){for(const [k,b,pn] of [["notes","#tNotes","#pNotes"],["text","#tText","#pText"],["table","#tTable","#pTable"]]){$(b).classList.toggle("on",n===k);$(pn).classList.toggle("on",n===k)}}
-$("#tNotes").onclick=()=>showTab("notes"); $("#tText").onclick=()=>showTab("text"); $("#tTable").onclick=()=>showTab("table");
+function showTab(n){for(const [k,b,pn] of [["notes","#tNotes","#pNotes"],["text","#tText","#pText"],["table","#tTable","#pTable"],["image","#tImage","#pImage"]]){$(b).classList.toggle("on",n===k);$(pn).classList.toggle("on",n===k)}}
+$("#tNotes").onclick=()=>showTab("notes"); $("#tText").onclick=()=>showTab("text"); $("#tTable").onclick=()=>showTab("table"); $("#tImage").onclick=()=>showTab("image");
 $("#notesEdit").addEventListener("input",()=>{
   const idx=S.cur,val=$("#notesEdit").value;
   debounce("notes",async()=>{const ok=await setNotes(idx,val); if(ok)updateThumbBadges()},250);
