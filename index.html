@@ -227,7 +227,7 @@ body.reading #reader{display:flex}
   <button id="btnPdf" class="ib" title="匯出 PDF"><b style="font-size:12px">PDF</b></button>
   <button id="btnInfo" class="ib" title="圖示說明"><b style="font-family:Georgia,serif;font-style:italic">i</b></button>
   <button id="btnMore" class="ib" title="更多"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ><circle cx="4" cy="9" r="1"/><circle cx="9" cy="9" r="1"/><circle cx="14" cy="9" r="1"/></svg></button>
-  <div id="moreMenu"><button id="mmPdf">匯出 PDF</button><button id="mmGF">全域字型</button><button id="mmDark">深色模式</button></div>
+  <div id="moreMenu"><button id="mmPdf">匯出 PDF</button><button id="mmBatch">批量轉 PDF</button><button id="mmGF">全域字型</button><button id="mmDark">深色模式</button></div>
   <div id="gf" hidden><div class="card">
   <h3>全域字型</h3>
   <p class="sub">一次改整份簡報所有投影片、版面、母片與佈景主題的字型。選「不變」就保留原本的字型。可以用上方「上一步」還原。</p>
@@ -243,8 +243,9 @@ body.reading #reader{display:flex}
   <label class="opt"><input type="radio" name="pdfm" value="both"><span>投影片＋講稿<small>A4 直式，上方投影片、下方講稿，適合列印</small></span></label>
   <label class="opt"><input type="radio" name="pdfm" value="notes"><span>只有講稿<small>A4 直式，依頁碼排出每一頁的講稿，節省紙張</small></span></label>
   <p class="sub">按「開始」後會開啟列印視窗：電腦選「另存為 PDF」；iPad／iPhone 按分享圖示再選「儲存到檔案」。PDF 內的圖片是預覽用的縮小版（最長邊 2000 像素）。選「只有投影片」時，若紙張大小不對（較舊的 iPad 可能發生），請改用有講稿的 A4 版本。</p>
-  <div class="acts"><button id="pdfCancel">取消</button><button id="pdfOk" class="primary">開始</button></div>
+  <div class="acts"><button id="pdfBatch" title="一次選多個 .pptx，全部轉成 PDF">批量轉換…</button><button id="pdfCancel">取消</button><button id="pdfOk" class="primary">開始</button></div>
 </div></div>
+<input type="file" id="batchFile" accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation" multiple hidden>
 <input type="file" id="imgFile" accept="image/*" hidden>
   <input type="file" id="file" accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation" hidden>
 </header>
@@ -252,7 +253,7 @@ body.reading #reader{display:flex}
 <div id="empty">
   <div class="drop">
     <div style="font-size:20px;color:var(--text);margin-bottom:8px">開啟簡報，檢視並修改講稿</div>
-    <div>點左上角的資料夾圖示開啟 .pptx，或把檔案拖進來。<br>檔案只在這個瀏覽器內處理，不會上傳。</div>
+    <div>點左上角的資料夾圖示開啟 .pptx，或把檔案拖進來。<br>檔案只在這個瀏覽器內處理，不會上傳。<br><button id="emptyBatch" style="margin-top:12px">批量轉 PDF（選多個 .pptx）</button></div>
   </div>
   <div id="resume" hidden>
     <div id="resumeTxt"></div>
@@ -1868,27 +1869,69 @@ function buildPdf(pages,W,Hh){
   put(`trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF`);
   return new Blob(chunks,{type:"application/pdf"});
 }
-async function exportPdfFile(){
+async function makePdfBlob(label){
   const W=S.size.cx/EMU_PT,Hh=S.size.cy/EMU_PT, sc=Math.min(2,2400/W);
   const css=[...document.styleSheets].map(ss=>{try{return [...ss.cssRules].filter(r=>r.type!==CSSRule.MEDIA_RULE||!/print/.test(r.conditionText||r.media.mediaText)).map(r=>r.cssText).join("\n")}catch(e){return ""}}).join("\n");
   const host=document.createElement("div"); host.className="slidebox"; host.style.cssText=`position:absolute;left:-99999px;top:0;width:${W}px`; document.body.appendChild(host);
   const pages=[];
   try{
     for(let i=0;i<S.slides.length;i++){
-      toast(`產生 PDF ${i+1}/${S.slides.length}…`,8000);
+      toast(`${label||"產生 PDF"} ${i+1}/${S.slides.length}…`,8000);
       pages.push(await slideToJpeg(i,host,W,Hh,sc,css));
       if(i%3===2)await new Promise(r=>setTimeout(r,0));
     }
-    const blob=buildPdf(pages,W,Hh);
-    const a=document.createElement("a"); a.href=URL.createObjectURL(blob);
-    a.download=((S.name||"簡報").replace(/\.pptx$/i,""))+".pdf"; document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+    return buildPdf(pages,W,Hh);
+  }finally{host.remove()}
+}
+function saveBlob(blob,name){
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+}
+async function exportPdfFile(){
+  try{
+    const blob=await makePdfBlob();
+    saveBlob(blob,(S.name||"簡報").replace(/\.pptx$/i,"")+".pdf");
     toast("PDF 已產生",3000);
   }catch(e){console.error(e);toast("產生失敗："+(e.message||e)+"，可改用列印方式",6000)}
-  finally{host.remove()}
+}
+/* ---- 批量轉 PDF：一次選多個 .pptx，逐個轉成 PDF（同「直接產生」），多於一個時打包成 .zip ---- */
+let batchBusy=false;
+async function batchPdf(files){
+  if(batchBusy||!files.length)return; batchBusy=true;
+  // 轉檔會借用目前的簡報狀態；先備份，結束後還原，正在編輯的簡報不受影響
+  const bakS=Object.assign({},S), bakH=Object.assign({},H);
+  const out=[], fails=[];
+  try{
+    for(let k=0;k<files.length;k++){
+      const f=files[k];
+      try{
+        const buf=await f.arrayBuffer();
+        await openPptx(buf,f.name,null,null);
+        const blob=await makePdfBlob(`(${k+1}/${files.length}) ${f.name.slice(0,18)}`);
+        out.push({name:f.name.replace(/\.pptx$/i,"")+".pdf",blob});
+      }catch(e){console.error(e);fails.push(f.name+"（"+(e.message||e)+"）")}
+    }
+  }finally{
+    for(const key of Object.keys(S))if(!(key in bakS))delete S[key];
+    Object.assign(S,bakS);
+    for(const key of Object.keys(H))if(!(key in bakH))delete H[key];
+    Object.assign(H,bakH);
+    batchBusy=false;
+  }
+  if(out.length===1)saveBlob(out[0].blob,out[0].name);
+  else if(out.length>1){
+    const z=new JSZip(), used=new Set();
+    for(const o of out){let n=o.name,c=1;while(used.has(n))n=o.name.replace(/\.pdf$/,`(${++c}).pdf`);used.add(n);z.file(n,o.blob,{compression:"STORE"})}
+    saveBlob(await z.generateAsync({type:"blob"}),"批量轉PDF.zip");
+  }
+  if(S.slides&&S.slides.length)try{await goto(S.cur)}catch(e){}
+  toast(`完成：成功 ${out.length} 個`+(fails.length?`，失敗 ${fails.length} 個：`+fails.join("、"):""),fails.length?9000:4000);
 }
 window.addEventListener("afterprint",()=>{document.getElementById("printRoot")?.remove();document.getElementById("printStyle")?.remove()});
 function openPdfDlg(){ if(!document.body.classList.contains("loaded")){toast("請先開啟簡報");return} $("#pdfDlg").hidden=false }
+const pickBatch=()=>$("#batchFile").click();
+$("#batchFile").onchange=e=>{const fs=[...e.target.files].filter(f=>/\.pptx$/i.test(f.name));e.target.value="";if(!fs.length){toast("請選 .pptx 檔案");return}batchPdf(fs)};
+$("#pdfBatch").onclick=()=>{$("#pdfDlg").hidden=true;pickBatch()}; $("#emptyBatch").onclick=pickBatch; $("#mmBatch").onclick=()=>{$("#moreMenu").classList.remove("open");pickBatch()};
 $("#btnPdf").onclick=openPdfDlg; $("#mmPdf").onclick=()=>{$("#moreMenu").classList.remove("open");openPdfDlg()};
 $("#pdfCancel").onclick=()=>{$("#pdfDlg").hidden=true};
 $("#pdfDlg").addEventListener("click",e=>{if(e.target.id==="pdfDlg")$("#pdfDlg").hidden=true});
