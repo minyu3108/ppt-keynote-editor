@@ -84,6 +84,7 @@ body.loaded #empty{display:none}
 #preview{width:100%}
 #nav{display:flex;align-items:center;gap:8px;justify-content:center}
 #nav .pos{min-width:70px;text-align:center;color:var(--sub)}
+.pos{cursor:pointer}.pos input{width:3.2em;font:inherit;text-align:center;color:var(--text);background:var(--bg);border:1px solid var(--sub);border-radius:6px;padding:2px 0}
 #side{flex:1;min-width:300px;max-width:560px;display:flex;flex-direction:column;background:var(--panel);border-left:1px solid var(--line);min-height:0}
 #tabs{display:flex;border-bottom:1px solid var(--line)}
 #tabs button[hidden]{display:none}
@@ -1151,6 +1152,12 @@ async function wmfToBlob(buf){
   fixBrackets(svg);
   svg.querySelectorAll("text").forEach(tx=>{ if(/symbol|mt extra|mt symbol/i.test(tx.getAttribute("font-family")||"")){tx.textContent=[...tx.textContent].map(c=>SYMMAP[String.fromCharCode(c.charCodeAt(0)&0xff)]||c).join("")} });
   svg.querySelectorAll("text").forEach(tx=>{tx.setAttribute("style","white-space:pre");tx.setAttribute("xml:space","preserve")});
+  { // SVG 當圖片畫時用不到頁面的內嵌字型，所以把 Tinos 的 @font-face 一起放進 SVG，沒有 Times New Roman 的裝置也會是 Times 字形
+    const stack=TNR.map(f=>/\s/.test(f)?`"${f}"`:f).join(",")+",serif";
+    svg.querySelectorAll("text").forEach(tx=>{ if(/times new roman|symbol|mt extra|mt symbol/i.test(tx.getAttribute("font-family")||"")) tx.setAttribute("font-family",stack) });
+    if(!window.__tinosCss){let c="";try{for(const sh of document.styleSheets)for(const r of sh.cssRules)if(r.type===CSSRule.FONT_FACE_RULE&&/TinosEmb/.test(r.style.fontFamily))c+=r.cssText+"\n"}catch(e){} window.__tinosCss=c}
+    if(window.__tinosCss){const st=document.createElementNS("http://www.w3.org/2000/svg","style"); st.textContent=window.__tinosCss; svg.insertBefore(st,svg.firstChild)}
+  }
   const px=Math.min(1600,Math.max(400,w/4)), py=px*h/w;
   svg.setAttribute("width",px); svg.setAttribute("height",py); svg.setAttribute("xmlns","http://www.w3.org/2000/svg");
   const img=new Image(); img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(new XMLSerializer().serializeToString(svg));
@@ -1552,6 +1559,18 @@ function updateThumbBadges(){
 async function refreshThumb(i){
   const host=$("#thumbs").children[i]?.querySelector(".slidebox"); if(host)await renderSlide(i,host);
 }
+
+/* 點頁碼 → 輸入頁數跳轉 */
+function pageJump(el){
+  if(!S.slides||!S.slides.length||el.querySelector("input"))return;
+  const total=S.slides.length, old=el.textContent, inp=document.createElement("input");
+  inp.type="number"; inp.min=1; inp.max=total; inp.inputMode="numeric"; inp.value=S.cur+1; el.textContent=""; el.appendChild(inp); inp.focus(); inp.select();
+  let done=false;
+  const end=go=>{ if(done)return; done=true; const n=parseInt(inp.value,10); el.textContent=old; if(go&&n>=1)goto(Math.min(total,n)-1) };
+  inp.addEventListener("keydown",e=>{ if(e.key==="Enter"){e.preventDefault();end(true)} else if(e.key==="Escape")end(false); e.stopPropagation() });
+  inp.addEventListener("blur",()=>end(true));
+}
+for(const id of ["#pos","#rPos"]){const e=$(id); if(e){e.title="點一下輸入頁碼"; e.addEventListener("click",()=>pageJump(e))}}
 async function goto(i){
   if(i<0||i>=S.slides.length)return;
   S.cur=i; setCtxForSlide(S.slides[i]);
