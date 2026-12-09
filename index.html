@@ -152,6 +152,10 @@ td.hasxp{position:relative}
 /* 閱讀模式 */
 #reader{flex:1;display:none;flex-direction:column;min-width:0;min-height:0}
 body.reading #thumbs,body.reading #main{display:none}
+body.thumbsOff #thumbs{display:none!important}
+#btnThumbs{display:none}
+body.loaded #btnThumbs{display:inline-flex}
+#btnThumbs.act{color:var(--accent)}
 body.reading #reader{display:flex}
 #rTop{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
 #rTop .pos{color:var(--sub);min-width:64px;text-align:center}
@@ -199,7 +203,9 @@ body.reading #reader{display:flex}
   .ib{width:34px}
 }
 @media (max-width:900px) and (orientation:portrait),(max-width:700px){
-  #thumbs{display:none}
+  #app{flex-direction:column}
+  #thumbs{width:auto;height:100px;display:flex;flex-direction:row;overflow-x:auto;overflow-y:hidden;border-right:0;border-bottom:1px solid var(--line);padding:6px 8px;gap:8px;flex:none}
+  .thumb{flex:none;width:120px;margin:0}
   #main{flex-direction:column}
   #side{max-width:none;border-left:0;border-top:1px solid var(--line);min-width:0}
   #stage{flex:none;padding:8px}
@@ -243,6 +249,7 @@ body.reading #reader{display:flex}
     <button id="mEdit" class="on ib" title="編輯"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ><path d="M3 15l1-4 8-8 3 3-8 8zM10 5l3 3"/></svg></button>
     <button id="mRead" class="ib" title="閱讀講稿"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ><path d="M2 4h5a2 2 0 012 2v9a2 2 0 00-2-2H2zM16 4h-5a2 2 0 00-2 2v9a2 2 0 012-2h5z"/></svg></button>
   </span>
+  <button id="btnThumbs" class="ib act" title="頁面預覽（顯示／摺疊）"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="5" height="4.5" rx="1"/><rect x="2" y="11" width="5" height="4.5" rx="1"/><path d="M10.5 4.5h5.5M10.5 13h5.5"/></svg></button>
   <button id="btnUndo" class="ib" title="上一步" disabled><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ><path d="M6 4L3 7l3 3M3 7h7a4 4 0 010 8H7"/></svg></button>
   <button id="btnRedo" class="ib" title="下一步" disabled><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ><path d="M12 4l3 3-3 3M15 7H8a4 4 0 000 8h3"/></svg></button>
   <button id="btnGF" class="ib" title="全域字型：一次改整份簡報的字型"><b>Aa</b></button>
@@ -417,6 +424,7 @@ async function openPptx(buf,name,id,draft){
   }
   Object.assign(S,{zip,name,docId:id||null,origNames,_fc:new Map(Object.entries(draft&&draft.files||{})),lastDl:draft&&draft.dl||0,xml:new Map(),dirty:new Set(draft?Object.keys(draft.parts||{}):[]),changed:!!draft,slides:[],cur:0,imgCache:new Map(),imgP:new Map(),deco:new Map()});
   const pres=await loadXml("ppt/presentation.xml");
+  {const dr=pres&&pres.getElementsByTagNameNS(NS.a,"defaultTextStyle")[0]; const l1=dr&&kid(dr,NS.a,"lvl1pPr"); const dd=l1&&kid(l1,NS.a,"defRPr"); S.defSzPres=dd&&dd.getAttribute("sz")?+dd.getAttribute("sz")/100:18}
   if(!pres)throw new Error("找不到 ppt/presentation.xml，這可能不是有效的 .pptx");
   const sz=path(pres.documentElement,"p:sldSz"); if(sz)S.size={cx:+sz.getAttribute("cx"),cy:+sz.getAttribute("cy")};
   const prels=await loadRels("ppt/presentation.xml");
@@ -1390,11 +1398,220 @@ async function renderShapes(parent,tree,slideObj,grp,collect){
       const tbl=node.getElementsByTagNameNS(NS.a,"tbl")[0];
       const olePic=!tbl&&node.getElementsByTagNameNS(NS.p,"oleObj").length?node.getElementsByTagNameNS(NS.p,"pic")[0]:null; // 公式等嵌入物件：畫它的備用圖片
       if(olePic){const before=parent.children.length; await renderPic(parent,olePic,slideObj,grp); for(let q=before;q<parent.children.length;q++){delete parent.children[q].dataset.pic;parent.children[q].dataset.eq="1";parent.children[q].style.cursor="pointer"} continue}
-      if(tbl){box.dataset.tbl="1";renderTable(box,tbl,box)} else{box.style.cssText+=";border:1px dashed #999;display:flex;align-items:center;justify-content:center;color:#888;font-size:14px";box.textContent="（圖表／物件，預覽不顯示）"}
+      const chEl=!tbl&&!olePic&&node.getElementsByTagNameNS(CNS,"chart")[0];
+      let chOk=false; if(chEl){try{chOk=await renderChart(box,node,slideObj,+ext.getAttribute("cx")/EMU_PT*(grp?grp.sx:1),+ext.getAttribute("cy")/EMU_PT*(grp?grp.sy:1))}catch(e){console.warn("圖表繪製失敗",e)}}
+      if(chOk){box.dataset.chart="1"} else if(tbl){box.dataset.tbl="1";renderTable(box,tbl,box)} else{box.style.cssText+=";border:1px dashed #999;display:flex;align-items:center;justify-content:center;color:#888;font-size:14px";box.textContent="（圖表／物件，預覽不顯示）"}
       parent.appendChild(box);
     }
   }
 }
+/* ============ 圖表：讀 chart XML（內含資料快取）→ SVG。支援直條／橫條（群組、堆疊、百分比堆疊）、折線、區域、圓餅、環圈、散佈 ============ */
+const CNS="http://schemas.openxmlformats.org/drawingml/2006/chart";
+function chartFmt(v,code){
+  if(v==null||isNaN(v))return "";
+  code=code||"General";
+  if(/%/.test(code)){const m=/0\.(0+)%/.exec(code);return (v*100).toFixed(m?m[1].length:0)+"%"}
+  const m=/0\.(0+)/.exec(code); let s;
+  if(m)s=v.toFixed(m[1].length); else if(/^[#,]*0$/.test(code.split(";")[0])||/^0$/.test(code))s=String(Math.round(v)); else s=String(+(+v).toPrecision(10));
+  if(/#,##0/.test(code)){const [a,b]=s.split("."); s=a.replace(/\B(?=(\d{3})+(?!\d))/g,",")+(b?"."+b:"")}
+  return s;
+}
+function chartNice(lo,hi,fixedLo,fixedHi,unit,target){
+  if(hi===lo){hi=lo+1}
+  let step=unit;
+  if(!step){const rough=(hi-lo)/(target||5), p=Math.pow(10,Math.floor(Math.log10(rough))), f=rough/p; step=(f<=1?1:f<=2?2:f<=5?5:10)*p}
+  const a=fixedLo!=null?fixedLo:Math.floor(lo/step+1e-9)*step, b=fixedHi!=null?fixedHi:Math.ceil(hi/step-1e-9)*step;
+  return {lo:a,hi:b,step};
+}
+async function renderChart(box,gf,slideObj,W,H){
+  const cel=gf.getElementsByTagNameNS(CNS,"chart")[0]; const rid=cel&&cel.getAttributeNS(NS.r,"id");
+  const rel=rid&&slideObj.rels&&slideObj.rels[rid]; if(!rel||!rel.path)return false;
+  const doc=await loadXml(rel.path); if(!doc)return false;
+  const ck=(el,n)=>{if(!el)return null;for(const c of el.children)if(c.localName===n)return c;return null};
+  const cks=(el,n)=>{const o=[];if(el)for(const c of el.children)if(c.localName===n)o.push(c);return o};
+  const val=(el,n,d)=>{const c=ck(el,n);return c&&c.getAttribute("val")!=null?c.getAttribute("val"):d};
+  const cs=doc.documentElement, ch=ck(cs,"chart"), pa=ck(ch,"plotArea"); if(!pa)return false;
+  const hex=fp=>{const c=colorOf(fp);return c||null};
+  const fillOf=sp=>{const f=sp&&ck(sp,"solidFill"); return f?hex(f):null};
+  const lnOf=sp=>{const l=sp&&ck(sp,"ln"); if(!l)return {};const nf=!!ck(l,"noFill"); const f=ck(l,"solidFill"); return {none:nf,color:f?hex(f):null,w:l.getAttribute("w")?+l.getAttribute("w")/12700:null,dash:val(l,"prstDash")}};
+  const ACC=[1,2,3,4,5,6].map(i=>"#"+(themeColor("accent"+i)||["4472C4","ED7D31","A5A5A5","FFC000","5B9BD5","70AD47"][i-1]));
+  const txFont=(tx)=>{const rp=tx&&tx.getElementsByTagNameNS(NS.a,"defRPr")[0]; const l=rp&&kid(rp,NS.a,"latin"); const e=rp&&kid(rp,NS.a,"ea"); return {sz:rp&&rp.getAttribute("sz")?+rp.getAttribute("sz")/100:null,face:l&&l.getAttribute("typeface"),ea:e&&e.getAttribute("typeface"),b:rp&&rp.getAttribute("b")==="1",color:(()=>{const f=rp&&kid(rp,NS.a,"solidFill");return f?hex(f):null})()}};
+  const base=txFont(ck(cs,"txPr")); const FS=base.sz||10;
+  const fam=fontFamilyFor(base.face||"+mn-lt",base.ea||"+mn-ea");
+  const SV="http://www.w3.org/2000/svg";
+  const svg=document.createElementNS(SV,"svg"); svg.setAttribute("viewBox",`0 0 ${W} ${H}`); svg.setAttribute("width","100%"); svg.setAttribute("height","100%"); svg.style.cssText="display:block;overflow:visible";
+  svg.setAttribute("font-family",fam);
+  const mk=(tag,at,par,txt)=>{const e=document.createElementNS(SV,tag); for(const k in at)if(at[k]!=null)e.setAttribute(k,at[k]); if(txt!=null)e.textContent=txt; (par||svg).appendChild(e); return e};
+  const tw=(s,fs)=>{let w=0;for(const ch of String(s))w+=ch.charCodeAt(0)>0x2e80?fs:fs*0.54;return w};
+  const TXT="#595959";
+  // 背景
+  const bg=fillOf(ck(cs,"spPr")); if(bg)mk("rect",{x:0,y:0,width:W,height:H,fill:bg});
+  const richText=t=>{if(!t)return "";return [...t.getElementsByTagNameNS(NS.a,"t")].map(x=>x.textContent).join("")};
+  // 取資料
+  const pts=(ref)=>{ if(!ref)return {v:[],code:null};
+    const cache=ck(ref,"numCache")||ck(ref,"strCache")||ck(ck(ref,"multiLvlStrRef"),"multiLvlStrCache")||ref; const n=+val(cache,"ptCount",0); const v=new Array(n).fill(null);
+    let pr=cache; if(cache.localName==="multiLvlStrCache"){const l=ck(cache,"lvl"); pr=l||cache}
+    for(const p of cks(pr,"pt")){const i=+p.getAttribute("idx"); const t=ck(p,"v"); if(t)v[i]=t.textContent} const fc=ck(cache,"formatCode");
+    return {v,code:fc?fc.textContent:null}};
+  const readSer=(s,i)=>{
+    const tx=ck(s,"tx"), nm=tx?(pts(ck(tx,"strRef")).v[0]||ck(tx,"v")&&ck(tx,"v").textContent):null;
+    const cat=ck(s,"cat")?pts(ck(ck(s,"cat"),"strRef")||ck(ck(s,"cat"),"numRef")||ck(ck(s,"cat"),"multiLvlStrRef")):{v:[]};
+    const vv=ck(s,"val")?pts(ck(ck(s,"val"),"numRef")):{v:[]};
+    const xv=ck(s,"xVal")?pts(ck(ck(s,"xVal"),"numRef")||ck(ck(s,"xVal"),"strRef")):null, yv=ck(s,"yVal")?pts(ck(ck(s,"yVal"),"numRef")):null;
+    const sp=ck(s,"spPr"), mkr=ck(s,"marker"), msp=mkr&&ck(mkr,"spPr");
+    const dpt={}; for(const d of cks(s,"dPt")){dpt[+val(d,"idx",0)]={fill:fillOf(ck(d,"spPr"))}}
+    const dl=ck(s,"dLbls");
+    return {i,name:nm||("系列"+(i+1)),cat:cat.v,vals:(yv||vv).v.map(x=>x==null?null:+x),xs:xv?xv.v.map(x=>x==null?null:+x):null,code:(yv||vv).code,
+      fill:fillOf(sp),ln:lnOf(sp),symbol:mkr?val(mkr,"symbol","auto"):"auto",msize:mkr?+val(mkr,"size",5):5,mfill:msp?fillOf(msp):null,mln:msp?lnOf(msp).color:null,dpt,dl};
+  };
+  const groups=[]; for(const g of pa.children){ if(/Chart$/.test(g.localName)&&g.localName!=="surface3DChart"){
+    const t=g.localName; if(/3D$|radar|stock|bubble|ofPie|surface/.test(t))return false;
+    groups.push({type:t,el:g,sers:cks(g,"ser").map(readSer),grouping:val(g,"grouping","standard"),dir:val(g,"barDir","col"),gap:+val(g,"gapWidth",150),ov:val(g,"overlap",null),hole:+val(g,"holeSize",50),vary:val(g,"varyColors","0")==="1",dl:ck(g,"dLbls"),marker:val(g,"marker","1")==="1"})
+  }}
+  if(!groups.length)return false;
+  let sc=0; groups.forEach(g=>g.sers.forEach(s=>{s.idx=sc++}));
+  const colorFor=(s,g)=>s.fill||s.ln.color||ACC[s.idx%6];
+  // 標題
+  let top=6,bot=6,left=6,right=6;
+  const titleEl=ck(ch,"title"); const delT=val(ch,"autoTitleDeleted","0")==="1";
+  const dm=(x,y,t,fs,anchor,color,bold,rot)=>mk("text",{x,y,"font-size":fs,fill:color||TXT,"text-anchor":anchor||"middle","font-weight":bold?"700":null,transform:rot?`rotate(${rot} ${x} ${y})`:null},null,t);
+  if(titleEl&&ck(titleEl,"overlay")?.getAttribute("val")!=="1"||titleEl){
+    const t=richText(titleEl); if(t){const rp=titleEl.getElementsByTagNameNS(NS.a,"rPr")[0]; const tsz=rp&&rp.getAttribute("sz")?+rp.getAttribute("sz")/100:FS*1.4; dm(W/2,top+tsz,t,tsz,"middle","#404040",rp?rp.getAttribute("b")!=="0":false); top+=tsz*1.5+4}
+  }
+  // 圖例
+  const leg=ck(ch,"legend"); let legInfo=null;
+  if(leg){
+    const pos=val(leg,"legendPos","r"), lfs=txFont(ck(leg,"txPr")).sz||FS;
+    let items=[]; const g0=groups[0];
+    if((g0.type==="pieChart"||g0.type==="doughnutChart")&&g0.sers[0]){const s=g0.sers[0]; items=s.cat.map((c,i)=>({name:c,color:(s.dpt[i]&&s.dpt[i].fill)||ACC[i%6],sq:true}))}
+    else groups.forEach(g=>g.sers.forEach(s=>items.push({name:s.name,color:colorFor(s,g),sq:g.type==="barChart"||g.type==="areaChart",line:g.type==="lineChart"||g.type==="scatterChart"})));
+    legInfo={pos,lfs,items};
+    if(pos==="b"||pos==="t"){const h=lfs*1.8; if(pos==="b")bot+=h; else top+=h} else {const w=Math.max(...items.map(i=>tw(i.name,lfs)))+lfs*2.6; if(pos==="l")left+=w; else right+=w}
+  }
+  const drawLegend=()=>{ if(!legInfo)return; const {pos,lfs,items}=legInfo, sw=lfs*0.9;
+    if(pos==="b"||pos==="t"){const tot=items.reduce((a,i)=>a+sw+lfs*0.4+tw(i.name,lfs)+lfs*1.2,0)-lfs*1.2; let x=(left+(W-right))/2-tot/2, y=pos==="b"?H-6-lfs*0.4:top-lfs*0.9+ -2;
+      if(pos==="t"){y=(titleEl?top:6)-lfs*0.5}
+      for(const it of items){legSw(it,x,y-lfs*0.85,sw,lfs); dm(x+sw+lfs*0.4,y,it.name,lfs,"start"); x+=sw+lfs*0.4+tw(it.name,lfs)+lfs*1.2}}
+    else{const x=pos==="r"?W-right+lfs*0.6:6; let y=(top+(H-bot))/2-items.length*lfs*0.9; for(const it of items){legSw(it,x,y-lfs*0.8,sw,lfs); dm(x+sw+lfs*0.4,y,it.name,lfs,"start"); y+=lfs*1.8}}
+  };
+  const legSw=(it,x,y,sw,lfs)=>{ if(it.line){mk("line",{x1:x,x2:x+sw*1.4,y1:y+sw/2,y2:y+sw/2,stroke:it.color,"stroke-width":2});mk("circle",{cx:x+sw*0.7,cy:y+sw/2,r:sw*0.28,fill:it.color})} else mk("rect",{x,y,width:sw,height:sw,fill:it.color}) };
+  const pie=groups.find(g=>g.type==="pieChart"||g.type==="doughnutChart");
+  const dlOf=(g,s)=>{const d=s.dl||g.dl; if(!d)return null; const f=n=>val(d,n,"0")==="1"; if(!(f("showVal")||f("showPercent")||f("showCatName")||f("showSerName")))return null; return {val:f("showVal"),pct:f("showPercent"),cat:f("showCatName"),ser:f("showSerName"),fs:txFont(ck(d,"txPr")).sz||FS,code:(ck(d,"numFmt")&&ck(d,"numFmt").getAttribute("formatCode"))||null,pos:val(d,"dLblPos",null)}};
+  if(pie){
+    const s=pie.sers[0]; const n=s.vals.length; const tot=s.vals.reduce((a,b)=>a+(b||0),0)||1;
+    const L=left,R=W-right,T=top,B=H-bot; const cx=(L+R)/2, cy=(T+B)/2, r=Math.min(R-L,B-T)/2-6; let a0=-Math.PI/2+(+val(pie.el,"firstSliceAng",0))*Math.PI/180;
+    const dl=dlOf(pie,s), ir=pie.type==="doughnutChart"?r*pie.hole/100:0;
+    for(let i=0;i<n;i++){const v=s.vals[i]||0, a1=a0+v/tot*2*Math.PI, col=(s.dpt[i]&&s.dpt[i].fill)||ACC[i%6];
+      const P=(a,rr)=>[cx+rr*Math.cos(a),cy+rr*Math.sin(a)];
+      if(v>0){ let d; const large=a1-a0>Math.PI?1:0;
+        if(v/tot>0.99999){d=`M${cx-r},${cy}A${r},${r} 0 1 1 ${cx+r},${cy}A${r},${r} 0 1 1 ${cx-r},${cy}`+(ir?`M${cx-ir},${cy}A${ir},${ir} 0 1 0 ${cx+ir},${cy}A${ir},${ir} 0 1 0 ${cx-ir},${cy}`:"")}
+        else{const [x0,y0]=P(a0,r),[x1,y1]=P(a1,r); d=ir?`M${x0},${y0}A${r},${r} 0 ${large} 1 ${x1},${y1}L${P(a1,ir)[0]},${P(a1,ir)[1]}A${ir},${ir} 0 ${large} 0 ${P(a0,ir)[0]},${P(a0,ir)[1]}Z`:`M${cx},${cy}L${x0},${y0}A${r},${r} 0 ${large} 1 ${x1},${y1}Z`}
+        mk("path",{d,fill:col,stroke:"#fff","stroke-width":1,"fill-rule":"evenodd"});
+        if(dl){const am=(a0+a1)/2, rr=ir?(r+ir)/2:r*0.65; const [lx,ly]=P(am,rr); const parts=[]; if(dl.cat)parts.push(s.cat[i]); if(dl.val)parts.push(chartFmt(v,dl.code||s.code)); if(dl.pct)parts.push(Math.round(v/tot*100)+"%"); dm(lx,ly+dl.fs*0.35,parts.join(" "),dl.fs,"middle","#fff")}
+      } a0=a1}
+    drawLegend(); box.appendChild(svg); return true;
+  }
+  // 座標軸
+  const catAx=ck(pa,"catAx")||ck(pa,"dateAx"), valAxes=cks(pa,"valAx");
+  const scatter=groups.some(g=>g.type==="scatterChart");
+  const valAx=scatter?valAxes[1]||valAxes[0]:valAxes[0], xAx=scatter?valAxes[0]:catAx;
+  const horiz=groups.some(g=>g.type==="barChart"&&g.dir==="bar");
+  const axTxt=ax=>txFont(ck(ax,"txPr")).sz||FS;
+  const axTitle=ax=>{const t=ck(ax,"title"); return t?richText(t):""};
+  // 數值範圍
+  const stackedG=g=>g.grouping==="stacked"||g.grouping==="percentStacked";
+  let vmin=Infinity,vmax=-Infinity,ncat=0,onlyPct=false;
+  for(const g of groups){ if(g.type==="scatterChart")continue; ncat=Math.max(ncat,...g.sers.map(s=>s.vals.length));
+    if(stackedG(g)){ const n=Math.max(...g.sers.map(s=>s.vals.length)); for(let i=0;i<n;i++){let p=0,q=0;for(const s of g.sers){const v=s.vals[i]||0;if(v>=0)p+=v;else q+=v} if(g.grouping==="percentStacked"){p=1;q=0} vmax=Math.max(vmax,p);vmin=Math.min(vmin,q,p)}}
+    else g.sers.forEach(s=>s.vals.forEach(v=>{if(v!=null){vmax=Math.max(vmax,v);vmin=Math.min(vmin,v)}}));
+  }
+  let xmin=Infinity,xmax=-Infinity;
+  if(scatter){vmin=Infinity;vmax=-Infinity; groups.filter(g=>g.type==="scatterChart").forEach(g=>g.sers.forEach(s=>{s.vals.forEach(v=>{if(v!=null){vmax=Math.max(vmax,v);vmin=Math.min(vmin,v)}}); (s.xs||[]).forEach(v=>{if(v!=null){xmax=Math.max(xmax,v);xmin=Math.min(xmin,v)}})}))}
+  if(!isFinite(vmin)){vmin=0;vmax=1}
+  const sca=ax=>{const s=ck(ax,"scaling"); const mx=s&&ck(s,"max"),mn=s&&ck(s,"min"); return {max:mx?+mx.getAttribute("val"):null,min:mn?+mn.getAttribute("val"):null,rev:s&&val(s,"orientation","minMax")==="maxMin",log:s&&ck(s,"logBase")}};
+  const vs=sca(valAx), anyBar=groups.some(g=>g.type==="barChart"||g.type==="areaChart");
+  let lo=vmin,hi=vmax; if(anyBar||!(vmin>0&&(vmax-vmin)/vmax<1/6)){lo=Math.min(0,lo)} if(hi<0)hi=0;
+  const mu=valAx&&ck(valAx,"majorUnit")?+val(valAx,"majorUnit"):null;
+  const vsc=chartNice(lo,hi,vs.min,vs.max,mu);
+  let xsc=null; if(scatter){const xs=sca(xAx); xsc=chartNice(Math.min(xmin,0)>=0&&xmin>0&&(xmax-xmin)/xmax<1/6?xmin:Math.min(0,xmin),xmax,xs.min,xs.max,xAx&&ck(xAx,"majorUnit")?+val(xAx,"majorUnit"):null)}
+  let vcode=(valAx&&ck(valAx,"numFmt")&&ck(valAx,"numFmt").getAttribute("formatCode"))||"General"; if(vcode==="General"&&groups.some(g=>g.grouping==="percentStacked"))vcode="0%";
+  const vlabels=[]; for(let v=vsc.lo;v<=vsc.hi+vsc.step*1e-6;v+=vsc.step)vlabels.push(+(+v.toFixed(10)));
+  const vfs=axTxt(valAx), xfs=axTxt(xAx);
+  const delV=valAx&&val(valAx,"delete","0")==="1", delX=xAx&&val(xAx,"delete","0")==="1";
+  const catLabels=(groups.find(g=>g.type!=="scatterChart")||{sers:[{cat:[]}]}).sers[0].cat; const nc=Math.max(ncat,catLabels.length);
+  const vtitle=valAx?axTitle(valAx):"", xtitle=xAx?axTitle(xAx):"";
+  const vLabW=delV?0:Math.max(...vlabels.map(v=>tw(chartFmt(v,vcode),vfs)))+vfs*0.6;
+  const xLabH=delX?0:xfs*1.6, xtH=xtitle?xfs*1.7:0, vtW=vtitle?vfs*1.8:0;
+  let xLabW=0; if(horiz){xLabW=delX?0:Math.max(...catLabels.map(c=>tw(c,xfs)))+xfs*0.6}
+  let PL,PR,PT,PB;
+  if(!horiz){PL=left+vtW+vLabW+4;PR=W-right-8;PT=top+6;PB=H-bot-xLabH-xtH-2}
+  else{PL=left+xtitle*0+ (xtitle?xfs*1.8:0)+xLabW+4;PR=W-right-10;PT=top+6;PB=H-bot-(delV?0:vfs*1.6)-(vtitle?vfs*1.7:0)-2}
+  if(!(PR>PL&&PB>PT))return false;
+  const PW=PR-PL,PH=PB-PT;
+  const rev=vs.rev;
+  const vpos=v=>{const t=(v-vsc.lo)/(vsc.hi-vsc.lo); return horiz?PL+(rev?1-t:t)*PW:PB-(rev?1-t:t)*PH};
+  const catBand=(i)=>{const n=nc||1; return horiz?{a:PT+PH*(i/n),w:PH/n}:{a:PL+PW*(i/n),w:PW/n}};
+  const midCat=xAx&&ck(valAx,"crossBetween")&&val(valAx,"crossBetween")==="midCat";
+  // 格線與刻度
+  const gl=valAx&&ck(valAx,"majorGridlines"); const gln=gl?lnOf(ck(gl,"spPr")):null;
+  const axLine="#bfbfbf";
+  for(const v of vlabels){const p=vpos(v);
+    if(gl)mk("line",horiz?{x1:p,x2:p,y1:PT,y2:PB,stroke:gln.color||"#d9d9d9","stroke-width":gln.w||0.75}:{x1:PL,x2:PR,y1:p,y2:p,stroke:gln.color||"#d9d9d9","stroke-width":gln.w||0.75});
+    if(!delV){ if(horiz)dm(p,PB+vfs*1.25,chartFmt(v,vcode),vfs,"middle"); else dm(PL-vfs*0.4,p+vfs*0.35,chartFmt(v,vcode),vfs,"end")}}
+  // 繪製資料
+  const zero=vpos(Math.max(vsc.lo,Math.min(0,vsc.hi)));
+  const lineGroups=[],barG=groups.filter(g=>g.type==="barChart"),areaG=groups.filter(g=>g.type==="areaChart");
+  const symb=(x,y,sym,sz,fill,stroke)=>{ if(sym==="none")return; const r=sz/2; const at={fill,stroke:stroke||fill,"stroke-width":1};
+    if(sym==="square")mk("rect",{x:x-r,y:y-r,width:sz,height:sz,...at}); else if(sym==="diamond")mk("polygon",{points:`${x},${y-r*1.3} ${x+r*1.3},${y} ${x},${y+r*1.3} ${x-r*1.3},${y}`,...at}); else if(sym==="triangle")mk("polygon",{points:`${x},${y-r*1.2} ${x+r*1.2},${y+r} ${x-r*1.2},${y+r}`,...at});
+    else if(sym==="x"||sym==="plus"||sym==="star"||sym==="dash"||sym==="dot")mk("line",{x1:x-r,x2:x+r,y1:y,y2:y,stroke:stroke||fill,"stroke-width":1.5}); else mk("circle",{cx:x,cy:y,r,...at})};
+  const lbl=(g,s,x,y,v,pos)=>{const d=dlOf(g,s); if(!d)return; const t=chartFmt(v,d.code||s.code); if(horiz)dm(x+d.fs*0.3,y+d.fs*0.35,t,d.fs,"start"); else dm(x,y-d.fs*0.4,t,d.fs,"middle")};
+  for(const g of areaG){ const stack=stackedG(g), n=Math.max(...g.sers.map(s=>s.vals.length)); const acc=new Array(n).fill(0);
+    for(const s of g.sers){ const xs=i=>PL+(n>1?PW*(i/(n-1)):PW/2); const up=[],dn=[];
+      for(let i=0;i<n;i++){let v=s.vals[i]||0; if(g.grouping==="percentStacked"){const t=g.sers.reduce((a,q)=>a+(q.vals[i]||0),0)||1; v=v/t} const b=stack?acc[i]:0; up.push([xs(i),vpos(b+v)]); dn.unshift([xs(i),vpos(b)]); if(stack)acc[i]=b+v}
+      const col=colorFor(s,g); mk("polygon",{points:[...up,...dn].map(p=>p.join(",")).join(" "),fill:col,"fill-opacity":0.85,stroke:s.ln.color||col,"stroke-width":s.ln.w||1})}}
+  for(const g of barG){ const stack=stackedG(g), ns=g.sers.length, ov=g.ov!=null?+g.ov/100:(stack?1:0), gap=g.gap/100;
+    for(let i=0;i<nc;i++){ const bd=catBand(i); const posAcc=0; let pos=0,neg=0;
+      const unit=bd.w/((stack?1:(ns-(ns-1)*ov))+gap), full=stack?unit:unit*(ns-(ns-1)*ov), off=(bd.w-full)/2;
+      const tot=g.grouping==="percentStacked"?g.sers.reduce((a,q)=>a+Math.abs(q.vals[i]||0),0)||1:1;
+      g.sers.forEach((s,k)=>{ let v=s.vals[i]; if(v==null)return; if(g.grouping==="percentStacked")v=v/tot;
+        const col=(s.dpt[i]&&s.dpt[i].fill)||colorFor(s,g); let a,b;
+        if(stack){ if(v>=0){a=pos;b=pos+v;pos=b}else{a=neg;b=neg+v;neg=b} } else {a=0;b=v}
+        const p0=vpos(a),p1=vpos(b), x0=bd.a+off+(stack?0:k*unit*(1-ov));
+        const at=horiz?{x:Math.min(p0,p1),y:x0,width:Math.abs(p1-p0),height:unit}:{x:x0,y:Math.min(p0,p1),width:unit,height:Math.abs(p1-p0)};
+        mk("rect",{...at,fill:col,stroke:s.ln.color&&!s.ln.none?s.ln.color:null,"stroke-width":s.ln.w||null});
+        if(!stack)lbl(g,s,horiz?Math.max(p0,p1):x0+unit/2,horiz?x0+unit/2:Math.min(p0,p1),s.vals[i]);
+        else if(dlOf(g,s)){const d=dlOf(g,s); dm(horiz?(p0+p1)/2:x0+unit/2,(horiz?x0+unit/2:(p0+p1)/2)+d.fs*0.35,chartFmt(s.vals[i],d.code||s.code),d.fs,"middle","#fff")}
+      })}}
+  // 軸線
+  if(!delX||true){ if(horiz)mk("line",{x1:zero,x2:zero,y1:PT,y2:PB,stroke:axLine}); else mk("line",{x1:PL,x2:PR,y1:zero,y2:zero,stroke:axLine}) }
+  if(!delV)mk("line",horiz?{x1:PL,x2:PR,y1:PB,y2:PB,stroke:axLine}:{x1:PL,x2:PL,y1:PT,y2:PB,stroke:axLine});
+  for(const g of groups.filter(g=>g.type==="lineChart")){ const stack=stackedG(g), n=nc; const acc=new Array(n).fill(0);
+    for(const s of g.sers){ const col=colorFor(s,g), w=s.ln.w||2.25; const P=[];
+      for(let i=0;i<n;i++){const v=s.vals[i]; if(v==null){P.push(null);continue} const b=stack?acc[i]:0; if(stack)acc[i]=b+v; const bd=catBand(i); const cxp=midCat?(n>1?PL+PW*i/(n-1):PL):bd.a+bd.w/2; P.push([cxp,vpos(b+v)])}
+      let d="",pen=false; for(const p of P){ if(!p){pen=false;continue} d+=(pen?"L":"M")+p[0]+","+p[1]; pen=true }
+      if(!s.ln.none&&d)mk("path",{d,fill:"none",stroke:col,"stroke-width":w,"stroke-linejoin":"round","stroke-dasharray":({dash:"6 3",sysDash:"3 1.5",dot:"1.5 3",sysDot:"1.5 1.5",lgDash:"9 3"})[s.ln.dash]||null});
+      const sym=s.symbol==="auto"?(g.marker?"circle":"none"):s.symbol;
+      for(let i=0;i<n;i++){const p=P[i]; if(!p)continue; symb(p[0],p[1],sym,s.msize,s.mfill||col,s.mln||col); lbl(g,s,p[0],p[1],s.vals[i])}
+    }}
+  for(const g of groups.filter(g=>g.type==="scatterChart")){
+    for(const s of g.sers){ const col=colorFor(s,g), xs=s.xs||s.vals.map((_,i)=>i+1); const P=s.vals.map((v,i)=>v==null||xs[i]==null?null:[PL+(xs[i]-xsc.lo)/(xsc.hi-xsc.lo)*PW,vpos(v)]);
+      const showLn=!s.ln.none&&!/marker$/i.test(g.el&&val(g.el,"scatterStyle","")==="marker"?"marker":"")&&val(g.el,"scatterStyle","lineMarker")!=="marker";
+      if(showLn){let d="",pen=false;for(const p of P){if(!p){pen=false;continue}d+=(pen?"L":"M")+p[0]+","+p[1];pen=true} if(d)mk("path",{d,fill:"none",stroke:col,"stroke-width":s.ln.w||2.25})}
+      const sym=s.symbol==="auto"?"circle":s.symbol; for(const p of P)if(p)symb(p[0],p[1],sym,s.msize,s.mfill||col,s.mln||col)}}
+  // 類別軸標籤與軸標題
+  if(!delX){
+    if(scatter){const xl=[];for(let v=xsc.lo;v<=xsc.hi+xsc.step*1e-6;v+=xsc.step)xl.push(+(+v.toFixed(10))); const xcode=(ck(xAx,"numFmt")&&ck(xAx,"numFmt").getAttribute("formatCode"))||"General"; for(const v of xl)dm(PL+(v-xsc.lo)/(xsc.hi-xsc.lo)*PW,PB+xfs*1.25,chartFmt(v,xcode),xfs,"middle")}
+    else{ const skip=horiz?1:Math.max(1,Math.ceil(nc*(Math.max(...catLabels.map(c=>tw(c,xfs)),1)+xfs*0.6)/PW)); const tickPos=val(xAx,"tickLblPos","nextTo");
+      for(let i=0;i<nc;i+=skip){const bd=catBand(i), t=catLabels[i]==null?String(i+1):catLabels[i]; if(tickPos==="none")continue;
+        if(horiz)dm(PL-xfs*0.4,bd.a+bd.w/2+xfs*0.35,t,xfs,"end"); else dm(midCat&&nc>1?PL+PW*i/(nc-1):bd.a+bd.w/2,(tickPos==="low"||true?PB:zero)+xfs*1.25,t,xfs,"middle")}
+      if(!horiz){ for(let i=0;i<=nc;i++){const x=PL+PW*i/nc; mk("line",{x1:x,x2:x,y1:zero,y2:zero+4,stroke:axLine})} } }
+  }
+  if(xtitle){ if(horiz)dm(left+xfs*0.9,(PT+PB)/2,xtitle,xfs,"middle",TXT,false,-90); else dm((PL+PR)/2,H-bot-xfs*0.3,xtitle,xfs,"middle") }
+  if(vtitle){ if(horiz)dm((PL+PR)/2,H-bot-vfs*0.3,vtitle,vfs,"middle"); else dm(left+vfs*0.9,(PT+PB)/2,vtitle,vfs,"middle",TXT,false,-90) }
+  drawLegend();
+  box.appendChild(svg); return true;
+}
+
 function tintHex(hex,pct){const m=/^rgba?\((\d+),(\d+),(\d+)/.exec(hex); const [r,g,b]=m?[+m[1],+m[2],+m[3]]:hex2rgb(hex.replace("#",""));return "#"+rgb2hex(255-(255-r)*pct,255-(255-g)*pct,255-(255-b)*pct)}
 const MS2_ACCENT={"{5C22544A-7EE6-4342-B048-85BDC9FD1C3A}":"accent1","{21E4AEA4-8DFA-4A89-87EB-49C32662AFE0}":"accent2","{F5AB1C69-6EDB-4FF4-983F-18BD219EF322}":"accent3","{00A15C55-8517-42AA-B614-E9B94910E393}":"accent4","{7DF18680-E054-41AD-8BC1-D1AEF772440D}":"accent5","{93296810-A885-4BE3-A3E7-6D5BEEA58F35}":"accent6"};
 /* 表格樣式：優先讀檔案內 tableStyles.xml 的定義；內建的「中等深淺 2」樣式沒有寫入檔案時用近似值；其餘一律不填色 */
@@ -1414,7 +1631,7 @@ function getTblStyle(id){
         const bd=kid(tc,NS.a,"tcBdr");
         if(bd){const pick=n=>{const b=kid(bd,NS.a,n),ln=b&&kid(b,NS.a,"ln"),sf=ln&&kid(ln,NS.a,"solidFill");return sf?colorOf(sf):null}; o.border=pick("insideH")||pick("insideV")||pick("left")||pick("top")||null}
       }
-      if(tx){o.bold=tx.getAttribute("b")==="on";const direct=[...tx.children].find(c=>/Clr$/.test(c.localName)); const fr=kid(tx,NS.a,"fontRef"); const c=direct?colorOf({firstElementChild:direct}):(fr&&fr.firstElementChild?colorOf(fr):null); if(c)o.color=c}
+      if(tx){o.bold=tx.getAttribute("b")==="on";{const ft=kid(tx,NS.a,"font"); if(ft){const l=kid(ft,NS.a,"latin"),e=kid(ft,NS.a,"ea"); if(l&&l.getAttribute("typeface"))o.fontL=l.getAttribute("typeface"); if(e&&e.getAttribute("typeface"))o.fontE=e.getAttribute("typeface")}}const direct=[...tx.children].find(c=>/Clr$/.test(c.localName)); const fr=kid(tx,NS.a,"fontRef"); const c=direct?colorOf({firstElementChild:direct}):(fr&&fr.firstElementChild?colorOf(fr):null); if(c)o.color=c}
       return o;
     };
     st={}; for(const n of ["wholeTbl","band1H","band2H","firstRow","lastRow","firstCol","lastCol"])st[n]=part(n);
@@ -1431,6 +1648,7 @@ function cellBorder(tcPr,name){
   return `${Math.max(1,(+ln.getAttribute("w")||12700)/EMU_PT)}px solid ${c}`;
 }
 function renderTable(box,tbl){
+  {const os=S.master&&S.master.getElementsByTagNameNS(NS.p,"otherStyle")[0]; const l1=os&&kid(os,NS.a,"lvl1pPr"); const dd=l1&&kid(l1,NS.a,"defRPr"); S.defSz=dd&&dd.getAttribute("sz")?+dd.getAttribute("sz")/100:(S.defSzPres||18)}
   const cols=kids(kid(tbl,NS.a,"tblGrid"),NS.a,"gridCol").map(c=>+c.getAttribute("w")); const total=cols.reduce((x,y)=>x+y,0)||1;
   const pr=kid(tbl,NS.a,"tblPr"); const sidEl=pr&&kid(pr,NS.a,"tableStyleId"); const sid=sidEl?sidEl.textContent.trim():null;
   const st=getTblStyle(sid); const flag=n=>pr&&pr.getAttribute(n)==="1";
@@ -1459,26 +1677,27 @@ function renderTable(box,tbl){
         if(lastRow&&ri===trs.length-1&&st.lastRow)ps.push(st.lastRow);
         if(firstRow&&ri===0&&st.firstRow)ps.push(st.firstRow);
       }
-      let fill=null,defCol="#000000",defBold=false;
-      for(const x of ps){if(x.fill!=null)fill=x.fill; if(x.color)defCol=x.color; if(x.bold)defBold=true}
+      let fill=null,defCol="#000000",defBold=false,defL=null,defE=null;
+      for(const x of ps){if(x.fill!=null)fill=x.fill; if(x.color)defCol=x.color; if(x.bold)defBold=true; if(x.fontL)defL=x.fontL; if(x.fontE)defE=x.fontE}
       const sf=tcPr&&kid(tcPr,NS.a,"solidFill"), nf=tcPr&&kid(tcPr,NS.a,"noFill");
       if(sf){const c=colorOf(sf);if(c)fill=c} else if(nf)fill="transparent";
       if(fill&&fill!=="transparent")td.style.background=fill;
       for(const p of kids(txBodyOf(tc),NS.a,"p")){
-        const d=document.createElement("div"); const pPr=kid(p,NS.a,"pPr"); d.style.textAlign={ctr:"center",r:"right",just:"justify"}[pPr&&pPr.getAttribute("algn")]||"left"; d.style.lineHeight="1.2";
+        const d=document.createElement("div"); const pPr=kid(p,NS.a,"pPr"); d.style.textAlign={ctr:"center",r:"right",just:"justify"}[pPr&&pPr.getAttribute("algn")]||"left"; {const ls=pPr&&kid(pPr,NS.a,"lnSpc"),pc=ls&&kid(ls,NS.a,"spcPct"); d.style.lineHeight=pc?String(+pc.getAttribute("val")/100000*1.15):"1.2"}
         const runs=[...p.children].filter(c=>["r","br","fld"].includes(c.localName)); const endPr=kid(p,NS.a,"endParaRPr");
-        if(!runs.length){d.innerHTML="&nbsp;";const sz=endPr&&endPr.getAttribute("sz");d.style.fontSize=(sz?+sz/100:18)+"px"}
+        if(!runs.length){d.innerHTML="&nbsp;";const sz=endPr&&endPr.getAttribute("sz");d.style.fontSize=(sz?+sz/100:(S.defSz||18))+"px"}
         for(const r of runs){
           if(r.localName==="br"){d.appendChild(document.createElement("br"));continue}
           const rPr=kid(r,NS.a,"rPr"); const sp=document.createElement("span"); const t2=kid(r,NS.a,"t"); sp.textContent=t2?t2.textContent:""; sp.style.whiteSpace="pre-wrap";
-          sp.style.fontSize=(rPr&&rPr.getAttribute("sz")?+rPr.getAttribute("sz")/100:18)+"px";
+          sp.style.fontSize=(rPr&&rPr.getAttribute("sz")?+rPr.getAttribute("sz")/100:(S.defSz||18))+"px";
           const rb=rPr&&rPr.getAttribute("b"); if(rb==="1"||(defBold&&rb!=="0"))sp.style.fontWeight="700";
           if(rPr&&rPr.getAttribute("i")==="1")sp.style.fontStyle="italic";
           const c=rPr&&kid(rPr,NS.a,"solidFill"); sp.style.color=(c&&colorOf(c))||defCol;
           const lat=rPr&&kid(rPr,NS.a,"latin"), ea=rPr&&kid(rPr,NS.a,"ea");
-          sp.style.fontFamily=fontFamilyFor(lat&&lat.getAttribute("typeface"),ea&&ea.getAttribute("typeface"));
+          sp.style.fontFamily=fontFamilyFor((lat&&lat.getAttribute("typeface"))||defL,(ea&&ea.getAttribute("typeface"))||defE);
           d.appendChild(sp);
         }
+        if(runs.length){let mx=0; for(const sp of d.children)if(sp.style&&sp.style.fontSize)mx=Math.max(mx,parseFloat(sp.style.fontSize)); if(mx)d.style.fontSize=mx+"px"}
         td.appendChild(d);
       }
       row.appendChild(td);
@@ -1786,7 +2005,7 @@ async function goto(i){
   if(i<0||i>=S.slides.length)return;
   S.cur=i; setCtxForSlide(S.slides[i]);
   [...$("#thumbs").children].forEach((d,k)=>d.classList.toggle("cur",k===i));
-  const cur=$("#thumbs").children[i]; if(cur&&UI.mode==="edit")cur.scrollIntoView({block:"nearest"});
+  const cur=$("#thumbs").children[i]; if(cur&&UI.mode==="edit")cur.scrollIntoView({block:"nearest",inline:"nearest"});
   $("#pos").textContent=`${i+1} / ${S.slides.length}`; $("#rPos").textContent=`${i+1} / ${S.slides.length}`;
   $("#prev").disabled=$("#rPrev").disabled=i===0; $("#next").disabled=$("#rNext").disabled=i===S.slides.length-1;
   const collect=[]; UI.textBoxes=collect;
@@ -2654,6 +2873,11 @@ applySize();
 function applyDark(on){document.body.classList.toggle("dark",on);$("#mmDark").textContent=on?"淺色模式":"深色模式";store.set("pptxnotes.dark",on?"1":"0")}
 $("#btnDark").onclick=()=>applyDark(!document.body.classList.contains("dark"));
 applyDark(store.get("pptxnotes.dark","0")==="1");
+(function(){const B=document.body,bt=$("#btnThumbs");
+  const setT=v=>{B.classList.toggle("thumbsOff",v);bt.classList.toggle("act",!v);try{localStorage.setItem("thumbsOff",v?"1":"")}catch(e){} setTimeout(()=>{[...$("#thumbs").children].forEach(d=>fit(d.querySelector(".slidebox")));fit($("#preview"));if(typeof zApply==="function")zApply()},30)};
+  try{if(localStorage.getItem("thumbsOff")){B.classList.add("thumbsOff");bt.classList.remove("act")}}catch(e){}
+  bt.onclick=()=>setT(!B.classList.contains("thumbsOff"));
+})();
 (function(){const B=document.body,sh=$("#sideShow");
   const refit=()=>setTimeout(()=>{refitAllTa();fit($("#preview"));if(typeof zApply==="function")zApply()},30);
   const set=v=>{B.classList.toggle("sideOff",v);try{localStorage.setItem("sideOff",v?"1":"")}catch(e){}refit()};
