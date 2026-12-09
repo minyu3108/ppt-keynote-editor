@@ -1655,8 +1655,9 @@ function renderTable(box,tbl){
   const firstRow=flag("firstRow"),lastRow=flag("lastRow"),firstCol=flag("firstCol"),lastCol=flag("lastCol"),bandRow=flag("bandRow"),bandCol=flag("bandCol");
   const whole=st&&st.wholeTbl;
   const baseBorder=whole&&whole.border?`1px solid ${whole.border}`:(sid==="{2D5ABB26-0587-4C30-8999-92F81FD0307C}"?"none":(sid==="{5940675A-B579-460E-94D1-54222C63F5DA}"?"1px solid #000":(sid?(st?"none":"1px solid #bbb"):"1px solid #9ca3af")));
-  const t=document.createElement("table"); t.style.cssText="border-collapse:collapse;table-layout:fixed;width:100%";
-  const cg=document.createElement("colgroup"); cols.forEach(w=>{const c=document.createElement("col");c.style.width=(w/total*100)+"%";cg.appendChild(c)}); t.appendChild(cg);
+  const bw=total/EMU_PT; /* 以欄寬總和為準（外框 ext 可能比欄寬小，PowerPoint 也是用欄寬） */ if(bw>(parseFloat(box.style.width)||0)||true){const bwBox=parseFloat(box.style.width)||bw; if(Math.abs(bwBox-bw)>1)box.style.width=bw+"px"}
+  const t=document.createElement("table"); t.style.cssText="border-collapse:collapse;table-layout:fixed;width:"+bw+"px;max-width:none";
+  const cg=document.createElement("colgroup"); cols.forEach(w=>{const c=document.createElement("col");c.style.width=(w/total*bw)+"px";cg.appendChild(c)}); t.appendChild(cg);
   const trs=kids(tbl,NS.a,"tr");
   trs.forEach((tr,ri)=>{
     const row=document.createElement("tr"); row.style.height=(+tr.getAttribute("h")/EMU_PT)+"px";
@@ -1683,7 +1684,7 @@ function renderTable(box,tbl){
       if(sf){const c=colorOf(sf);if(c)fill=c} else if(nf)fill="transparent";
       if(fill&&fill!=="transparent")td.style.background=fill;
       for(const p of kids(txBodyOf(tc),NS.a,"p")){
-        const d=document.createElement("div"); const pPr=kid(p,NS.a,"pPr"); d.style.textAlign={ctr:"center",r:"right",just:"justify"}[pPr&&pPr.getAttribute("algn")]||"left"; {const ls=pPr&&kid(pPr,NS.a,"lnSpc"),pc=ls&&kid(ls,NS.a,"spcPct"); d.style.lineHeight=pc?String(+pc.getAttribute("val")/100000*1.15):"1.2"}
+        const d=document.createElement("div"); const pPr=kid(p,NS.a,"pPr"); d.style.textAlign={ctr:"center",r:"right",just:"justify"}[pPr&&pPr.getAttribute("algn")]||"left"; {const ls=pPr&&kid(pPr,NS.a,"lnSpc"),pc=ls&&kid(ls,NS.a,"spcPct"); d.style.lineHeight=pc?String(+pc.getAttribute("val")/100000*1.15):"1.1"}
         const runs=[...p.children].filter(c=>["r","br","fld"].includes(c.localName)); const endPr=kid(p,NS.a,"endParaRPr");
         if(!runs.length){d.innerHTML="&nbsp;";const sz=endPr&&endPr.getAttribute("sz");d.style.fontSize=(sz?+sz/100:(S.defSz||18))+"px"}
         for(const r of runs){
