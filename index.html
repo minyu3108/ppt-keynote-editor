@@ -86,7 +86,10 @@ body.loaded #empty{display:none}
 .fhint{font-size:12px;color:var(--sub);margin:0 0 4px}
 .rrow{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
 .rrow button,.rrow select{height:32px;min-height:32px;padding:0 6px;font-size:13px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--text)}
-.rrow button{min-width:32px;display:inline-flex;align-items:center;justify-content:center}
+.rrow button{min-width:30px;padding:0 4px;display:inline-flex;align-items:center;justify-content:center}
+.ribbon .rrow{gap:3px}
+.ribbon .rrow:nth-child(2){flex-wrap:nowrap}
+.ribbon .rrow:nth-child(2) .sep{margin:0}
 .rrow select{max-width:96px}
 .rrow .sz{max-width:60px}
 .rrow .sep{width:1px;height:22px;background:var(--line);margin:0 2px}
@@ -162,6 +165,7 @@ body.reading #reader{display:flex}
 }
 /* 寬螢幕：工具列各組連著排（必須放在最後，才不會被前面的預設值蓋掉）*/
 @media (min-width:600px){.ribbon{flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px 8px}.ribbon .rrow{flex:0 1 auto}.ribbon .rrow:nth-child(2){flex:1 1 auto}}
+@media (max-width:1000px){#tabs button span{display:none}}
 </style>
 </head>
 <body>
