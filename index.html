@@ -108,6 +108,17 @@ body.reading #reader{display:flex}
 #rBody .none{color:var(--sub);font-size:18px}
 #rBody .tt{font-size:.6em;color:var(--sub);margin-bottom:.6em}
 
+.rrow .lab{font-size:11px;color:var(--sub);margin:0 -2px 0 2px}
+.shape.hl{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
+#preview [data-sp]{cursor:text}
+#gf{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:60;display:flex;align-items:center;justify-content:center}
+#gf[hidden]{display:none}
+#gf .card{background:var(--panel);color:var(--text);border-radius:14px;padding:18px;width:min(92vw,380px);display:flex;flex-direction:column;gap:12px;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+#gf h3{margin:0;font-size:17px}
+#gf .sub{margin:0;font-size:13px;color:var(--sub);line-height:1.6}
+#gf label{display:flex;flex-direction:column;gap:4px;font-size:13px}
+#gf select{height:38px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);padding:0 8px;font-size:15px}
+#gf .acts{display:flex;gap:8px;justify-content:flex-end}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:10px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50;max-width:90vw;text-align:center}
 #toast.show{opacity:.92}
 
@@ -131,9 +142,19 @@ body.reading #reader{display:flex}
     <button id="mEdit" class="on">編輯</button>
     <button id="mRead">閱讀講稿</button>
   </span>
+  <button id="btnUndo" title="上一步" disabled>↶ 上一步</button>
+  <button id="btnRedo" title="下一步" disabled>↷ 下一步</button>
+  <button id="btnGF" title="一次改整份簡報的字型">全域字型</button>
   <button id="btnDark" title="深色模式">深色</button>
   <button id="btnSave" disabled>下載 .pptx</button>
-  <input type="file" id="imgFile" accept="image/*" hidden>
+  <div id="gf" hidden><div class="card">
+  <h3>全域字型</h3>
+  <p class="sub">一次改整份簡報所有投影片、版面、母片與佈景主題的字型。選「不變」就保留原本的字型。可以用右上角「上一步」還原。</p>
+  <label>中文字型<select id="gfZh"></select></label>
+  <label>英數字型<select id="gfEn"></select></label>
+  <div class="acts"><button id="gfCancel">取消</button><button id="gfOk" class="primary">套用到全部</button></div>
+</div></div>
+<input type="file" id="imgFile" accept="image/*" hidden>
   <input type="file" id="file" accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation" hidden>
 </header>
 
@@ -248,7 +269,7 @@ function relByType(rels,t){return Object.values(rels).find(r=>r.type===REL+t)||n
 
 async function openPptx(buf,name){
   const zip=await JSZip.loadAsync(buf);
-  Object.assign(S,{zip,name,xml:new Map(),dirty:new Set(),changed:false,slides:[],cur:0,imgCache:new Map()});
+  Object.assign(S,{zip,name,xml:new Map(),dirty:new Set(),changed:false,slides:[],cur:0,imgCache:new Map(),imgP:new Map(),deco:new Map()});
   const pres=await loadXml("ppt/presentation.xml");
   if(!pres)throw new Error("找不到 ppt/presentation.xml，這可能不是有效的 .pptx");
   const sz=path(pres.documentElement,"p:sldSz"); if(sz)S.size={cx:+sz.getAttribute("cx"),cy:+sz.getAttribute("cy")};
@@ -277,12 +298,13 @@ async function openPptx(buf,name){
   const mp=Object.values(S.layouts)[0]?.masterPath||null;
   S.masterPath=mp; S.master=mp?await loadXml(mp):null;
   S.masterRels=mp?await loadRels(mp):{};
-  const th=relByType(S.masterRels,"theme"); S.theme=th?await loadXml(th.path):null;
+  const th=relByType(S.masterRels,"theme"); S.theme=th?await loadXml(th.path):null; S.themePath=th?th.path:null;
   S.tblStyles=await loadXml("ppt/tableStyles.xml"); S._ts={};
   S.clrMap={bg1:"lt1",tx1:"dk1",bg2:"lt2",tx2:"dk2"};
   const cm=S.master&&path(S.master.documentElement,"p:clrMap");
   if(cm)for(const a of cm.attributes)S.clrMap[a.name]=a.value;
   for(const s of S.slides){ s.notes=await readNotes(s); }
+  histInit();
 }
 
 /* ============ 講稿 ============ */
@@ -445,7 +467,91 @@ function renameEl(el,name){ // endParaRPr → rPr 時改名
 }
 function insertBeforeEnd(p,node,endPr){ if(endPr&&endPr.parentNode===p)p.insertBefore(node,endPr); else p.appendChild(node) }
 
-function markDirty(path){S.dirty.add(path);S.changed=true;$("#dirty").style.display="inline";$("#btnSave").disabled=false}
+function markDirty(path){S.dirty.add(path);S.changed=true;$("#dirty").style.display="inline";$("#btnSave").disabled=false; if(!H.lock)histCommit(path)}
+/* ---- 上一步／下一步：每一步只存「被改的那個 XML 部件」的前後文字；步數與總容量都有上限 ---- */
+const H={undo:[],redo:[],bytes:0,max:50,maxBytes:30e6,lock:false,snap:new Map(),win:700};
+const ser=d=>new XMLSerializer().serializeToString(d);
+const histTracked=p=>/^ppt\/(slides|notesSlides)\/[^\/]+\.xml$/.test(p);
+function histInit(){H.undo=[];H.redo=[];H.bytes=0;H.snap=new Map();updateUndoUI()}
+function histSnap(paths){for(const p of paths){if(p&&!H.snap.has(p)){const d=S.xml.get(p);if(d)H.snap.set(p,ser(d))}}}
+function histSize(e){return e.parts.reduce((n,x)=>n+x.before.length+x.after.length,0)}
+function histPush(e){
+  H.undo.push(e); H.bytes+=histSize(e);
+  while(H.undo.length>1&&(H.undo.length>H.max||H.bytes>H.maxBytes)){H.bytes-=histSize(H.undo.shift())}
+}
+function histCommit(path){
+  if(!histTracked(path))return; const d=S.xml.get(path); if(!d)return;
+  const after=ser(d), before=H.snap.get(path); H.snap.set(path,after);
+  if(before===undefined||before===after)return;
+  const now=Date.now(), top=H.undo[H.undo.length-1];
+  if(top&&!top.group&&top.parts[0].path===path&&now-top.t<H.win){H.bytes+=after.length-top.parts[0].after.length;top.parts[0].after=after;top.t=now}
+  else histPush({t:now,parts:[{path,before,after}]});
+  H.redo=[]; updateUndoUI();
+}
+function histClear(){H.undo=[];H.redo=[];H.bytes=0;H.snap=new Map();const s=S.slides[S.cur];if(s)histSnap([s.path,s.notesPath]);updateUndoUI()}
+function updateUndoUI(){
+  const u=$("#btnUndo"),r=$("#btnRedo"); if(!u)return;
+  u.disabled=!H.undo.length; r.disabled=!H.redo.length;
+  u.title=H.undo.length?`上一步（還可退 ${H.undo.length} 步，最多保留 ${H.max} 步）`:"沒有可以還原的步驟";
+  r.title=H.redo.length?`下一步（還可重做 ${H.redo.length} 步）`:"沒有可以重做的步驟";
+}
+async function histApply(e,useBefore){
+  H.lock=true; let global=false;
+  try{
+    for(const part of e.parts){
+      const str=useBefore?part.before:part.after; const doc=S.xml.get(part.path); if(!doc)continue;
+      const nd=new DOMParser().parseFromString(str,"application/xml");
+      doc.replaceChild(doc.importNode(nd.documentElement,true),doc.documentElement);
+      H.snap.set(part.path,str); markDirty(part.path);
+      if(!histTracked(part.path))global=true;
+    }
+  }finally{H.lock=false}
+  let idx=-1;
+  for(const part of e.parts){idx=S.slides.findIndex(sl=>sl.path===part.path||sl.notesPath===part.path); if(idx>=0)break}
+  for(const sl of S.slides)if(sl.notesPath&&e.parts.some(x=>x.path===sl.notesPath))sl.notes=await readNotes(sl);
+  if(global)S.deco.clear();
+  if(idx<0||e.group)idx=S.cur;
+  await goto(idx); updateThumbBadges();
+  if(global||e.group)buildThumbs(); else refreshThumb(idx);
+  updateUndoUI();
+}
+async function undo(){const e=H.undo.pop(); if(!e){toast("沒有可以還原的步驟");return} H.bytes-=histSize(e); H.redo.push(e); await histApply(e,true); toast("已還原上一步")}
+async function redo(){const e=H.redo.pop(); if(!e){toast("沒有可以重做的步驟");return} H.undo.push(e); H.bytes+=histSize(e); await histApply(e,false); toast("已重做")}
+/* ---- 全域字型 ---- */
+function applyGlobalFont(zhFace,enFace){
+  const docs=[]; const skip=f=>/wingdings|symbol|webdings/i.test(f||"");
+  S.slides.forEach(sl=>docs.push([sl.path,sl.doc,"slide"]));
+  Object.entries(S.layouts).forEach(([pth,l])=>docs.push([pth,l.doc,"lm"]));
+  if(S.masterPath&&S.master)docs.push([S.masterPath,S.master,"lm"]);
+  if(S.themePath&&S.theme)docs.push([S.themePath,S.theme,"theme"]);
+  const before=new Map(docs.map(([pth,d])=>[pth,ser(d)]));
+  for(const [pth,d,k] of docs){
+    if(k==="slide"){
+      for(const tag of ["rPr","endParaRPr","defRPr"])for(const r of [...d.getElementsByTagNameNS(NS.a,tag)]){
+        const cur=kid(r,NS.a,"latin");
+        if(enFace&&!(cur&&skip(cur.getAttribute("typeface"))))setFontOn(r,"latin",enFace);
+        if(zhFace)setFontOn(r,"ea",zhFace);
+      }
+    }else if(k==="lm"){
+      for(const [tag,face] of [["latin",enFace],["ea",zhFace]]){ if(!face)continue;
+        for(const e of [...d.getElementsByTagNameNS(NS.a,tag)]){const t=e.getAttribute("typeface"); if(!t||t.startsWith("+")||skip(t))continue; e.setAttribute("typeface",face)}}
+    }else{
+      for(const grp of ["majorFont","minorFont"]){
+        const g=d.getElementsByTagNameNS(NS.a,grp)[0]; if(!g)continue;
+        for(const [tag,face] of [["latin",enFace],["ea",zhFace]]){ if(!face)continue;
+          let e=kid(g,NS.a,tag);
+          if(!e&&tag==="ea"){e=d.createElementNS(NS.a,"a:ea");const lt=kid(g,NS.a,"latin");g.insertBefore(e,lt?lt.nextSibling:g.firstChild)}
+          if(e)e.setAttribute("typeface",face);
+        }
+      }
+    }
+  }
+  const parts=[]; H.lock=true;
+  try{for(const [pth,d] of docs){const a=ser(d); if(a!==before.get(pth)){parts.push({path:pth,before:before.get(pth),after:a}); H.snap.set(pth,a); markDirty(pth)}}}finally{H.lock=false}
+  if(parts.length){histPush({t:Date.now(),group:true,parts}); H.redo=[]; updateUndoUI()}
+  S.deco.clear();
+  return parts.length;
+}
 
 async function setNotes(idx,text){
   const slide=S.slides[idx]; const lines=text.split("\n");
@@ -704,14 +810,73 @@ function fillCss(spPr){
     if(stops.length)return `linear-gradient(${ang}deg,${stops.join(",")})`}
   return null;
 }
-async function imageUrl(path){
-  if(S.imgCache.has(path))return S.imgCache.get(path);
-  const f=S.zip.file(path); if(!f){S.imgCache.set(path,null);return null}
+/* 圖片載入：解壓與縮圖都排隊，一次只做一張；目前頁面的圖先做（hi），前後頁其次（mid），縮圖最後（lo） */
+const IQ={hi:[],mid:[],lo:[],busy:false},IMG_MAX=2000,IMG_BIG=700*1024;
+async function iqPump(){
+  if(IQ.busy)return; IQ.busy=true;
+  try{
+    for(;;){
+      const t=IQ.hi.shift()||IQ.mid.shift()||IQ.lo.shift(); if(!t)break;
+      try{t.res(await t.job())}catch(e){t.rej(e)}
+      await new Promise(r=>setTimeout(r,0)); // 讓畫面有機會處理操作
+    }
+  }finally{IQ.busy=false}
+}
+async function fileBlob(f){
+  const d=f._data;
+  try{
+    if(d&&d.compressedContent&&d.compression&&typeof DecompressionStream!=="undefined"){
+      const m=d.compression.magic;
+      if(m==="\x00\x00")return new Blob([d.compressedContent]);
+      if(m==="\x08\x00")return await new Response(new Blob([d.compressedContent]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).blob();
+    }
+  }catch(e){}
+  return f.async("blob");
+}
+async function shrinkBlob(blob,mime){ // 預覽用的縮小版；匯出時仍使用檔案裡的原圖
+  if(blob.size<IMG_BIG||(mime!=="image/jpeg"&&mime!=="image/png")||typeof createImageBitmap==="undefined")return blob;
+  try{
+    const bmp=await createImageBitmap(blob); const m=Math.max(bmp.width,bmp.height);
+    if(m<=IMG_MAX){bmp.close();return blob}
+    const k=IMG_MAX/m,w=Math.round(bmp.width*k),h=Math.round(bmp.height*k);
+    const cv=document.createElement("canvas"); cv.width=w; cv.height=h; cv.getContext("2d").drawImage(bmp,0,0,w,h); bmp.close();
+    const out=await new Promise(r=>cv.toBlob(r,mime,0.88));
+    return out&&out.size<blob.size?out:blob;
+  }catch(e){return blob}
+}
+async function loadImage(path){
+  const f=S.zip.file(path); if(!f)return null;
   const ext=path.split(".").pop().toLowerCase();
   const mime={png:"image/png",jpg:"image/jpeg",jpeg:"image/jpeg",gif:"image/gif",svg:"image/svg+xml",bmp:"image/bmp",webp:"image/webp"}[ext];
-  if(!mime){S.imgCache.set(path,null);return null}
-  const b=await f.async("blob"); const url=URL.createObjectURL(new Blob([b],{type:mime}));
-  S.imgCache.set(path,url); return url;
+  if(!mime)return null;
+  let b=await fileBlob(f); b=new Blob([b],{type:mime}); b=await shrinkBlob(b,mime);
+  return URL.createObjectURL(b);
+}
+function imageUrl(path,level){ // level: "hi" | "mid" | 預設 lo
+  if(S.imgCache.has(path))return Promise.resolve(S.imgCache.get(path));
+  let e=S.imgP.get(path);
+  const zip=S.zip;
+  if(!e){
+    const task={job:async()=>{const u=await loadImage(path); if(S.zip===zip)S.imgCache.set(path,u); S.imgP.delete(path); return u},lv:"lo"};
+    e={task,p:new Promise((res,rej)=>{task.res=res;task.rej=rej})};
+    S.imgP.set(path,e); IQ.lo.push(task); iqPump();
+  }
+  const t=e.task, rank={lo:0,mid:1,hi:2};
+  if(level&&rank[level]>rank[t.lv]){
+    const a=IQ[t.lv],i=a.indexOf(t); if(i>=0){a.splice(i,1); t.lv=level; level==="hi"?IQ.hi.unshift(t):IQ[level].push(t)}
+  }
+  return e.p;
+}
+function prefetchSlide(k){
+  const sl=S.slides[k]; if(!sl)return;
+  Object.values(sl.rels||{}).forEach(r=>{if(r&&r.path&&/\.(png|jpe?g|gif|bmp|webp|svg)$/i.test(r.path))imageUrl(r.path,"mid")});
+}
+/* 把還沒載入的圖片接上網址；hi 為目前顯示的頁面 */
+function hookImages(el,hi){
+  el.querySelectorAll("img[data-p]").forEach(im=>{
+    const pth=im.dataset.p; if(im.getAttribute("src"))return;
+    imageUrl(pth,hi?"hi":undefined).then(u=>{if(u)im.src=u});
+  });
 }
 function xfrmOf(spPr){
   const x=spPr&&kid(spPr,NS.a,"xfrm"); if(!x)return null;
@@ -742,7 +907,7 @@ async function renderShapes(parent,tree,slideObj,grp,collect){
       const off=kid(xf,NS.a,"off"),ext=kid(xf,NS.a,"ext"); if(!off||!ext)continue;
       const box=document.createElement("div"); placeBox(box,{x:+off.getAttribute("x"),y:+off.getAttribute("y"),w:+ext.getAttribute("cx"),h:+ext.getAttribute("cy")},grp);
       const tbl=node.getElementsByTagNameNS(NS.a,"tbl")[0];
-      if(tbl)renderTable(box,tbl,box); else{box.style.cssText+=";border:1px dashed #999;display:flex;align-items:center;justify-content:center;color:#888;font-size:14px";box.textContent="（圖表／物件，預覽不顯示）"}
+      if(tbl){box.dataset.tbl="1";renderTable(box,tbl,box)} else{box.style.cssText+=";border:1px dashed #999;display:flex;align-items:center;justify-content:center;color:#888;font-size:14px";box.textContent="（圖表／物件，預覽不顯示）"}
       parent.appendChild(box);
     }
   }
@@ -842,11 +1007,12 @@ function renderTable(box,tbl){
 async function renderPic(parent,pic,slideObj,grp){
   const spPr=kid(pic,NS.p,"spPr"); const b=xfrmOf(spPr); if(!b)return;
   const blip=pic.getElementsByTagNameNS(NS.a,"blip")[0]; const rid=blip&&blip.getAttributeNS(NS.r,"embed");
-  const rel=rid&&slideObj.rels[rid]; const url=rel&&rel.path?await imageUrl(rel.path):null;
+  const rel=rid&&slideObj.rels[rid]; const ppath=rel&&rel.path||null; const url=ppath&&S.imgCache.has(ppath)?S.imgCache.get(ppath):undefined;
   const box=document.createElement("div"); placeBox(box,b,grp); box.style.overflow="hidden";
   if(slideObj.path){box.dataset.pic=[...slideObj.doc.getElementsByTagNameNS(NS.p,"pic")].indexOf(pic); box.style.cursor="pointer"}
-  if(!url){box.style.background="#e5e7eb";parent.appendChild(box);return}
-  const img=document.createElement("img"); img.src=url; img.draggable=false;
+  if(!ppath||url===null){box.style.background="#e5e7eb";parent.appendChild(box);return}
+  const img=document.createElement("img"); img.draggable=false; img.decoding="async";
+  if(url)img.src=url; else{img.dataset.p=ppath;box.style.background="#eef0f3"}
   const src=path(pic,"p:blipFill","a:srcRect"); const g=n=>src?+(src.getAttribute(n)||0)/100000:0;
   const l=g("l"),t=g("t"),r=g("r"),bt=g("b"); const w=1-l-r,h=1-t-bt;
   img.style.cssText=`position:absolute;left:${-l/w*100}%;top:${-t/h*100}%;width:${100/w}%;height:${100/h}%`;
@@ -876,7 +1042,7 @@ async function renderSp(parent,sp,slideObj,grp,collect){
   if(tx&&shapeParas(sp).some(p=>paraText(p)!=="")||(tx&&!info))renderText(box,sp,tx,slideObj,inh);
   parent.appendChild(box);
   if(collect&&tx&&info&&!["sldNum","dt","ftr"].includes(info.type)||collect&&tx&&!info){
-    collect.push(sp);
+    box.dataset.sp=collect.length; collect.push(sp);
   }
 }
 function renderText(box,sp,tx,slideObj,inh){
@@ -961,32 +1127,42 @@ function bgOf(slideObj){
 }
 async function renderSlide(idx,host,opts={}){
   const slide=S.slides[idx];
-  host.innerHTML="";
   const w=S.size.cx/EMU_PT,h=S.size.cy/EMU_PT;
   const el=document.createElement("div"); el.className="slide"; el.style.cssText=`width:${w}px;height:${h}px;overflow:hidden;position:absolute;left:0;top:0;transform-origin:0 0;`;
   const bg=bgOf(slide);
-  if(bg.img){const u=await imageUrl(bg.img); if(u)el.style.background=`url(${u}) center/cover`}else el.style.background=bg.css;
-  const draw=async(doc,sObj,filterNonPh)=>{
-    const tree=doc&&path(doc.documentElement,"p:cSld","p:spTree"); if(!tree)return;
-    const holder=document.createElement("div"); holder.style.cssText="position:absolute;inset:0";
-    // 母片與版面只畫非預留位置的裝飾物件
-    if(filterNonPh){
-      const clone=tree.cloneNode(true);
-      for(const n of [...clone.children]){ if((n.localName==="sp")&&phInfo(n))n.remove() }
-      await renderShapes(holder,clone,sObj,null,null);
-    }else await renderShapes(holder,tree,sObj,null,opts.collect||null);
-    el.appendChild(holder);
+  if(bg.img){
+    if(S.imgCache.has(bg.img)){const u=S.imgCache.get(bg.img); if(u)el.style.background=`url(${u}) center/cover`}
+    else imageUrl(bg.img,opts.hi?"hi":undefined).then(u=>{if(u)el.style.background=`url(${u}) center/cover`});
+  }else el.style.background=bg.css;
+  // 母片與版面的裝飾物件只畫非預留位置的部分，同一版面只算一次，之後複製
+  const decor=async(key,doc,sObj)=>{
+    let holder=S.deco.get(key);
+    if(!holder){
+      holder=document.createElement("div"); holder.style.cssText="position:absolute;inset:0";
+      const tree=doc&&path(doc.documentElement,"p:cSld","p:spTree");
+      if(tree){
+        const clone=tree.cloneNode(true);
+        for(const n of [...clone.children]){ if((n.localName==="sp")&&phInfo(n))n.remove() }
+        await renderShapes(holder,clone,sObj,null,null);
+      }
+      S.deco.set(key,holder);
+    }
+    el.appendChild(holder.cloneNode(true));
   };
   const lay=S.layouts[slide.layoutPath];
   if(lay){
     const showMaster=!(lay.doc.documentElement.getAttribute("showMasterSp")==="0");
-    if(showMaster&&S.master)await draw(S.master,{layoutPath:null,rels:S.masterRels,doc:S.master},true);
-    await draw(lay.doc,{layoutPath:slide.layoutPath,rels:lay.rels,doc:lay.doc},true);
+    if(showMaster&&S.master)await decor("#master",S.master,{layoutPath:null,rels:S.masterRels,doc:S.master});
+    await decor(slide.layoutPath,lay.doc,{layoutPath:slide.layoutPath,rels:lay.rels,doc:lay.doc});
   }
-  await draw(slide.doc,slide,false);
-  host.appendChild(el);
+  const holder=document.createElement("div"); holder.style.cssText="position:absolute;inset:0";
+  const tree=slide.doc&&path(slide.doc.documentElement,"p:cSld","p:spTree");
+  if(tree)await renderShapes(holder,tree,slide,null,opts.collect||null);
+  el.appendChild(holder);
+  host.replaceChildren(el);
   fit(host);
   fitAutofit(el);
+  hookImages(el,!!opts.hi);
   return el;
 }
 function fit(host){
@@ -1031,13 +1207,15 @@ async function goto(i){
   $("#prev").disabled=$("#rPrev").disabled=i===0; $("#next").disabled=$("#rNext").disabled=i===S.slides.length-1;
   const collect=[]; UI.textBoxes=collect;
   if(UI.mode==="edit"){
-    await renderSlide(i,$("#preview"),{collect});
+    await renderSlide(i,$("#preview"),{collect,hi:true});
     fillNotesEditor(); buildTextPane(); buildTablePane(); buildImagePane();
   }else{
-    await renderSlide(i,$("#rMini"));
+    await renderSlide(i,$("#rMini"),{hi:true});
     renderReader();
   }
   store.set("pptxnotes.cur."+S.name,String(i));
+  histSnap([S.slides[i].path,S.slides[i].notesPath]);
+  prefetchSlide(i+1); prefetchSlide(i-1);
 }
 function fillNotesEditor(){
   const ta=$("#notesEdit"); ta.value=S.slides[S.cur].notes.join("\n");
@@ -1146,7 +1324,8 @@ function makeRibbon(opts){
   const fmt=fn=>{const rs=rangesNow(); if(!rs.length)return; for(const r of rs){if(r.from==null)applyFmt([r.p],fn);else formatRange(r.p,r.from,r.to,fn)} changed()};
   const eff=()=>{const rs=rangesNow(); if(!rs.length||!st.sp)return null; const r=rs[0]; return effOf(st.slide,st.sp,r.p,r.from!=null?runAtOffset(r.p,r.from):null)};
   // 第一列：字型與字級
-  const r1=row(); const zh=sel(r1,"中文字型"), en=sel(r1,"英數字型"), sz=sel(r1,"字級");
+  const r1=row(); const lab=(par,t)=>{const x=document.createElement("span");x.className="lab";x.textContent=t;par.appendChild(x)};
+  lab(r1,"中文"); const zh=sel(r1,"中文字型：套用在中文、日文等全形文字"); lab(r1,"英數"); const en=sel(r1,"英數字型：套用在英文字母、數字與半形符號"); const sz=sel(r1,"字級");
   fill(sz,SIZES.map(v=>[v,v])); 
   zh.onchange=()=>fmt(r=>setFontOn(r,"ea",zh.value)); en.onchange=()=>fmt(r=>{setFontOn(r,"latin",en.value)});
   sz.onchange=()=>fmt(r=>r.setAttribute("sz",String(Math.round(+sz.value*100))));
@@ -1357,9 +1536,25 @@ async function buildImagePane(){
     card.append(img,meta,b); pane.appendChild(card);
   }
 }
+$("#btnUndo").onclick=()=>undo(); $("#btnRedo").onclick=()=>redo();
+$("#btnGF").onclick=()=>{
+  if(!document.body.classList.contains("loaded")){toast("請先開啟簡報");return}
+  const zl=[["","不變"],...ZH_FONTS], el=[["","不變"],...EN_FONTS.map(f=>[f,f])];
+  for(const [id,items] of [["#gfZh",zl],["#gfEn",el]]){const x=$(id);x.innerHTML="";for(const [v,t] of items){const o=document.createElement("option");o.value=v;o.textContent=t;x.appendChild(o)}}
+  $("#gf").hidden=false;
+};
+$("#gfCancel").onclick=()=>{$("#gf").hidden=true};
+$("#gf").addEventListener("click",e=>{if(e.target.id==="gf")$("#gf").hidden=true});
+$("#gfOk").onclick=async()=>{
+  const zh=$("#gfZh").value,en=$("#gfEn").value; $("#gf").hidden=true;
+  if(!zh&&!en){toast("兩個都選「不變」，沒有改動");return}
+  toast("套用中…",6000);
+  const n=applyGlobalFont(zh,en); await goto(S.cur); buildThumbs();
+  toast(n?"已套用到全部投影片（可按「上一步」還原）":"沒有需要改的地方",3000);
+};
 $("#imgFile").onchange=async e=>{
   const f=e.target.files[0]; e.target.value=""; if(!f)return;
-  try{toast("處理圖片中…",6000); await replacePicture(S.slides[S.cur],slidePics(S.slides[S.cur])[UI.replaceIdx],f,UI.imgMode); toast("已更換圖片")}
+  try{toast("處理圖片中…",6000); await replacePicture(S.slides[S.cur],slidePics(S.slides[S.cur])[UI.replaceIdx],f,UI.imgMode); histClear(); toast("已更換圖片（換圖之前的步驟無法再還原）",3500)}
   catch(err){console.error(err);toast("更換失敗："+(err.message||err),4500)}
 };
 function loadImg(blob){return new Promise((res,rej)=>{const u=URL.createObjectURL(blob);const im=new Image();im.onload=()=>res({im,u});im.onerror=()=>rej(new Error("無法讀取這張圖片"));im.src=u})}
@@ -1412,7 +1607,21 @@ document.addEventListener("selectionchange",()=>{
   const ta=document.activeElement; if(!ta||ta.tagName!=="TEXTAREA"||!ta._rib||ta._rib.st.ta!==ta)return;
   ta._rib.st.sel={start:ta.selectionStart,end:ta.selectionEnd}; ta._rib.refresh();
 });
-$("#preview").addEventListener("click",e=>{const b=e.target.closest("[data-pic]"); if(!b)return; UI.picSel=+b.dataset.pic; showTab("image"); buildImagePane()});
+$("#preview").addEventListener("click",e=>{
+  const b=e.target.closest("[data-pic]");
+  if(b){UI.picSel=+b.dataset.pic; showTab("image"); buildImagePane(); return}
+  const tb=e.target.closest("[data-sp]");
+  if(tb){
+    const sp=UI.textBoxes[+tb.dataset.sp]; if(!sp)return;
+    const si=UI.textBoxes.filter(x=>shapeParas(x).length).indexOf(sp); if(si<0)return;
+    showTab("text");
+    const w=$("#pText").querySelectorAll(".shape")[si]; const ta=w&&w.querySelector("textarea"); if(!ta)return;
+    $("#pText").querySelectorAll(".shape.hl").forEach(x=>x.classList.remove("hl")); w.classList.add("hl"); setTimeout(()=>w.classList.remove("hl"),1200);
+    w.scrollIntoView({block:"nearest"}); ta.focus({preventScroll:true}); // 取得焦點時，上方工具列會顯示這段文字的格式
+    return;
+  }
+  if(e.target.closest("[data-tbl]"))showTab("table");
+});
 function renderReader(){
   const body=$("#rBody"); body.innerHTML="";
   const lines=S.slides[S.cur].notes;
@@ -1478,6 +1687,8 @@ document.addEventListener("keydown",e=>{
   if(!document.body.classList.contains("loaded"))return;
   const typing=/^(TEXTAREA|INPUT)$/.test(document.activeElement.tagName);
   if(typing)return;
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"){e.preventDefault();e.shiftKey?redo():undo();return}
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="y"){e.preventDefault();redo();return}
   if(e.key==="ArrowRight"||e.key==="PageDown")goto(S.cur+1);
   if(e.key==="ArrowLeft"||e.key==="PageUp")goto(S.cur-1);
 });
