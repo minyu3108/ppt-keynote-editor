@@ -918,7 +918,10 @@ const FA={
   }catch(e){}
 })();
 function fontFamilyFor(lat,ea){
-  const faces=[themeFont(lat),themeFont(ea)].filter(Boolean);
+  let faces=[themeFont(lat),themeFont(ea)].filter(Boolean);
+  // 英文字型本身就是中文字型（如微軟正黑體）時，它會連中文一起包辦，後面指定的中文字型永遠輪不到；此時改成中文字型優先
+  {const cjk=f=>{const a=f&&FA[f.toLowerCase()];return !!a&&(a.l===JH||a.l===KAI||a.l===MING||/^noto (sans|serif) tc$/i.test(f))||/[\u4e00-\u9fff]/.test(f||"")};
+   const L=themeFont(lat),E=themeFont(ea); if(L&&E&&L!==E&&cjk(L)&&cjk(E))faces=[E,L]}
   const list=[]; let g=null;
   for(const f of faces){const al=FA[f.toLowerCase()]; if(al){list.push(...al.l);g=g||al.g}else list.push(f)}
   const q=list.map(f=>`"${f}"`);
