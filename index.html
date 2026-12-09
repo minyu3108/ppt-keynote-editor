@@ -91,6 +91,10 @@ html,body{touch-action:pan-x pan-y}
 #side{flex:1;min-width:300px;max-width:560px;display:flex;flex-direction:column;background:var(--panel);border-left:1px solid var(--line);min-height:0}
 #tabs{display:flex;border-bottom:1px solid var(--line)}
 #tabs button[hidden]{display:none}
+#tabs #sideHide{flex:none;width:40px;border-left:1px solid var(--line)}
+body.sideOff #side{display:none}
+#sideShow{display:none;position:fixed;right:10px;bottom:14px;z-index:20;width:44px;height:44px;border-radius:50%;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+body.sideOff:not(.reading) #sideShow.can{display:inline-flex;align-items:center;justify-content:center}
 #tabs button{flex:1;white-space:nowrap;padding:8px 4px;border:0;border-radius:0;border-bottom:3px solid transparent;background:none}
 #tabs button.on{border-bottom-color:var(--accent);background:none;color:var(--accent);font-weight:600}
 .pane{flex:1;min-height:0;overflow-y:auto;padding:12px;display:none}
@@ -302,6 +306,7 @@ body.reading #reader{display:flex}
         <button id="tTable" title="表格"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ><path d="M2 3h14v12H2zM2 8h14M2 12h14M7 3v12"/></svg><span>表格</span></button>
         <button id="tEq" title="公式" hidden><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3.5H5l5 5.5-5 5.5h9"/></svg><span>公式</span></button>
         <button id="tImage" title="圖片"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ><path d="M2 3h14v12H2zM2 13l4-4 3 3 3-3 4 4"/><circle cx="12" cy="7" r="1"/></svg><span>圖片</span></button>
+        <button id="sideHide" title="摺疊編輯視窗" class="ib"><b>⇲</b></button>
       </div>
       <div class="pane on" id="pNotes">
         <textarea id="notesEdit" placeholder="在這裡輸入這一頁的講稿；每一行會成為一個段落。"></textarea>
@@ -327,6 +332,7 @@ body.reading #reader{display:flex}
     <div id="rBody"></div>
   </div>
 </div>
+<button id="sideShow" class="primary ib" title="展開編輯視窗"><b>✎</b></button>
 <div id="toast"></div>
 
 <script>/*!
@@ -2611,6 +2617,15 @@ applySize();
 function applyDark(on){document.body.classList.toggle("dark",on);$("#mmDark").textContent=on?"淺色模式":"深色模式";store.set("pptxnotes.dark",on?"1":"0")}
 $("#btnDark").onclick=()=>applyDark(!document.body.classList.contains("dark"));
 applyDark(store.get("pptxnotes.dark","0")==="1");
+(function(){const B=document.body,sh=$("#sideShow");
+  const refit=()=>setTimeout(()=>{refitAllTa();fit($("#preview"));if(typeof zApply==="function")zApply()},30);
+  const set=v=>{B.classList.toggle("sideOff",v);try{localStorage.setItem("sideOff",v?"1":"")}catch(e){}refit()};
+  $("#sideHide").onclick=()=>set(true); sh.onclick=()=>set(false);
+  try{if(localStorage.getItem("sideOff"))B.classList.add("sideOff")}catch(e){}
+  new MutationObserver(()=>{});
+  const upd=()=>sh.classList.toggle("can",!$("#app").hidden&&getComputedStyle($("#app")).display!=="none");
+  setInterval(upd,500);
+})();
 window.addEventListener("resize",()=>{refitAllTa();fit($("#preview"));fit($("#rMini"));[...$("#thumbs").children].forEach(d=>fit(d.querySelector(".slidebox")))});
 </script>
 </body>
