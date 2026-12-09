@@ -2362,10 +2362,21 @@ async function batchPdf(files){
   const bakS=Object.assign({},S), bakH=Object.assign({},H);
   const out=[], fails=[];
   try{
+    // 先一次把所有檔案讀進記憶體（雲端同步資料夾的檔案第一次讀可能要先下載，失敗就等一下再試）
+    toast("讀取檔案中…",60000);
+    const bufs=[];
+    for(const f of files){
+      let b=null,err=null;
+      for(let t=0;t<4&&!b;t++){
+        try{b=await f.arrayBuffer()}catch(e){err=e;await new Promise(r=>setTimeout(r,1500*(t+1)))}
+      }
+      bufs.push(b||err);
+    }
     for(let k=0;k<files.length;k++){
       const f=files[k];
       try{
-        const buf=await f.arrayBuffer();
+        const buf=bufs[k]; if(!(buf instanceof ArrayBuffer))throw new Error("讀不到檔案。若在 OneDrive 內，請先在檔案上按右鍵選「一律保留在此裝置上」，或複製到本機資料夾再試");
+        bufs[k]=null;
         await openPptx(buf,f.name,null,null);
         const blob=await makePdfBlob(`(${k+1}/${files.length}) ${f.name.slice(0,18)}`);
         out.push({name:f.name.replace(/\.pptx$/i,"")+".pdf",blob});
