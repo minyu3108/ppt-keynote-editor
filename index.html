@@ -22,14 +22,27 @@ button.primary{background:var(--accent);border-color:var(--accent);color:var(--a
 button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-text)}
 button:disabled{opacity:.45}
 
-header{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
-header .title{font-weight:600;max-width:34vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+header{display:flex;align-items:center;gap:6px;padding:6px 10px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:nowrap;position:relative}
+header .title{font-weight:600;max-width:34vw;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
 header .spacer{flex:1}
 .seg{display:inline-flex}
 .seg button{border-radius:0}
 .seg button:first-child{border-radius:10px 0 0 10px}
 .seg button:last-child{border-radius:0 10px 10px 0;border-left:0}
 #dirty{color:var(--warn);font-size:13px;display:none}
+.ib{width:36px;height:36px;min-height:36px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:9px;flex:none}
+.ic{width:18px;height:18px;display:block}
+.ib b{font-size:14px}
+.seg .ib:first-child{border-radius:9px 0 0 9px}.seg .ib:last-child{border-radius:0 9px 9px 0;border-left:0}
+#btnMore{display:none}
+#moreMenu{position:absolute;right:8px;top:100%;margin-top:4px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.25);padding:6px;display:none;flex-direction:column;gap:4px;z-index:40;min-width:140px}
+#moreMenu.open{display:flex}
+#moreMenu button{text-align:left;min-height:38px}
+#tabs button{display:flex;align-items:center;justify-content:center;gap:5px;min-height:38px}
+#nav .ib{width:44px}
+body.nopv #preview{display:none}
+.ribbon .tg{margin-left:auto}
+@media (min-width:600px){.ribbon{flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px 4px}.ribbon .rrow{display:contents}.ribbon .tg{order:99}.ribbon .sep{display:inline-block}}
 
 #empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;color:var(--sub)}
 #empty .drop{border:2px dashed var(--line);border-radius:16px;padding:40px 28px;max-width:460px}
@@ -66,13 +79,17 @@ body.loaded #empty{display:none}
 .prow{border:1px solid var(--line);border-radius:8px;padding:6px;margin-bottom:6px;background:var(--panel)}
 .prow .tools{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
 .prow .tools button,.prow .tools select{min-height:34px;padding:2px 9px;font-size:13px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
-.ribbon{position:sticky;top:-12px;z-index:6;margin:-12px -12px 4px;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
+.ribbon{position:sticky;top:-12px;z-index:6;margin:-12px -12px 4px;padding:6px 8px;background:var(--panel);border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:4px}
+.ribbon.min .adv{display:none}
+.ribbon.min+.fhint{display:none}
 .ribbon.off .rrow{opacity:.5}
 .rrow button.on{background:var(--accent);border-color:var(--accent);color:#fff}
 .fhint{font-size:12px;color:var(--sub);margin:0 0 4px}
 .rrow{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
-.rrow button,.rrow select{height:34px;min-height:34px;padding:0 8px;font-size:13px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--text)}
-.rrow button{min-width:34px}
+.rrow button,.rrow select{height:32px;min-height:32px;padding:0 6px;font-size:13px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--text)}
+.rrow button{min-width:32px;display:inline-flex;align-items:center;justify-content:center}
+.rrow select{max-width:96px}
+.rrow .sz{max-width:60px}
 .rrow .sep{width:1px;height:22px;background:var(--line);margin:0 2px}
 .rrow label{font-size:12px;color:var(--sub);display:flex;align-items:center;gap:4px;margin-left:auto}
 .rrow .clr{display:inline-flex;flex-direction:column;align-items:center;line-height:1;gap:1px;padding-top:3px}
@@ -123,6 +140,20 @@ body.reading #reader{display:flex}
 #toast.show{opacity:.92}
 
 /* 直放：上下排 */
+@media (max-width:700px){
+  #tabs button span{display:none}
+  .fhint{display:none}
+  #stage{padding:6px;gap:6px}
+}
+@media (max-width:560px){
+  #btnGF,#btnDark{display:none}
+  #btnMore{display:inline-flex}
+}
+@media (max-width:460px){
+  header .title{display:none}
+  header{gap:4px;padding:6px}
+  .ib{width:34px}
+}
 @media (max-width:900px) and (orientation:portrait),(max-width:700px){
   #thumbs{display:none}
   #main{flex-direction:column}
@@ -134,22 +165,24 @@ body.reading #reader{display:flex}
 </head>
 <body>
 <header>
-  <button id="btnOpen" class="primary">開啟 .pptx</button>
+  <button id="btnOpen" class="primary ib" title="開啟 .pptx"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ><path d="M2 5h5l2 2h7v8H2z"/></svg></button>
   <span class="title" id="fname">尚未開啟檔案</span>
-  <span id="dirty">● 尚未下載</span>
+  <span id="dirty" title="有修改還沒下載">●</span>
   <span class="spacer"></span>
   <span class="seg" id="modeSeg" style="display:none">
-    <button id="mEdit" class="on">編輯</button>
-    <button id="mRead">閱讀講稿</button>
+    <button id="mEdit" class="on ib" title="編輯"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ><path d="M3 15l1-4 8-8 3 3-8 8zM10 5l3 3"/></svg></button>
+    <button id="mRead" class="ib" title="閱讀講稿"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ><path d="M2 4h5a2 2 0 012 2v9a2 2 0 00-2-2H2zM16 4h-5a2 2 0 00-2 2v9a2 2 0 012-2h5z"/></svg></button>
   </span>
-  <button id="btnUndo" title="上一步" disabled>↶ 上一步</button>
-  <button id="btnRedo" title="下一步" disabled>↷ 下一步</button>
-  <button id="btnGF" title="一次改整份簡報的字型">全域字型</button>
-  <button id="btnDark" title="深色模式">深色</button>
-  <button id="btnSave" disabled>下載 .pptx</button>
+  <button id="btnUndo" class="ib" title="上一步" disabled><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ><path d="M6 4L3 7l3 3M3 7h7a4 4 0 010 8H7"/></svg></button>
+  <button id="btnRedo" class="ib" title="下一步" disabled><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ><path d="M12 4l3 3-3 3M15 7H8a4 4 0 000 8h3"/></svg></button>
+  <button id="btnGF" class="ib" title="全域字型：一次改整份簡報的字型"><b>Aa</b></button>
+  <button id="btnDark" class="ib" title="深色模式"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="9" r="6.5"/><path d="M9 2.5a6.5 6.5 0 010 13z" fill="currentColor"/></svg></button>
+  <button id="btnSave" class="ib" title="下載 .pptx" disabled><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ><path d="M9 2v9M5 8l4 4 4-4M3 15h12"/></svg></button>
+  <button id="btnMore" class="ib" title="更多"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ><circle cx="4" cy="9" r="1"/><circle cx="9" cy="9" r="1"/><circle cx="14" cy="9" r="1"/></svg></button>
+  <div id="moreMenu"><button id="mmGF">全域字型</button><button id="mmDark">深色模式</button></div>
   <div id="gf" hidden><div class="card">
   <h3>全域字型</h3>
-  <p class="sub">一次改整份簡報所有投影片、版面、母片與佈景主題的字型。選「不變」就保留原本的字型。可以用右上角「上一步」還原。</p>
+  <p class="sub">一次改整份簡報所有投影片、版面、母片與佈景主題的字型。選「不變」就保留原本的字型。可以用上方「上一步」還原。</p>
   <label>中文字型<select id="gfZh"></select></label>
   <label>英數字型<select id="gfEn"></select></label>
   <div class="acts"><button id="gfCancel">取消</button><button id="gfOk" class="primary">套用到全部</button></div>
@@ -171,17 +204,17 @@ body.reading #reader{display:flex}
     <div id="stage">
       <div class="slidebox" id="preview"></div>
       <div id="nav">
-        <button id="prev">◀ 上一頁</button>
+        <button id="prev" class="ib" title="上一頁"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ><path d="M11 3L5 9l6 6"/></svg></button>
         <span class="pos" id="pos"></span>
-        <button id="next">下一頁 ▶</button>
+        <button id="next" class="ib" title="下一頁"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ><path d="M7 3l6 6-6 6"/></svg></button><button id="btnPv" class="ib" title="收合／展開投影片預覽"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ><path d="M1 9s3-5 8-5 8 5 8 5-3 5-8 5-8-5-8-5z"/><circle cx="9" cy="9" r="2"/></svg></button>
       </div>
     </div>
     <div id="side">
       <div id="tabs">
-        <button id="tNotes" class="on">講稿</button>
-        <button id="tText">投影片文字</button>
-        <button id="tTable">表格</button>
-        <button id="tImage">圖片</button>
+        <button id="tNotes" class="on" title="講稿"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ><path d="M2 3h14v9H8l-4 3v-3H2z"/></svg><span>講稿</span></button>
+        <button id="tText" title="投影片文字"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ><path d="M3 4h12M9 4v11M6 15h6"/></svg><span>投影片文字</span></button>
+        <button id="tTable" title="表格"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ><path d="M2 3h14v12H2zM2 8h14M2 12h14M7 3v12"/></svg><span>表格</span></button>
+        <button id="tImage" title="圖片"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ><path d="M2 3h14v12H2zM2 13l4-4 3 3 3-3 4 4"/><circle cx="12" cy="7" r="1"/></svg><span>圖片</span></button>
       </div>
       <div class="pane on" id="pNotes">
         <textarea id="notesEdit" placeholder="在這裡輸入這一頁的講稿；每一行會成為一個段落。"></textarea>
@@ -1308,8 +1341,14 @@ function effOf(slide,sp,p,runEl){
     latin:face("latin"),ea:face("ea"),algn:chainAttr(chain,pPr,"algn")||"l"
   };
 }
+const IC_PLUS='<svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ><path d=\"M9 3v12M3 9h12\"/></svg>';
+const IC_TRASH='<svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ><path d=\"M3 5h12M7 5V3h4v2M5 5l1 10h6l1-10\"/></svg>';
+const IC_CHEV=['<svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ><path d=\"M4 11l5-5 5 5\"/></svg>','<svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ><path d=\"M4 7l5 5 5-5\"/></svg>'];
+let RIB_MIN=store.get("pptxnotes.rib",window.innerWidth<=700?"min":"full")==="min";
+function setRibMin(v){RIB_MIN=v;store.set("pptxnotes.rib",v?"min":"full");for(const r of [TR,TB]){r.el.classList.toggle("min",v)}syncRibTg()}
+function syncRibTg(){[TR.el,TB.el].flatMap(e=>[...e.querySelectorAll(".tg")]).forEach(b=>{b.innerHTML=IC_CHEV[RIB_MIN?1:0];b.title=RIB_MIN?"展開工具列":"收合工具列"})}
 function makeRibbon(opts){
-  const el=document.createElement("div"); el.className="ribbon off";
+  const el=document.createElement("div"); el.className="ribbon off"+(RIB_MIN?" min":"");
   const st={slide:null,sp:null,p:null,getParas:()=>[],ops:{}};
   const row=()=>{const r=document.createElement("div");r.className="rrow";el.appendChild(r);return r};
   const btn=(par,txt,title,fn)=>{const b=document.createElement("button");b.type="button";b.innerHTML=txt;b.title=title;b.addEventListener("mousedown",e=>e.preventDefault());b.onclick=fn;par.appendChild(b);return b};
@@ -1323,15 +1362,16 @@ function makeRibbon(opts){
   const rangesNow=()=>{const ps=st.getParas();if(!ps.length)return [];return st.getRanges?st.getRanges():ps.map(p=>({p,from:null,to:null}))};
   const fmt=fn=>{const rs=rangesNow(); if(!rs.length)return; for(const r of rs){if(r.from==null)applyFmt([r.p],fn);else formatRange(r.p,r.from,r.to,fn)} changed()};
   const eff=()=>{const rs=rangesNow(); if(!rs.length||!st.sp)return null; const r=rs[0]; return effOf(st.slide,st.sp,r.p,r.from!=null?runAtOffset(r.p,r.from):null)};
-  // 第一列：字型與字級
-  const r1=row(); const lab=(par,t)=>{const x=document.createElement("span");x.className="lab";x.textContent=t;par.appendChild(x)};
-  lab(r1,"中文"); const zh=sel(r1,"中文字型：套用在中文、日文等全形文字"); lab(r1,"英數"); const en=sel(r1,"英數字型：套用在英文字母、數字與半形符號"); const sz=sel(r1,"字級");
-  fill(sz,SIZES.map(v=>[v,v])); 
+  // 第一列：字型與字級（折疊時隱藏）
+  const r1=row(); r1.classList.add("adv");
+  const lab=(par,t)=>{const x=document.createElement("span");x.className="lab";x.textContent=t;par.appendChild(x)};
+  lab(r1,"中"); const zh=sel(r1,"中文字型：套用在中文、日文等全形文字"); lab(r1,"英"); const en=sel(r1,"英數字型：套用在英文字母、數字與半形符號"); const sz=sel(r1,"字級"); sz.classList.add("sz");
+  fill(sz,SIZES.map(v=>[v,v]));
   zh.onchange=()=>fmt(r=>setFontOn(r,"ea",zh.value)); en.onchange=()=>fmt(r=>{setFontOn(r,"latin",en.value)});
   sz.onchange=()=>fmt(r=>r.setAttribute("sz",String(Math.round(+sz.value*100))));
   const step=d=>{const e=eff();if(!e)return;const cur=e.sz;let n=d>0?SIZES.find(v=>v>cur):[...SIZES].reverse().find(v=>v<cur);if(n)fmt(r=>r.setAttribute("sz",String(n*100)))};
   btn(r1,"A<small>▲</small>","放大字級",()=>step(1)); btn(r1,"A<small>▼</small>","縮小字級",()=>step(-1));
-  // 第二列：粗斜底線、顏色、對齊
+  // 第二列（折疊時仍顯示）：粗斜底線、顏色、對齊、折疊鈕
   const r2=row();
   const bB=btn(r2,"<b>B</b>","粗體",()=>{const e=eff();if(e)fmt(r=>r.setAttribute("b",e.b?"0":"1"))});
   const bI=btn(r2,"<i>I</i>","斜體",()=>{const e=eff();if(e)fmt(r=>r.setAttribute("i",e.i?"0":"1"))});
@@ -1341,16 +1381,16 @@ function makeRibbon(opts){
   const al={};
   const ico=d=>`<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="${d}"/></svg>`;
   for(const [v,t,ti] of [["l",ico("M2 4h14M2 8h9M2 12h14M2 16h9"),"靠左對齊"],["ctr",ico("M2 4h14M5 8h8M2 12h14M5 16h8"),"置中對齊"],["r",ico("M2 4h14M7 8h9M2 12h14M7 16h9"),"靠右對齊"]])al[v]=btn(r2,t,ti,()=>{const ps=st.getParas();ps.forEach(p=>setAlignOn(p,v));changed()});
-  // 第三列：符號、縮排、順序（僅文字框）
-  let listSel=null,chk=null;
+  const tg=btn(r2,"","展開／收合工具列",()=>setRibMin(!RIB_MIN)); tg.classList.add("tg");
+  // 第三列：符號、縮排、順序（僅文字框；折疊時隱藏）
+  let listSel=null,wholeBtn=null;
   if(opts.structure){
-    sep(r2);
-    btn(r2,"⇤","減少縮排",()=>st.ops.indent&&st.ops.indent(-1)); btn(r2,"⇥","增加縮排",()=>st.ops.indent&&st.ops.indent(1));
-    const r3=row(); listSel=sel(r3,"項目符號"); fill(listSel,LIST_OPTS); listSel.onchange=()=>st.ops.list&&st.ops.list(listSel.value);
+    const r3=row(); r3.classList.add("adv"); listSel=sel(r3,"項目符號"); fill(listSel,LIST_OPTS); listSel.onchange=()=>st.ops.list&&st.ops.list(listSel.value);
+    btn(r3,"⇤","減少縮排",()=>st.ops.indent&&st.ops.indent(-1)); btn(r3,"⇥","增加縮排",()=>st.ops.indent&&st.ops.indent(1));
+    sep(r3);
     btn(r3,"↑","上移段落",()=>st.ops.up&&st.ops.up()); btn(r3,"↓","下移段落",()=>st.ops.down&&st.ops.down());
-    btn(r3,"＋","在下方新增段落",()=>st.ops.add&&st.ops.add()); btn(r3,"🗑","刪除段落",()=>st.ops.del&&st.ops.del());
-    const lb=document.createElement("label"); chk=document.createElement("input"); chk.type="checkbox"; chk.onchange=()=>{st.whole=chk.checked;refresh()};
-    lb.append(chk,document.createTextNode("整個文字框")); r3.appendChild(lb);
+    btn(r3,IC_PLUS,"在下方新增段落",()=>st.ops.add&&st.ops.add()); btn(r3,IC_TRASH,"刪除段落",()=>st.ops.del&&st.ops.del());
+    wholeBtn=btn(r3,'<svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="3" width="12" height="12" rx="1.5" stroke-dasharray="2.5 2"/><path d="M6.5 7h5M9 7v5"/></svg>',"套用到整個文字框：開啟後，格式會改這個文字框的所有段落",()=>{st.whole=!st.whole;refresh()});
   }
   // 顏色面板
   const pal=document.createElement("div"); pal.className="pal"; el.appendChild(pal);
@@ -1375,12 +1415,13 @@ function makeRibbon(opts){
     for(const [b,on] of [[bB,e.b],[bI,e.i],[bU,e.u]])b.classList.toggle("on",on);
     bC.querySelector("i").style.background=e.color;
     for(const k in al)al[k].classList.toggle("on",(e.algn==="just"?"l":e.algn)===k);
+    if(wholeBtn)wholeBtn.classList.toggle("on",!!st.whole);
     if(listSel){const ps=st.getParas();if(ps.length){const v=listValueOf(effBullet(st.slide,st.sp,ps[0]));if(v==="keep"&&![...listSel.options].some(o=>o.value==="keep")){const o=document.createElement("option");o.value="keep";o.textContent="目前符號";listSel.insertBefore(o,listSel.firstChild)}listSel.value=v}}
     refreshPal();
   }
   return {el,st,refresh,setTarget(t){Object.assign(st,t);refresh()}};
 }
-const TR=makeRibbon({structure:true}), TB=makeRibbon({structure:false});
+const TR=makeRibbon({structure:true}), TB=makeRibbon({structure:false}); syncRibTg();
 
 /* ---- 投影片文字：緊湊段落列表，格式與結構操作都在上方工具列 ---- */
 function markerOf(slide,sp,p){
@@ -1463,7 +1504,7 @@ function tableOp(gf,tbl,op,r,c){
 function buildTablePane(){
   const pane=$("#pTable"); pane.innerHTML=""; pane.appendChild(TB.el); {const fh=document.createElement("div");fh.className="fhint";fh.textContent="先選取儲存格內的文字再按格式，只會改選取的部分；沒有選取時改整個儲存格。";pane.appendChild(fh)}
   const slide=S.slides[S.cur]; const gfs=slideTables(slide);
-  $("#tTable").textContent=gfs.length?`表格 (${gfs.length})`:"表格";
+  setTabLabel("#tTable","表格",gfs.length);
   TB.setTarget({slide,sp:null,p:null,getParas:()=>[]});
   if(!gfs.length){const h=document.createElement("div");h.className="hint";h.textContent="這一頁沒有表格。";pane.appendChild(h);return}
   gfs.forEach((gf,ti)=>{
@@ -1516,7 +1557,7 @@ UI.picSel=0; UI.imgMode="cover";
 function slidePics(slide){return [...slide.doc.getElementsByTagNameNS(NS.p,"pic")]}
 async function buildImagePane(){
   const pane=$("#pImage"); pane.innerHTML=""; const slide=S.slides[S.cur]; const pics=slidePics(slide);
-  $("#tImage").textContent=pics.length?`圖片 (${pics.length})`:"圖片";
+  setTabLabel("#tImage","圖片",pics.length);
   if(!pics.length){pane.innerHTML='<div class="hint">這一頁沒有圖片。</div>';return}
   const top=document.createElement("div"); top.className="rrow"; top.style.cssText="display:flex;gap:6px;align-items:center;flex-wrap:wrap";
   top.innerHTML='<span class="hint">新圖片的放法：</span>';
@@ -1536,6 +1577,12 @@ async function buildImagePane(){
     card.append(img,meta,b); pane.appendChild(card);
   }
 }
+$("#btnMore").onclick=e=>{e.stopPropagation();$("#moreMenu").classList.toggle("open")};
+document.addEventListener("click",e=>{if(!e.target.closest("#moreMenu"))$("#moreMenu").classList.remove("open")});
+$("#mmGF").onclick=()=>{$("#moreMenu").classList.remove("open");$("#btnGF").click()};
+$("#mmDark").onclick=()=>{$("#moreMenu").classList.remove("open");$("#btnDark").click()};
+$("#btnPv").onclick=()=>{const on=document.body.classList.toggle("nopv");store.set("pptxnotes.nopv",on?"1":"0");if(!on)fit($("#preview"))};
+if(store.get("pptxnotes.nopv","0")==="1")document.body.classList.add("nopv");
 $("#btnUndo").onclick=()=>undo(); $("#btnRedo").onclick=()=>redo();
 $("#btnGF").onclick=()=>{
   if(!document.body.classList.contains("loaded")){toast("請先開啟簡報");return}
@@ -1677,6 +1724,7 @@ window.addEventListener("beforeunload",e=>{if(S.changed){e.preventDefault();e.re
 $("#prev").onclick=$("#rPrev").onclick=()=>goto(S.cur-1);
 $("#next").onclick=$("#rNext").onclick=()=>goto(S.cur+1);
 $("#mEdit").onclick=()=>setMode("edit"); $("#mRead").onclick=()=>setMode("read");
+function setTabLabel(id,name,n){const b=$(id);b.querySelector("span").textContent=n?`${name} (${n})`:name;b.title=n?`${name}（${n}）`:name;b.classList.toggle("has",n>0)}
 function showTab(n){for(const [k,b,pn] of [["notes","#tNotes","#pNotes"],["text","#tText","#pText"],["table","#tTable","#pTable"],["image","#tImage","#pImage"]]){$(b).classList.toggle("on",n===k);$(pn).classList.toggle("on",n===k)}}
 $("#tNotes").onclick=()=>showTab("notes"); $("#tText").onclick=()=>showTab("text"); $("#tTable").onclick=()=>showTab("table"); $("#tImage").onclick=()=>showTab("image");
 $("#notesEdit").addEventListener("input",()=>{
@@ -1705,7 +1753,7 @@ function applySize(){document.documentElement.style.setProperty("--notes-size",n
 $("#fMinus").onclick=()=>{nsize=Math.max(14,nsize-2);applySize()};
 $("#fPlus").onclick=()=>{nsize=Math.min(72,nsize+2);applySize()};
 applySize();
-function applyDark(on){document.body.classList.toggle("dark",on);$("#btnDark").textContent=on?"淺色":"深色";store.set("pptxnotes.dark",on?"1":"0")}
+function applyDark(on){document.body.classList.toggle("dark",on);$("#mmDark").textContent=on?"淺色模式":"深色模式";store.set("pptxnotes.dark",on?"1":"0")}
 $("#btnDark").onclick=()=>applyDark(!document.body.classList.contains("dark"));
 applyDark(store.get("pptxnotes.dark","0")==="1");
 window.addEventListener("resize",()=>{fit($("#preview"));fit($("#rMini"));[...$("#thumbs").children].forEach(d=>fit(d.querySelector(".slidebox")))});
