@@ -441,6 +441,55 @@ function fontFamilyFor(lat,ea){
   const base=serif?['"Noto Serif TC"','"Songti TC"','"PMingLiU"','serif']:['"PingFang TC"','"Microsoft JhengHei"','"Noto Sans TC"','sans-serif'];
   return [...new Set(q.concat(base))].join(",");
 }
+/* 項目符號：Wingdings／Symbol 等符號字型的字元對照成 Unicode（只列 PowerPoint 常見的項目符號） */
+const DING={
+ "wingdings":{0x6C:"●",0x6E:"■",0x6F:"□",0x71:"❑",0x75:"◆",0x76:"❖",0x77:"⬥",0xA7:"▪",0xD8:"➢",0xFC:"✓",0xFE:"☑",0xE8:"➔",0xDE:"⇨",0x4A:"☺",0x2E:"▪"},
+ "wingdings 2":{0x97:"▪",0xA2:"■",0xA3:"●"},
+ "wingdings 3":{0x75:"▶",0x7D:"▸"},
+ "symbol":{0xB7:"•",0xA7:"♣",0xA8:"♦"},
+ "webdings":{0x3D:"•"}
+};
+function dingbat(ch,font){
+  if(!ch)return "•";
+  const f=(font||"").toLowerCase();
+  if(!(f in DING))return ch;
+  const code=ch.charCodeAt(0)&0xFF;
+  return DING[f][code]||"•";
+}
+function alphaSeq(n,upper){let r="";while(n>0){n--;r=String.fromCharCode(97+n%26)+r;n=Math.floor(n/26)}return upper?r.toUpperCase():r}
+function romanSeq(n,upper){const t=[[1000,"m"],[900,"cm"],[500,"d"],[400,"cd"],[100,"c"],[90,"xc"],[50,"l"],[40,"xl"],[10,"x"],[9,"ix"],[5,"v"],[4,"iv"],[1,"i"]];let r="";for(const [v,sy] of t)while(n>=v){r+=sy;n-=v}return upper?r.toUpperCase():r}
+function autoNum(type,n){
+  type=type||"arabicPeriod";
+  const form=type.replace(/^(arabic|alphaLc|alphaUc|romanLc|romanUc)/,"");
+  const base=type.slice(0,type.length-form.length);
+  let v;
+  switch(base){case "alphaLc":v=alphaSeq(n,false);break;case "alphaUc":v=alphaSeq(n,true);break;case "romanLc":v=romanSeq(n,false);break;case "romanUc":v=romanSeq(n,true);break;default:v=String(n)}
+  if(type.startsWith("circleNum"))return n>=1&&n<=20?String.fromCodePoint(0x2460+n-1):String(n);
+  if(form==="ParenR")return v+")"; if(form==="ParenBoth")return "("+v+")"; if(form==="Plain")return v;
+  return v+".";
+}
+/* 段落層級與縮排編輯 */
+function paraLvl(p){const pPr=kid(p,NS.a,"pPr");return +(pPr&&pPr.getAttribute("lvl")||0)}
+function setLvl(p,l){
+  if(paraLvl(p)===l)return;
+  let pPr=kid(p,NS.a,"pPr");
+  if(!pPr){pPr=p.ownerDocument.createElementNS(NS.a,"a:pPr");p.insertBefore(pPr,p.firstChild)}
+  if(l)pPr.setAttribute("lvl",l);else pPr.removeAttribute("lvl");
+}
+function applyShapeLines(sp,raw){
+  const parsed=raw.map(l=>{const n=l.match(/^\t*/)[0].length;return {lvl:Math.min(8,n),text:l.slice(n)}});
+  applyLines(sp,parsed.map(x=>x.text));
+  shapeParas(sp).forEach((p,i)=>setLvl(p,parsed[i]?parsed[i].lvl:0));
+}
+function shiftIndent(ta,delta){
+  const v=ta.value; let a=ta.selectionStart,b=ta.selectionEnd;
+  const ls=v.lastIndexOf("\n",a-1)+1; let le=v.indexOf("\n",b); if(le<0)le=v.length;
+  const lines=v.slice(ls,le).split("\n").map(l=>delta>0?"\t"+l:(l.startsWith("\t")?l.slice(1):l));
+  const nv=lines.join("\n"); ta.value=v.slice(0,ls)+nv+v.slice(le);
+  if(a===b){const c=Math.max(ls,a+nv.length-(le-ls)); ta.selectionStart=ta.selectionEnd=c}
+  else{ta.selectionStart=ls; ta.selectionEnd=ls+nv.length}
+  ta.dispatchEvent(new Event("input"));
+}
 /* 文字縮放：base 為原始大小，s 為縮放比例，lr 為行距縮減 */
 function applyScale(box,s,lr){
   const inner=box.firstElementChild; if(!inner)return;
@@ -640,11 +689,20 @@ function renderText(box,sp,tx,slideObj,inh){
     const div=document.createElement("div"); div.style.cssText="overflow-wrap:break-word;line-break:strict;";
     const algn=chainAttr(chain,pPr,"algn"); div.style.textAlign={ctr:"center",r:"right",just:"justify",l:"left"}[algn]||"left";
     const marL=(+chainAttr(chain,pPr,"marL")||0)/EMU_PT, ind=(+chainAttr(chain,pPr,"indent")||0)/EMU_PT;
-    let bullet=null;
-    if(!chainChild(chain,pPr,"buNone")){
-      const bc=chainChild(chain,pPr,"buChar"); if(bc)bullet=bc.getAttribute("char");
-      else if(chainChild(chain,pPr,"buAutoNum")){counters[lvl]=(counters[lvl]||0)+1;bullet=counters[lvl]+"."}
+    let bullet=null, numbered=false;
+    for(const k of Object.keys(counters))if(+k>lvl)delete counters[k];
+    if(!chainChild(chain,pPr,"buNone")&&paraText(p)!==""){
+      // 最近一層有定義符號類型的設定優先（自己的段落 > 版面 > 母片）
+      let bc=null,an=null;
+      for(const src of [pPr,...chain]){if(!src)continue; const c=kid(src,NS.a,"buChar"),n=kid(src,NS.a,"buAutoNum"); if(c||n||kid(src,NS.a,"buNone")){bc=c;an=n;break}}
+      if(bc){const bf=chainChild(chain,pPr,"buFont"); bullet=dingbat(bc.getAttribute("char"),bf&&bf.getAttribute("typeface"))}
+      else if(an){
+        numbered=true; const sa=+(an.getAttribute("startAt")||1);
+        counters[lvl]=counters[lvl]===undefined?sa:counters[lvl]+1;
+        bullet=autoNum(an.getAttribute("type"),counters[lvl]);
+      }
     }
+    if(!numbered)delete counters[lvl];
     if(!(paraText(p))&&!bullet){div.innerHTML="&nbsp;"}
     div.style.paddingLeft=marL+"px"; div.style.textIndent=(marL+ind>=0?ind:-marL)+"px";
     const lnSpc=chainChild(chain,pPr,"lnSpc"); const pct=lnSpc&&path(lnSpc,"a:spcPct");
@@ -655,7 +713,9 @@ function renderText(box,sp,tx,slideObj,inh){
     const sizeOf=r=>chainDefRPr(chain,pPr,r,s=>s.getAttribute("sz")?+s.getAttribute("sz")/100:null)||18;
     let firstRPr=runs.length&&kid(runs[0],NS.a,"rPr")||endPr;
     if(bullet){const m=document.createElement("span"); const sz=sizeOf(firstRPr); m.dataset.base=sz;
-      m.textContent=bullet+" "; m.style.cssText=`display:inline-block;text-indent:0;min-width:${ind<0?-ind:0}px;font-size:${sz*fscale}px`;
+      const bpc=chainChild(chain,pPr,"buSzPct"); const bpv=bpc&&bpc.getAttribute("val")?+bpc.getAttribute("val")/100000:1; m.dataset.base=sz*bpv;
+      const bcl=chainChild(chain,pPr,"buClr"); const bclv=bcl?colorOf(bcl):null; if(bclv)m.style.color=bclv;
+      m.textContent=bullet+" "; m.style.cssText+=`display:inline-block;text-indent:0;min-width:${ind<0?-ind:0}px;font-size:${sz*bpv*fscale}px`;
       div.appendChild(m)}
     for(const r of runs){
       if(r.localName==="br"){div.appendChild(document.createElement("br"));continue}
@@ -780,17 +840,23 @@ function buildTextPane(){
   const boxes=UI.textBoxes.filter(sp=>shapeParas(sp).length);
   if(!boxes.length){pane.innerHTML='<div class="hint">這一頁沒有可編輯的文字框。</div>';return}
   const note=document.createElement("div"); note.className="hint";
-  note.textContent="每一行是一個段落。若一個段落內有多種字型或顏色，修改該段後會統一套用第一段文字的格式。「↵」代表段落內換行。"; pane.appendChild(note);
+  note.textContent="每一行是一個段落，行首的縮排代表項目符號的層級（可用下方按鈕或 Tab／Shift+Tab 調整）。若一個段落內有多種字型或顏色，修改該段後會統一套用第一段文字的格式。「↵」代表段落內換行。"; pane.appendChild(note);
   boxes.forEach((sp,n)=>{
     const info=phInfo(sp); const name={title:"標題",ctrTitle:"標題",subTitle:"副標題",body:"內文",obj:"內容"}[info?.type]||(info?"文字":"文字方塊");
     const w=document.createElement("div"); w.className="shape";
     const lab=document.createElement("label"); lab.textContent=`${name} ${n+1}`;
-    const ta=document.createElement("textarea"); ta.value=shapeParas(sp).map(paraText).join("\n"); ta.rows=Math.min(8,Math.max(2,ta.value.split("\n").length));
+    const bar=document.createElement("div"); bar.style.cssText="display:flex;gap:6px;margin-bottom:6px";
+    const ta=document.createElement("textarea"); ta.style.tabSize="2"; ta.value=shapeParas(sp).map(p=>"\t".repeat(paraLvl(p))+paraText(p)).join("\n");
+    const bOut=document.createElement("button"); bOut.textContent="⇤ 減少縮排"; bOut.style.cssText="min-height:34px;padding:2px 10px;font-size:13px";
+    const bIn=document.createElement("button"); bIn.textContent="⇥ 增加縮排"; bIn.style.cssText=bOut.style.cssText;
+    bOut.onclick=()=>{shiftIndent(ta,-1);ta.focus()}; bIn.onclick=()=>{shiftIndent(ta,1);ta.focus()};
+    bar.append(bOut,bIn);
+    ta.addEventListener("keydown",e=>{if(e.key==="Tab"){e.preventDefault();shiftIndent(ta,e.shiftKey?-1:1)}}); ta.rows=Math.min(8,Math.max(2,ta.value.split("\n").length));
     ta.addEventListener("input",()=>{
-      applyLines(sp,ta.value.split("\n")); markDirty(S.slides[S.cur].path);
+      applyShapeLines(sp,ta.value.split("\n")); markDirty(S.slides[S.cur].path);
       const cur=S.cur; debounce("tx",async()=>{await renderSlide(cur,$("#preview"),{collect:[]});await refreshThumb(cur)},350);
     });
-    w.append(lab,ta); pane.appendChild(w);
+    w.append(lab,bar,ta); pane.appendChild(w);
   });
 }
 function renderReader(){
