@@ -1765,6 +1765,18 @@ function zApply(){
     const n=S.cur+dir; if(n>=0&&n<S.slides.length)goto(n);
   },{passive:false});
   $("#pvZ").onclick=()=>{Z.z=1;Z.x=0;Z.y=0;zApply()};
+  // 手機／平板左右滑動切頁（沒放大、單指、橫向為主時才算）
+  function swipe(el,ok){
+    let st=null,multi=false,n=0;
+    el.addEventListener("pointerdown",e=>{ if(e.pointerType==="mouse")return; n++; if(n>1){multi=true;st=null;return} multi=false; st={x:e.clientX,y:e.clientY,t:Date.now()} });
+    const end=e=>{ if(e.pointerType==="mouse")return; n=Math.max(0,n-1); if(!st||multi||e.type==="pointercancel"){if(n===0)st=null;return}
+      const dx=e.clientX-st.x, dy=e.clientY-st.y, dt=Date.now()-st.t; st=null;
+      if(!S.slides||!S.slides.length||(ok&&!ok()))return;
+      if(Math.abs(dx)>=60&&Math.abs(dx)>1.8*Math.abs(dy)&&dt<700){ const t=S.cur+(dx<0?1:-1); if(t>=0&&t<S.slides.length)goto(t) } };
+    el.addEventListener("pointerup",end); el.addEventListener("pointercancel",end);
+  }
+  swipe(w,()=>Z.z<=1.001&&!(document.activeElement&&/^(TEXTAREA|INPUT)$/.test(document.activeElement.tagName)&&false));
+  {const rb=$("#rBody"); if(rb){rb.style.touchAction="pan-y"; swipe(rb,()=>!getSelection().toString())} const rm=$("#rMini"); if(rm)swipe(rm)}
   window.addEventListener("resize",()=>zApply());
 })();
 async function goto(i){
@@ -2542,7 +2554,7 @@ async function handleFile(file){
         }
       }
     }catch(e){console.warn("讀取暫存失敗",e)}
-    const buf=await file.arrayBuffer();
+    let buf=null; for(let t=0;t<4&&!buf;t++){try{buf=await file.arrayBuffer()}catch(e){if(t===3){e.message="讀不到檔案（可能是 OneDrive 尚未下載到這台電腦）。請在檔案上按右鍵選「一律保留在此裝置上」，或複製到本機資料夾再開";throw e}await new Promise(r=>setTimeout(r,1500*(t+1)))}}
     await startDoc(buf,file.name,id,draft);
   }catch(e){console.error(e);toast("無法開啟：" +(e.message||e),5000)}
 }
