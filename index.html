@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>PPT 講稿工具</title>
 <style>
 :root{
@@ -82,6 +82,9 @@ body.loaded #empty{display:none}
 #main{flex:1;display:flex;min-width:0;min-height:0}
 #stage{flex:1.2;min-width:0;display:flex;flex-direction:column;padding:12px;gap:10px;overflow-y:auto}
 #preview{width:100%}
+#pvWrap{position:relative;overflow:hidden;border-radius:3px;touch-action:none;flex:none}
+#pvZ{position:absolute;right:8px;top:8px;z-index:5;padding:4px 10px;border-radius:14px;border:1px solid rgba(0,0,0,.25);background:rgba(255,255,255,.92);color:#222;font:13px system-ui;cursor:pointer}
+html,body{touch-action:pan-x pan-y}
 #nav{display:flex;align-items:center;gap:8px;justify-content:center}
 #nav .pos{min-width:70px;text-align:center;color:var(--sub)}
 .pos{cursor:pointer}.pos input{width:3.2em;font:inherit;text-align:center;color:var(--text);background:var(--bg);border:1px solid var(--sub);border-radius:6px;padding:2px 0}
@@ -285,7 +288,7 @@ body.reading #reader{display:flex}
   <div id="thumbs"></div>
   <div id="main">
     <div id="stage">
-      <div class="slidebox" id="preview"></div>
+      <div id="pvWrap"><div class="slidebox" id="preview"></div><button id="pvZ" hidden title="還原大小">1×</button></div>
       <div id="nav">
         <button id="prev" class="ib" title="上一頁"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ><path d="M11 3L5 9l6 6"/></svg></button>
         <span class="pos" id="pos"></span>
@@ -1213,11 +1216,139 @@ function placeBox(el,b,grp){
   let tr=""; if(b.rot)tr+=`rotate(${b.rot}deg) `; if(b.flipH)tr+="scaleX(-1) "; if(b.flipV)tr+="scaleY(-1)";
   if(tr)s.transform=tr.trim();
 }
+/* ============ 形狀幾何：線條、連接線、箭頭、三角形等，用 SVG 畫（原本只有矩形／橢圓／圓角矩形） ============ */
+const SVGNS="http://www.w3.org/2000/svg";
+function presetPaths(prst,w,h,av){
+  const A=(n,d)=>((n in av)?av[n]:d)/100000, ss=Math.min(w,h), f=n=>+n.toFixed(2);
+  const P=(...a)=>a.join(" ");
+  switch(prst){
+    case "line":case "straightConnector1":return {d:`M0,0 L${f(w)},${f(h)}`,line:true};
+    case "bentConnector2":return {d:`M0,0 L${f(w)},0 L${f(w)},${f(h)}`,line:true};
+    case "bentConnector3":{const x=w*A("adj1",50000);return {d:`M0,0 L${f(x)},0 L${f(x)},${f(h)} L${f(w)},${f(h)}`,line:true}}
+    case "bentConnector4":{const x=w*A("adj1",50000),y=h*A("adj2",50000);return {d:`M0,0 L${f(x)},0 L${f(x)},${f(y)} L${f(w)},${f(y)} L${f(w)},${f(h)}`,line:true}}
+    case "bentConnector5":{const x1=w*A("adj1",50000),y2=h*A("adj2",50000),x3=w*A("adj3",50000);return {d:`M0,0 L${f(x1)},0 L${f(x1)},${f(y2)} L${f(x3)},${f(y2)} L${f(x3)},${f(h)} L${f(w)},${f(h)}`,line:true}}
+    case "curvedConnector2":return {d:`M0,0 C${f(w/2)},0 ${f(w)},${f(h/2)} ${f(w)},${f(h)}`,line:true};
+    case "curvedConnector3":{const x2=w*A("adj1",50000),x1=x2/2,x3=(w+x2)/2;return {d:`M0,0 C${f(x1)},0 ${f(x2)},${f(h/4)} ${f(x2)},${f(h/2)} C${f(x2)},${f(h*3/4)} ${f(x3)},${f(h)} ${f(w)},${f(h)}`,line:true}}
+    case "rect":case "flowChartProcess":case "flowChartPredefinedProcess":return {d:`M0,0 L${f(w)},0 L${f(w)},${f(h)} L0,${f(h)} Z`};
+    case "triangle":return {d:`M0,${f(h)} L${f(w*A("adj",50000))},0 L${f(w)},${f(h)} Z`};
+    case "rtTriangle":return {d:`M0,${f(h)} L0,0 L${f(w)},${f(h)} Z`};
+    case "diamond":case "flowChartDecision":return {d:`M0,${f(h/2)} L${f(w/2)},0 L${f(w)},${f(h/2)} L${f(w/2)},${f(h)} Z`};
+    case "parallelogram":case "flowChartData":{const x=Math.min(w,ss*A("adj",prst==="flowChartData"?20000:25000));return {d:`M0,${f(h)} L${f(x)},0 L${f(w)},0 L${f(w-x)},${f(h)} Z`}}
+    case "trapezoid":{const x=ss*A("adj",25000);return {d:`M0,${f(h)} L${f(x)},0 L${f(w-x)},0 L${f(w)},${f(h)} Z`}}
+    case "homePlate":{const x=ss*A("adj",50000);return {d:`M0,0 L${f(w-x)},0 L${f(w)},${f(h/2)} L${f(w-x)},${f(h)} L0,${f(h)} Z`}}
+    case "chevron":{const x=ss*A("adj",50000);return {d:`M0,0 L${f(w-x)},0 L${f(w)},${f(h/2)} L${f(w-x)},${f(h)} L0,${f(h)} L${f(x)},${f(h/2)} Z`}}
+    case "hexagon":{const x=ss*A("adj",25000);return {d:`M0,${f(h/2)} L${f(x)},0 L${f(w-x)},0 L${f(w)},${f(h/2)} L${f(w-x)},${f(h)} L${f(x)},${f(h)} Z`}}
+    case "octagon":{const x=ss*A("adj",29289);return {d:`M0,${f(x)} L${f(x)},0 L${f(w-x)},0 L${f(w)},${f(x)} L${f(w)},${f(h-x)} L${f(w-x)},${f(h)} L${f(x)},${f(h)} L0,${f(h-x)} Z`}}
+    case "pentagon":{const pts=[0,1,2,3,4].map(i=>{const a=-Math.PI/2+i*2*Math.PI/5;return `${f(w/2+w/2*Math.cos(a))},${f(h/2+h/2*Math.sin(a))}`});return {d:"M"+pts.join(" L")+" Z"}}
+    case "star5":{const pts=[];for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?0.382:1;pts.push(`${f(w/2+w/2*r*Math.cos(a))},${f(h/2+h/2*r*Math.sin(a))}`)}return {d:"M"+pts.join(" L")+" Z"}}
+    case "rightArrow":{const t=A("adj1",50000),dx=ss*A("adj2",50000),y1=h*(1-t)/2,y2=h-y1;return {d:`M0,${f(y1)} L${f(w-dx)},${f(y1)} L${f(w-dx)},0 L${f(w)},${f(h/2)} L${f(w-dx)},${f(h)} L${f(w-dx)},${f(y2)} L0,${f(y2)} Z`}}
+    case "leftArrow":{const t=A("adj1",50000),dx=ss*A("adj2",50000),y1=h*(1-t)/2,y2=h-y1;return {d:`M${f(w)},${f(y1)} L${f(dx)},${f(y1)} L${f(dx)},0 L0,${f(h/2)} L${f(dx)},${f(h)} L${f(dx)},${f(y2)} L${f(w)},${f(y2)} Z`}}
+    case "downArrow":{const t=A("adj1",50000),dy=ss*A("adj2",50000),x1=w*(1-t)/2,x2=w-x1;return {d:`M${f(x1)},0 L${f(x1)},${f(h-dy)} L0,${f(h-dy)} L${f(w/2)},${f(h)} L${f(w)},${f(h-dy)} L${f(x2)},${f(h-dy)} L${f(x2)},0 Z`}}
+    case "upArrow":{const t=A("adj1",50000),dy=ss*A("adj2",50000),x1=w*(1-t)/2,x2=w-x1;return {d:`M${f(x1)},${f(h)} L${f(x1)},${f(dy)} L0,${f(dy)} L${f(w/2)},0 L${f(w)},${f(dy)} L${f(x2)},${f(dy)} L${f(x2)},${f(h)} Z`}}
+    case "leftRightArrow":{const t=A("adj1",50000),dx=ss*A("adj2",50000),y1=h*(1-t)/2,y2=h-y1;return {d:`M0,${f(h/2)} L${f(dx)},0 L${f(dx)},${f(y1)} L${f(w-dx)},${f(y1)} L${f(w-dx)},0 L${f(w)},${f(h/2)} L${f(w-dx)},${f(h)} L${f(w-dx)},${f(y2)} L${f(dx)},${f(y2)} L${f(dx)},${f(h)} Z`}}
+    case "upDownArrow":{const t=A("adj1",50000),dy=ss*A("adj2",50000),x1=w*(1-t)/2,x2=w-x1;return {d:`M${f(w/2)},0 L${f(w)},${f(dy)} L${f(x2)},${f(dy)} L${f(x2)},${f(h-dy)} L${f(w)},${f(h-dy)} L${f(w/2)},${f(h)} L0,${f(h-dy)} L${f(x1)},${f(h-dy)} L${f(x1)},${f(dy)} L0,${f(dy)} Z`}}
+    case "plus":case "mathPlus":{const x=ss*A("adj",prst==="plus"?25000:23520),x2=w-x,y2=h-x;return {d:`M${f(x)},0 L${f(x2)},0 L${f(x2)},${f(x)} L${f(w)},${f(x)} L${f(w)},${f(y2)} L${f(x2)},${f(y2)} L${f(x2)},${f(h)} L${f(x)},${f(h)} L${f(x)},${f(y2)} L0,${f(y2)} L0,${f(x)} L${f(x)},${f(x)} Z`}}
+    case "flowChartTerminator":{const r=h/2;return {d:`M${f(r)},0 L${f(w-r)},0 A${f(r)},${f(r)} 0 0 1 ${f(w-r)},${f(h)} L${f(r)},${f(h)} A${f(r)},${f(r)} 0 0 1 ${f(r)},0 Z`}}
+    case "flowChartConnector":case "ellipse":return {d:`M0,${f(h/2)} A${f(w/2)},${f(h/2)} 0 1 1 ${f(w)},${f(h/2)} A${f(w/2)},${f(h/2)} 0 1 1 0,${f(h/2)} Z`};
+    case "roundRect":case "flowChartAlternateProcess":{const r=Math.min(ss*A("adj",16667),w/2,h/2);return {d:`M${f(r)},0 L${f(w-r)},0 A${f(r)},${f(r)} 0 0 1 ${f(w)},${f(r)} L${f(w)},${f(h-r)} A${f(r)},${f(r)} 0 0 1 ${f(w-r)},${f(h)} L${f(r)},${f(h)} A${f(r)},${f(r)} 0 0 1 0,${f(h-r)} L0,${f(r)} A${f(r)},${f(r)} 0 0 1 ${f(r)},0 Z`}}
+    case "leftBracket":return {d:`M${f(w)},0 L0,0 L0,${f(h)} L${f(w)},${f(h)}`,line:true};
+    case "rightBracket":return {d:`M0,0 L${f(w)},0 L${f(w)},${f(h)} L0,${f(h)}`,line:true};
+    case "leftBrace":return {d:`M${f(w)},0 Q${f(w/2)},0 ${f(w/2)},${f(h*.25)} L${f(w/2)},${f(h*.4)} Q${f(w/2)},${f(h/2)} 0,${f(h/2)} Q${f(w/2)},${f(h/2)} ${f(w/2)},${f(h*.6)} L${f(w/2)},${f(h*.75)} Q${f(w/2)},${f(h)} ${f(w)},${f(h)}`,line:true};
+    case "rightBrace":return {d:`M0,0 Q${f(w/2)},0 ${f(w/2)},${f(h*.25)} L${f(w/2)},${f(h*.4)} Q${f(w/2)},${f(h/2)} ${f(w)},${f(h/2)} Q${f(w/2)},${f(h/2)} ${f(w/2)},${f(h*.6)} L${f(w/2)},${f(h*.75)} Q${f(w/2)},${f(h)} 0,${f(h)}`,line:true};
+  }
+  return null;
+}
+/* 自訂形狀（custGeom）：moveTo／lnTo／cubicBezTo／quadBezTo／arcTo／close */
+function custPaths(cg,w,h){
+  const out=[]; const pl=kid(cg,NS.a,"pathLst"); if(!pl)return out;
+  for(const pa of kids(pl,NS.a,"path")){
+    const pw=+pa.getAttribute("w")||w, ph=+pa.getAttribute("h")||h, sx=w/pw, sy=h/ph; let d="", cx=0,cy=0;
+    const pt=e=>[+e.getAttribute("x")*sx,+e.getAttribute("y")*sy];
+    for(const c of pa.children){
+      const ln=c.localName, pts=[...c.children].filter(x=>x.localName==="pt").map(pt);
+      if(ln==="moveTo"&&pts[0]){[cx,cy]=pts[0];d+=`M${cx},${cy} `}
+      else if(ln==="lnTo"&&pts[0]){[cx,cy]=pts[0];d+=`L${cx},${cy} `}
+      else if(ln==="cubicBezTo"&&pts.length>=3){d+=`C${pts[0]} ${pts[1]} ${pts[2]} `;[cx,cy]=pts[2]}
+      else if(ln==="quadBezTo"&&pts.length>=2){d+=`Q${pts[0]} ${pts[1]} `;[cx,cy]=pts[1]}
+      else if(ln==="arcTo"){
+        const wR=+c.getAttribute("wR")*sx,hR=+c.getAttribute("hR")*sy,st=+c.getAttribute("stAng")/60000*Math.PI/180,sw=+c.getAttribute("swAng")/60000*Math.PI/180;
+        const ox=cx-wR*Math.cos(st), oy=cy-hR*Math.sin(st), ex=ox+wR*Math.cos(st+sw), ey=oy+hR*Math.sin(st+sw);
+        d+=`A${wR},${hR} 0 ${Math.abs(sw)>Math.PI?1:0} ${sw>0?1:0} ${ex},${ey} `; cx=ex;cy=ey}
+      else if(ln==="close")d+="Z ";
+    }
+    out.push({d,fill:pa.getAttribute("fill")!=="none",stroke:pa.getAttribute("stroke")!=="0"});
+  }
+  return out;
+}
+const DASH={dash:"4 3",sysDash:"3 1",dot:"1 3",sysDot:"1 1",lgDash:"8 3",dashDot:"4 3 1 3",lgDashDot:"8 3 1 3",lgDashDotDot:"8 3 1 3 1 3",sysDashDot:"3 1 1 1",sysDashDotDot:"3 1 1 1 1 1"};
+/* 線條設定：顏色、粗細、虛線、端點；沒寫的就看 p:style 的 lnRef（連接線常這樣） */
+function lineSpec(shape,spPr){
+  const ln=spPr&&kid(spPr,NS.a,"ln"), st=kid(shape,NS.p,"style"), ref=st&&kid(st,NS.a,"lnRef");
+  let color=null,w=null,none=false;
+  if(ln){ if(kid(ln,NS.a,"noFill"))none=true; const sf=kid(ln,NS.a,"solidFill"); if(sf)color=colorOf(sf); if(ln.hasAttribute("w"))w=+ln.getAttribute("w") }
+  if(!none&&!color&&ref&&ref.firstElementChild)color=colorOf(ref);
+  if(!none&&w==null&&ref){const idx=+ref.getAttribute("idx")||0; const lst=S.theme&&S.theme.getElementsByTagNameNS(NS.a,"lnStyleLst")[0]; const e=lst&&kids(lst,NS.a,"ln")[idx-1]; if(e&&e.hasAttribute("w"))w=+e.getAttribute("w")}
+  if(!none&&!color&&!ln&&!ref)none=true;
+  return {none:none||(!color&&!ln),color:color||"#000",w:(w==null?12700:w)/EMU_PT,dash:ln&&kid(ln,NS.a,"prstDash")?DASH[kid(ln,NS.a,"prstDash").getAttribute("val")]:null,
+    cap:ln&&ln.getAttribute("cap"),head:ln&&kid(ln,NS.a,"headEnd"),tail:ln&&kid(ln,NS.a,"tailEnd")};
+}
+function svgGrad(svg,gf,id){
+  const stops=kids(kid(gf,NS.a,"gsLst"),NS.a,"gs"); const g=document.createElementNS(SVGNS,"linearGradient"); g.setAttribute("id",id);
+  const lin=kid(gf,NS.a,"lin"), ang=(lin?+lin.getAttribute("ang")/60000:0)*Math.PI/180;
+  g.setAttribute("x1",(0.5-Math.cos(ang)/2).toFixed(3)); g.setAttribute("y1",(0.5-Math.sin(ang)/2).toFixed(3)); g.setAttribute("x2",(0.5+Math.cos(ang)/2).toFixed(3)); g.setAttribute("y2",(0.5+Math.sin(ang)/2).toFixed(3));
+  for(const s of stops){const o=document.createElementNS(SVGNS,"stop"); o.setAttribute("offset",(+s.getAttribute("pos")/1000)+"%"); o.setAttribute("stop-color",colorOf(s)||"#000"); g.appendChild(o)}
+  let defs=svg.querySelector("defs"); if(!defs){defs=document.createElementNS(SVGNS,"defs");svg.insertBefore(defs,svg.firstChild)} defs.appendChild(g); return `url(#${id})`;
+}
+let _geoId=0;
+function arrowMarker(svg,spec,which,color,lw){
+  const e=which==="head"?spec.head:spec.tail; const ty=e&&e.getAttribute("type"); if(!e||!ty||ty==="none")return null;
+  const sz={sm:2,med:3,lg:5}, wv=sz[e.getAttribute("w")||"med"]||3, lv=sz[e.getAttribute("len")||"med"]||3, id="mk"+(++_geoId);
+  const m=document.createElementNS(SVGNS,"marker"); const u=Math.max(lw,1.5);
+  m.setAttribute("id",id); m.setAttribute("markerUnits","userSpaceOnUse"); m.setAttribute("viewBox","0 0 10 10"); m.setAttribute("markerWidth",lv*u); m.setAttribute("markerHeight",wv*u); m.setAttribute("orient","auto-start-reverse"); m.setAttribute("overflow","visible");
+  let sh; m.setAttribute("refY","5");
+  if(ty==="oval"){sh=document.createElementNS(SVGNS,"circle");sh.setAttribute("cx",5);sh.setAttribute("cy",5);sh.setAttribute("r",5);m.setAttribute("refX","5")}
+  else if(ty==="diamond"){sh=document.createElementNS(SVGNS,"path");sh.setAttribute("d","M0,5 L5,0 L10,5 L5,10 Z");m.setAttribute("refX","5")}
+  else if(ty==="arrow"){sh=document.createElementNS(SVGNS,"path");sh.setAttribute("d","M0,0 L10,5 L0,10");sh.setAttribute("fill","none");sh.setAttribute("stroke",color);sh.setAttribute("stroke-width","1.6");m.setAttribute("refX","9")}
+  else if(ty==="stealth"){sh=document.createElementNS(SVGNS,"path");sh.setAttribute("d","M0,0 L10,5 L0,10 L3,5 Z");m.setAttribute("refX","9")}
+  else {sh=document.createElementNS(SVGNS,"path");sh.setAttribute("d","M0,0 L10,5 L0,10 Z");m.setAttribute("refX","9")}
+  if(ty!=="arrow")sh.setAttribute("fill",color);
+  m.appendChild(sh); let defs=svg.querySelector("defs"); if(!defs){defs=document.createElementNS(SVGNS,"defs");svg.insertBefore(defs,svg.firstChild)} defs.appendChild(m); return `url(#${id})`;
+}
+/* 畫幾何到 box 裡；成功回傳 true（呼叫端就不再用 CSS 畫底色和框線） */
+function drawGeom(box,shape,spPr,w,h){
+  const prst=(()=>{const g=spPr&&kid(spPr,NS.a,"prstGeom");return g?g.getAttribute("prst"):null})(); const cg=spPr&&kid(spPr,NS.a,"custGeom");
+  let paths=null;
+  if(cg)paths=custPaths(cg,w,h);
+  else if(prst){const av={}; const gd=spPr&&kid(spPr,NS.a,"prstGeom"); const lst=gd&&kid(gd,NS.a,"avLst"); if(lst)for(const g of kids(lst,NS.a,"gd")){const m=/^val\s+(-?\d+)/.exec(g.getAttribute("fmla")||""); if(m)av[g.getAttribute("name")]=+m[1]}
+    const r=presetPaths(prst,w,h,av); if(r)paths=[{d:r.d,fill:!r.line,stroke:true,line:r.line}]}
+  if(!paths||!paths.length)return false;
+  const ls=lineSpec(shape,spPr);
+  const svg=document.createElementNS(SVGNS,"svg"); svg.setAttribute("width",Math.max(w,1)); svg.setAttribute("height",Math.max(h,1)); svg.style.cssText="position:absolute;left:0;top:0;overflow:visible;pointer-events:none";
+  // 填色：明寫的 > 漸層 > p:style 的 fillRef；線條類不填
+  let fill=null; const gf=spPr&&kid(spPr,NS.a,"gradFill");
+  if(spPr&&kid(spPr,NS.a,"noFill"))fill="none"; else if(spPr&&kid(spPr,NS.a,"solidFill"))fill=colorOf(kid(spPr,NS.a,"solidFill")); else if(gf)fill=svgGrad(svg,gf,"gr"+(++_geoId));
+  else{const st=kid(shape,NS.p,"style"), fr=st&&kid(st,NS.a,"fillRef"); fill=fr&&fr.firstElementChild&&+fr.getAttribute("idx")>0?colorOf(fr):"none"}
+  const mh=ls.none?null:arrowMarker(svg,ls,"head",ls.color,ls.w), mt=ls.none?null:arrowMarker(svg,ls,"tail",ls.color,ls.w);
+  for(const p of paths){
+    const e=document.createElementNS(SVGNS,"path"); e.setAttribute("d",p.d);
+    e.setAttribute("fill",p.line||!p.fill?"none":(fill||"none"));
+    if(!ls.none&&p.stroke!==false){e.setAttribute("stroke",ls.color);e.setAttribute("stroke-width",ls.w);e.setAttribute("stroke-linejoin","miter"); if(ls.dash)e.setAttribute("stroke-dasharray",ls.dash.split(" ").map(n=>n*Math.max(ls.w,1)).join(" ")); if(ls.cap==="rnd")e.setAttribute("stroke-linecap","round");
+      if(mh)e.setAttribute("marker-start",mh); if(mt)e.setAttribute("marker-end",mt)} else e.setAttribute("stroke","none");
+    svg.appendChild(e);
+  }
+  box.appendChild(svg); return true;
+}
 async function renderShapes(parent,tree,slideObj,grp,collect){
   for(const node of tree.children){
     const ln=node.localName;
     if(ln==="sp")await renderSp(parent,node,slideObj,grp,collect);
     else if(ln==="pic")await renderPic(parent,node,slideObj,grp);
+    else if(ln==="cxnSp"){ // 連接線／直線
+      const spPr=kid(node,NS.p,"spPr"), b=xfrmOf(spPr); if(!b)continue;
+      const box=document.createElement("div"); placeBox(box,b,grp); box.style.pointerEvents="none";
+      if(!drawGeom(box,node,spPr,parseFloat(box.style.width)||0,parseFloat(box.style.height)||0)){const sp2={};}
+      parent.appendChild(box);
+    }
     else if(ln==="AlternateContent"&&node.namespaceURI===NS.mc){ // 相容性區塊：能處理的新功能用 Choice，否則用 Fallback
       const ch=kid(node,NS.mc,"Choice"), fb=kid(node,NS.mc,"Fallback"); const req=ch&&(ch.getAttribute("Requires")||"").trim();
       const complex=ch&&/<m:(m|f|nary|rad|eqArr|func|limLow|limUpp|bar|acc)[ >]/.test(new XMLSerializer().serializeToString(ch)); // 矩陣、分數等排不準的公式，直接用 PowerPoint 存的圖
@@ -1371,7 +1502,9 @@ async function renderSp(parent,sp,slideObj,grp,collect){
   const ln=spPr&&kid(spPr,NS.a,"ln");
   if(ln&&!kid(ln,NS.a,"noFill")){const sf=kid(ln,NS.a,"solidFill");const c=sf&&colorOf(sf);if(c){box.style.border=`${Math.max(1,(+ln.getAttribute("w")||12700)/EMU_PT)}px solid ${c}`}}
   const geom=path(spPr,"a:prstGeom"); const prst=geom&&geom.getAttribute("prst");
-  if(prst==="ellipse")box.style.borderRadius="50%"; else if(prst==="roundRect")box.style.borderRadius="12px";
+  const svgDone=!["rect","ellipse","roundRect",null,undefined].includes(prst)||kid(spPr||sp,NS.a,"custGeom")?drawGeom(box,sp,spPr,parseFloat(box.style.width)||0,parseFloat(box.style.height)||0):false;
+  if(svgDone){box.style.background="none";box.style.border="none"}
+  else if(prst==="ellipse")box.style.borderRadius="50%"; else if(prst==="roundRect")box.style.borderRadius="12px";
   if(tx&&shapeParas(sp).some(p=>paraText(p)!=="")||(tx&&!info))renderText(box,sp,tx,slideObj,inh);
   parent.appendChild(box);
   if(collect&&tx&&info&&!["sldNum","dt","ftr"].includes(info.type)||collect&&tx&&!info){
@@ -1571,6 +1704,42 @@ function pageJump(el){
   inp.addEventListener("blur",()=>end(true));
 }
 for(const id of ["#pos","#rPos"]){const e=$(id); if(e){e.title="點一下輸入頁碼"; e.addEventListener("click",()=>pageJump(e))}}
+
+/* ============ 預覽區自己的縮放（兩指放大、拖曳平移）：用 transform，文字排版不會被瀏覽器重排 ============ */
+const Z={z:1,x:0,y:0};
+function zApply(){
+  const w=$("#pvWrap"),p=$("#preview"); if(!w||!p)return;
+  const W=w.clientWidth,H=p.offsetHeight;
+  Z.z=Math.min(5,Math.max(1,Z.z)); Z.x=Math.min(0,Math.max(W-W*Z.z,Z.x)); Z.y=Math.min(0,Math.max(H-H*Z.z,Z.y));
+  p.style.transformOrigin="0 0"; p.style.transform=Z.z<=1.001?"":`translate(${Z.x}px,${Z.y}px) scale(${Z.z})`;
+  $("#pvZ").hidden=Z.z<=1.001;
+}
+(function(){
+  const w=$("#pvWrap"); if(!w)return;
+  const pts=new Map(); let g=null, moved=false, capt=new Set();
+  const snap=()=>{const a=[...pts.values()]; g={z:Z.z,x:Z.x,y:Z.y,n:a.length};
+    if(a.length>=2){g.d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)||1; g.mx=(a[0].x+a[1].x)/2; g.my=(a[0].y+a[1].y)/2} else if(a.length===1){g.mx=a[0].x;g.my=a[0].y}};
+  w.addEventListener("pointerdown",e=>{ if(e.pointerType==="mouse"&&e.button!==0)return; pts.set(e.pointerId,{x:e.clientX,y:e.clientY}); snap(); if(pts.size===1)moved=false });
+  w.addEventListener("pointermove",e=>{
+    if(!pts.has(e.pointerId)||!g)return; pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    const a=[...pts.values()], r=w.getBoundingClientRect();
+    if(a.length>=2&&g.n>=2){
+      const d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y), mx=(a[0].x+a[1].x)/2, my=(a[0].y+a[1].y)/2;
+      const z=Math.min(5,Math.max(1,g.z*d/g.d)), cx=(g.mx-r.left-g.x)/g.z, cy=(g.my-r.top-g.y)/g.z; // 手指中心對到的內容點，放大後仍留在手指下
+      Z.z=z; Z.x=(mx-r.left)-cx*z; Z.y=(my-r.top)-cy*z; moved=true; zApply();
+    } else if(a.length===1&&g.n===1&&Z.z>1.001){
+      const dx=a[0].x-g.mx, dy=a[0].y-g.my;
+      if(moved||Math.hypot(dx,dy)>6){ if(!moved){moved=true; try{w.setPointerCapture(e.pointerId);capt.add(e.pointerId)}catch(_){}} Z.x=g.x+dx; Z.y=g.y+dy; zApply() }
+    }
+  });
+  const up=e=>{ if(!pts.has(e.pointerId))return; pts.delete(e.pointerId); if(capt.has(e.pointerId)){capt.delete(e.pointerId); try{w.releasePointerCapture(e.pointerId)}catch(_){}} snap() };
+  w.addEventListener("pointerup",up); w.addEventListener("pointercancel",up);
+  w.addEventListener("click",e=>{ if(moved){e.stopPropagation();e.preventDefault();moved=false} },true); // 拖曳／縮放後不要當成「點一下編輯文字」
+  w.addEventListener("wheel",e=>{ if(!(e.ctrlKey||e.metaKey))return; e.preventDefault(); const r=w.getBoundingClientRect(), z=Math.min(5,Math.max(1,Z.z*Math.exp(-e.deltaY*0.01)));
+    const cx=(e.clientX-r.left-Z.x)/Z.z, cy=(e.clientY-r.top-Z.y)/Z.z; Z.z=z; Z.x=(e.clientX-r.left)-cx*z; Z.y=(e.clientY-r.top)-cy*z; zApply() },{passive:false});
+  $("#pvZ").onclick=()=>{Z.z=1;Z.x=0;Z.y=0;zApply()};
+  window.addEventListener("resize",()=>zApply());
+})();
 async function goto(i){
   if(i<0||i>=S.slides.length)return;
   S.cur=i; setCtxForSlide(S.slides[i]);
