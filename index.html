@@ -63,6 +63,9 @@ body.loaded #empty{display:none}
 .hint{font-size:13px;color:var(--sub)}
 .shape{border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--bg)}
 .shape label{display:block;font-size:12px;color:var(--sub);margin-bottom:4px}
+.prow{border:1px solid var(--line);border-radius:8px;padding:6px;margin-bottom:6px;background:var(--panel)}
+.prow .tools{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
+.prow .tools button,.prow .tools select{min-height:34px;padding:2px 9px;font-size:13px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
 .shape textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--panel);resize:vertical;min-height:44px;line-height:1.5}
 
 /* 閱讀模式 */
@@ -839,34 +842,92 @@ function fillNotesEditor(){
   $("#notesHint").textContent=(!S.slides[S.cur].notesPath&&!S.hasNotesMaster)?"這份簡報沒有講稿母片，無法新增講稿；已有講稿的頁面仍可修改。":"每一行會成為一個段落。修改後記得按右上角「下載 .pptx」。";
   ta.disabled=!S.slides[S.cur].notesPath&&!S.hasNotesMaster;
 }
+/* ---- 投影片文字：段落面板（每個段落一張卡：文字、層級、符號類型、上下移、新增、刪除）---- */
+const LIST_OPTS=[["none","無符號"],["char","• 圓點"],["arabicPeriod","1. 2. 3."],["arabicParenR","1) 2) 3)"],["alphaLcParenR","a) b) c)"],["alphaLcPeriod","a. b. c."],["romanLcPeriod","i. ii. iii."],["circleNumDbPlain","① ② ③"]];
+function effBullet(sObj,sp,p){
+  const tx=kid(sp,NS.p,"txBody"); const pPr=kid(p,NS.a,"pPr"); const chain=styleChain(sObj,sp,tx,paraLvl(p));
+  for(const src of [pPr,...chain]){
+    if(!src)continue;
+    if(kid(src,NS.a,"buNone"))return {k:"none"};
+    const c=kid(src,NS.a,"buChar"); if(c)return {k:"char",ch:c.getAttribute("char"),font:(kid(src,NS.a,"buFont")||{getAttribute(){return ""}}).getAttribute("typeface")};
+    const n=kid(src,NS.a,"buAutoNum"); if(n)return {k:"num",type:n.getAttribute("type")||"arabicPeriod"};
+  }
+  return {k:"none"};
+}
+function listValueOf(b){
+  if(b.k==="none")return "none";
+  if(b.k==="char")return (b.ch==="•"&&!/wingdings|symbol|webdings/i.test(b.font||""))?"char":"keep";
+  return LIST_OPTS.some(o=>o[0]===b.type)?b.type:"keep";
+}
+function setListType(p,val){
+  if(val==="keep")return;
+  const doc=p.ownerDocument; let pPr=kid(p,NS.a,"pPr");
+  if(!pPr){pPr=doc.createElementNS(NS.a,"a:pPr");p.insertBefore(pPr,p.firstChild)}
+  for(const n of ["buNone","buChar","buAutoNum","buBlip","buFont","buFontTx"])for(const e of kids(pPr,NS.a,n))e.remove();
+  const mk=(n,at)=>{const e=doc.createElementNS(NS.a,"a:"+n);for(const k in at)e.setAttribute(k,at[k]);return e};
+  const els=[];
+  if(val==="none")els.push(mk("buNone",{}));
+  else if(val==="char")els.push(mk("buFont",{typeface:"Arial"}),mk("buChar",{char:"•"}));
+  else els.push(mk("buFont",{typeface:"+mj-lt"}),mk("buAutoNum",{type:val}));
+  const stop=[...pPr.children].find(c=>["tabLst","defRPr","extLst"].includes(c.localName))||null;
+  els.forEach(e=>pPr.insertBefore(e,stop));
+  const lvl=paraLvl(p);
+  if(val==="none"){pPr.setAttribute("marL",String(lvl*342900));pPr.setAttribute("indent","0")}
+  else{pPr.setAttribute("marL",String(342900+lvl*400050));pPr.setAttribute("indent","-342900")}
+}
+function changeLevel(p,delta){
+  const old=paraLvl(p), nl=Math.max(0,Math.min(8,old+delta)); if(nl===old)return;
+  setLvl(p,nl);
+  const pPr=kid(p,NS.a,"pPr");
+  if(pPr&&pPr.hasAttribute("marL"))pPr.setAttribute("marL",String(Math.max(0,+pPr.getAttribute("marL")+(nl-old)*400050)));
+}
+async function redrawCurrent(keepScroll){
+  const cur=S.cur; const pane=$("#pText"); const top=pane.scrollTop; const collect=[];
+  await renderSlide(cur,$("#preview"),{collect}); UI.textBoxes=collect;
+  if(keepScroll){buildTextPane();pane.scrollTop=top}
+  refreshThumb(cur);
+}
+function structChanged(){markDirty(S.slides[S.cur].path);redrawCurrent(true)}
 function buildTextPane(){
   const pane=$("#pText"); pane.innerHTML="";
+  const slide=S.slides[S.cur];
   const boxes=UI.textBoxes.filter(sp=>shapeParas(sp).length);
   if(!boxes.length){pane.innerHTML='<div class="hint">這一頁沒有可編輯的文字框。</div>';return}
   const note=document.createElement("div"); note.className="hint";
-  note.textContent="每一行是一個段落，行首的縮排代表項目符號的層級（可用下方按鈕或 Tab／Shift+Tab 調整）。若一個段落內有多種字型或顏色，修改該段後會統一套用第一段文字的格式。「↵」代表段落內換行。"; pane.appendChild(note);
+  note.textContent="每張卡片是一個段落。文字框內按 Enter 會在同一段內換行；要新增項目請按「＋」。若一個段落內有多種字型或顏色，修改該段後會統一套用第一段文字的格式。";
+  pane.appendChild(note);
   boxes.forEach((sp,n)=>{
     const info=phInfo(sp); const name={title:"標題",ctrTitle:"標題",subTitle:"副標題",body:"內文",obj:"內容"}[info?.type]||(info?"文字":"文字方塊");
     const w=document.createElement("div"); w.className="shape";
-    const lab=document.createElement("label"); lab.textContent=`${name} ${n+1}`;
-    const bar=document.createElement("div"); bar.style.cssText="display:flex;gap:6px;margin-bottom:6px";
-    const ta=document.createElement("textarea"); ta.style.tabSize="2"; ta.value=shapeParas(sp).map(p=>"\t".repeat(paraLvl(p))+paraText(p)).join("\n");
-    const bOut=document.createElement("button"); bOut.textContent="⇤ 減少縮排"; bOut.style.cssText="min-height:34px;padding:2px 10px;font-size:13px";
-    const bIn=document.createElement("button"); bIn.textContent="⇥ 增加縮排"; bIn.style.cssText=bOut.style.cssText;
-    bOut.onclick=()=>{shiftIndent(ta,-1);ta.focus()}; bIn.onclick=()=>{shiftIndent(ta,1);ta.focus()};
-    bar.append(bOut,bIn);
-    ta.addEventListener("keydown",e=>{
-      if(e.key==="Tab"){e.preventDefault();shiftIndent(ta,e.shiftKey?-1:1)}
-      else if(e.key==="Enter"&&!e.isComposing&&ta.selectionStart===ta.selectionEnd){
-        const v=ta.value,a=ta.selectionStart; const ls=v.lastIndexOf("\n",a-1)+1; const tabs=v.slice(ls).match(/^\t*/)[0];
-        if(tabs){e.preventDefault();const ins="\n"+tabs; ta.setRangeText(ins,a,a,"end"); ta.dispatchEvent(new Event("input"))}
-      }
-    }); ta.rows=Math.min(8,Math.max(2,ta.value.split("\n").length));
-    ta.addEventListener("input",()=>{
-      applyShapeLines(sp,ta.value.split("\n")); markDirty(S.slides[S.cur].path);
-      const cur=S.cur; debounce("tx",async()=>{await renderSlide(cur,$("#preview"),{collect:[]});await refreshThumb(cur)},350);
+    const lab=document.createElement("label"); lab.textContent=`${name} ${n+1}`; w.appendChild(lab);
+    const paras=shapeParas(sp);
+    paras.forEach((p,i)=>{
+      const row=document.createElement("div"); row.className="prow"; row.style.marginLeft=Math.min(paraLvl(p),5)*14+"px";
+      const tools=document.createElement("div"); tools.className="tools";
+      const btn=(t,title,fn,dis)=>{const b=document.createElement("button");b.textContent=t;b.title=title;b.disabled=!!dis;b.onclick=()=>{fn();};return b};
+      const sel=document.createElement("select"); sel.title="項目符號";
+      const cur=listValueOf(effBullet(slide,sp,p));
+      const opts=LIST_OPTS.slice(); if(cur==="keep")opts.unshift(["keep","目前符號"]);
+      opts.forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;sel.appendChild(o)}); sel.value=cur;
+      sel.onchange=()=>{setListType(p,sel.value);structChanged()};
+      tools.append(
+        btn("⇤","減少縮排",()=>{changeLevel(p,-1);structChanged()},paraLvl(p)===0),
+        btn("⇥","增加縮排",()=>{changeLevel(p,1);structChanged()},paraLvl(p)>=8),
+        sel,
+        btn("↑","上移",()=>{const prev=p.previousElementSibling;if(prev&&prev.localName==="p"){p.parentNode.insertBefore(p,prev);structChanged()}},i===0),
+        btn("↓","下移",()=>{const next=p.nextElementSibling;if(next&&next.localName==="p"){p.parentNode.insertBefore(next,p);structChanged()}},i===paras.length-1),
+        btn("＋","在下方新增段落",()=>{const c=p.cloneNode(true);setParaText(c,"");p.parentNode.insertBefore(c,p.nextSibling);structChanged()}),
+        btn("🗑","刪除段落",()=>{if(paras.length===1){setParaText(p,"")}else p.remove();structChanged()})
+      );
+      const ta=document.createElement("textarea"); ta.value=paraText(p).replace(/↵/g,"\n"); ta.rows=Math.max(1,ta.value.split("\n").length);
+      ta.addEventListener("input",()=>{
+        setParaText(p,ta.value.replace(/\n/g,"↵")); markDirty(slide.path);
+        ta.rows=Math.max(1,ta.value.split("\n").length);
+        const c=S.cur; debounce("tx",async()=>{await renderSlide(c,$("#preview"),{collect:[]});await refreshThumb(c)},350);
+      });
+      row.append(tools,ta); w.appendChild(row);
     });
-    w.append(lab,bar,ta); pane.appendChild(w);
+    pane.appendChild(w);
   });
 }
 function renderReader(){
