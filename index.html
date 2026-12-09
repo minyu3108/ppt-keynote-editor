@@ -64,7 +64,9 @@ body.nopv #preview{display:none}
 
 #empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;color:var(--sub)}
 #empty .drop{border:2px dashed var(--line);border-radius:16px;padding:40px 28px;max-width:460px}
-#empty.over .drop{border-color:var(--accent);background:var(--hover)}
+#empty.over .drop:not(.bdrop){border-color:var(--accent);background:var(--hover)}
+#empty .bdrop{padding:18px 28px;font-size:14px}
+#empty .bdrop.over{border-color:var(--accent);background:var(--hover)}
 
 #app{flex:1;display:none;min-height:0}
 body.loaded #app{display:flex}
@@ -82,7 +84,7 @@ body.loaded #empty{display:none}
 #main{flex:1;display:flex;min-width:0;min-height:0}
 #stage{flex:1.2;min-width:0;display:flex;flex-direction:column;padding:12px;gap:10px;overflow-y:auto}
 #preview{width:100%}
-#pvWrap{position:relative;overflow:hidden;border-radius:3px;touch-action:none;flex:none}
+#pvWrap{width:min(100%,calc((100vh - 150px)*var(--ar,1.7778)));margin:0 auto;position:relative;overflow:hidden;border-radius:3px;touch-action:none;flex:none}
 #pvZ{position:absolute;right:8px;top:8px;z-index:5;padding:4px 10px;border-radius:14px;border:1px solid rgba(0,0,0,.25);background:rgba(255,255,255,.92);color:#222;font:13px system-ui;cursor:pointer}
 html,body{touch-action:pan-x pan-y}
 #nav{display:flex;align-items:center;gap:8px;justify-content:center}
@@ -280,8 +282,9 @@ body.reading #reader{display:flex}
 <div id="empty">
   <div class="drop">
     <div style="font-size:20px;color:var(--text);margin-bottom:8px">開啟簡報，檢視並修改講稿</div>
-    <div>點左上角的資料夾圖示開啟 .pptx，或把檔案拖進來。<br>檔案只在這個瀏覽器內處理，不會上傳。<br><button id="emptyBatch" style="margin-top:12px">批量轉 PDF（選多個 .pptx）</button></div>
+    <div>點左上角的資料夾圖示開啟 .pptx，或把檔案拖進來。<br>檔案只在這個瀏覽器內處理，不會上傳。</div>
   </div>
+  <div class="drop bdrop" id="batchDrop"><div style="font-size:16px;color:var(--text);margin-bottom:6px">批量轉 PDF（不開啟編輯）</div><div>把多個 .pptx 拖到這裡，或<button id="emptyBatch" style="margin-left:6px">選擇檔案</button><br>會一次全部轉成 PDF，打包成 ZIP。</div></div>
   <div id="resume" hidden>
     <div id="resumeTxt"></div>
     <div class="row"><button id="resumeGo" class="primary">還原並繼續編輯</button><button id="resumeDrop">捨棄暫存</button></div>
@@ -1676,7 +1679,7 @@ async function _renderSlide(idx,host,opts={}){
 function fit(host){
   const el=host.querySelector(".slide"); if(!el)return;
   const w=S.size.cx/EMU_PT,h=S.size.cy/EMU_PT;
-  const bw=host.clientWidth||host.parentElement.clientWidth; const k=bw/w;
+  document.documentElement.style.setProperty('--ar',(w/h).toFixed(4)); const bw=host.clientWidth||host.parentElement.clientWidth; const k=bw/w;
   el.style.transform=`scale(${k})`; host.style.height=(h*k)+"px";
 }
 
@@ -2569,7 +2572,15 @@ $("#file").onchange=e=>{handleFile(e.target.files[0]);e.target.value=""};
 const emptyEl=$("#empty");
 ["dragenter","dragover"].forEach(ev=>document.addEventListener(ev,e=>{e.preventDefault();emptyEl.classList.add("over")}));
 ["dragleave","drop"].forEach(ev=>document.addEventListener(ev,e=>{e.preventDefault();emptyEl.classList.remove("over")}));
-document.addEventListener("drop",e=>{const f=e.dataTransfer.files[0];if(f)handleFile(f)});
+const bd=$("#batchDrop");
+["dragenter","dragover"].forEach(ev=>bd.addEventListener(ev,()=>bd.classList.add("over")));
+["dragleave","drop"].forEach(ev=>bd.addEventListener(ev,()=>bd.classList.remove("over")));
+document.addEventListener("drop",e=>{
+  const fs=[...e.dataTransfer.files].filter(f=>/\.pptx$/i.test(f.name));
+  if(!fs.length){if(e.dataTransfer.files.length)toast("請拖 .pptx 檔案");return}
+  if(fs.length>1||(e.target.closest&&e.target.closest("#batchDrop"))){batchPdf(fs);return}
+  handleFile(fs[0]);
+});
 
 $("#btnSave").onclick=async()=>{
   try{
