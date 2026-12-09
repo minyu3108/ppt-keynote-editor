@@ -1737,6 +1737,16 @@ function zApply(){
   w.addEventListener("click",e=>{ if(moved){e.stopPropagation();e.preventDefault();moved=false} },true); // 拖曳／縮放後不要當成「點一下編輯文字」
   w.addEventListener("wheel",e=>{ if(!(e.ctrlKey||e.metaKey))return; e.preventDefault(); const r=w.getBoundingClientRect(), z=Math.min(5,Math.max(1,Z.z*Math.exp(-e.deltaY*0.01)));
     const cx=(e.clientX-r.left-Z.x)/Z.z, cy=(e.clientY-r.top-Z.y)/Z.z; Z.z=z; Z.x=(e.clientX-r.left)-cx*z; Z.y=(e.clientY-r.top)-cy*z; zApply() },{passive:false});
+  // 滾輪切頁（沒放大時）；放大時滾輪改成上下平移。觸控板會連續送很多小量，所以累積到門檻才切、切完冷卻一下
+  let acc=0,lock=0;
+  w.addEventListener("wheel",e=>{
+    if(e.ctrlKey||e.metaKey||!S.slides||!S.slides.length)return; e.preventDefault();
+    if(Z.z>1.001){Z.y-=e.deltaY; Z.x-=e.deltaX; zApply(); return}
+    const now=Date.now(); if(now<lock){acc=0;return}
+    acc+=e.deltaY; if(Math.abs(acc)<40)return;
+    const dir=acc>0?1:-1; acc=0; lock=now+260;
+    const n=S.cur+dir; if(n>=0&&n<S.slides.length)goto(n);
+  },{passive:false});
   $("#pvZ").onclick=()=>{Z.z=1;Z.x=0;Z.y=0;zApply()};
   window.addEventListener("resize",()=>zApply());
 })();
