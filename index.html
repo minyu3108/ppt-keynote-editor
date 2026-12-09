@@ -42,7 +42,6 @@ header .spacer{flex:1}
 #nav .ib{width:44px}
 body.nopv #preview{display:none}
 .ribbon .tg{margin-left:auto}
-@media (min-width:600px){.ribbon{flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px 4px}.ribbon .rrow{display:contents}.ribbon .tg{order:99}.ribbon .sep{display:inline-block}}
 
 #empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;color:var(--sub)}
 #empty .drop{border:2px dashed var(--line);border-radius:16px;padding:40px 28px;max-width:460px}
@@ -161,6 +160,8 @@ body.reading #reader{display:flex}
   #stage{flex:none;padding:8px}
   header .title{max-width:100%}
 }
+/* 寬螢幕：工具列各組連著排（必須放在最後，才不會被前面的預設值蓋掉）*/
+@media (min-width:600px){.ribbon{flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px 8px}.ribbon .rrow{flex:0 1 auto}.ribbon .rrow:nth-child(2){flex:1 1 auto}}
 </style>
 </head>
 <body>
@@ -194,7 +195,7 @@ body.reading #reader{display:flex}
 <div id="empty">
   <div class="drop">
     <div style="font-size:20px;color:var(--text);margin-bottom:8px">開啟簡報，檢視並修改講稿</div>
-    <div>點右上角「開啟 .pptx」，或把檔案拖進來。<br>檔案只在這個瀏覽器內處理，不會上傳。</div>
+    <div>點左上角的資料夾圖示開啟 .pptx，或把檔案拖進來。<br>檔案只在這個瀏覽器內處理，不會上傳。</div>
   </div>
 </div>
 
@@ -1252,7 +1253,7 @@ async function goto(i){
 }
 function fillNotesEditor(){
   const ta=$("#notesEdit"); ta.value=S.slides[S.cur].notes.join("\n");
-  $("#notesHint").textContent=(!S.slides[S.cur].notesPath&&!S.hasNotesMaster)?"這份簡報沒有講稿母片，無法新增講稿；已有講稿的頁面仍可修改。":"每一行會成為一個段落。修改後記得按右上角「下載 .pptx」。";
+  $("#notesHint").textContent=(!S.slides[S.cur].notesPath&&!S.hasNotesMaster)?"這份簡報沒有講稿母片，無法新增講稿；已有講稿的頁面仍可修改。":"每一行會成為一個段落。修改後記得按右上方的下載圖示（↓）。";
   ta.disabled=!S.slides[S.cur].notesPath&&!S.hasNotesMaster;
 }
 /* ---- 投影片文字：段落面板（每個段落一張卡：文字、層級、符號類型、上下移、新增、刪除）---- */
