@@ -91,6 +91,11 @@ html,body{touch-action:pan-x pan-y}
 #nav .pos{min-width:70px;text-align:center;color:var(--sub)}
 .pos{cursor:pointer}.pos input{width:3.2em;font:inherit;text-align:center;color:var(--text);background:var(--bg);border:1px solid var(--sub);border-radius:6px;padding:2px 0}
 #side{flex:1;min-width:300px;max-width:560px;display:flex;flex-direction:column;background:var(--panel);border-left:1px solid var(--line);min-height:0}
+#eDiv{flex:none;width:16px;cursor:col-resize;touch-action:none;display:flex;align-items:center;justify-content:center;background:var(--panel);border-left:1px solid var(--line);user-select:none}
+#eDiv i{display:block;width:5px;height:44px;border-radius:3px;background:var(--sub);opacity:.6}
+#eDiv:hover i,#eDiv.drag i{opacity:1;background:var(--accent)}
+body.sideOff #eDiv{display:none}
+body.sideW #side{flex:none;width:var(--sideW);min-width:0;max-width:none}
 #tabs{display:flex;border-bottom:1px solid var(--line)}
 #tabs button[hidden]{display:none}
 #tabs #sideHide{flex:none;width:40px;border-left:1px solid var(--line)}
@@ -161,7 +166,12 @@ body.loaded #btnThumbs{display:inline-flex}
 body.reading #reader{display:flex}
 #rTop{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
 #rTop .pos{color:var(--sub);min-width:64px;text-align:center}
-#rMini{width:150px;flex:none}
+#rSlide{height:var(--rPaneH,170px);flex:none;display:flex;align-items:center;justify-content:center;overflow:hidden;background:var(--bg);padding:0 8px}
+#rSlide.off{display:none}
+#rMini{flex:none}
+#rDiv{height:18px;flex:none;cursor:row-resize;touch-action:none;display:flex;align-items:center;justify-content:center;background:var(--panel);border-top:1px solid var(--line);border-bottom:1px solid var(--line);user-select:none}
+#rDiv i{display:block;width:44px;height:5px;border-radius:3px;background:var(--sub);opacity:.6}
+#rDiv:hover i,#rDiv.drag i{opacity:1;background:var(--accent)}
 #rBody{flex:1;overflow-y:auto;padding:18px 7vw 90px;font-size:var(--notes-size);line-height:1.85;touch-action:pan-y}
 #rBody p{margin:0 0 .8em;white-space:pre-wrap;overflow-wrap:break-word;line-break:strict}
 #rBody .none{color:var(--sub);font-size:18px}
@@ -231,6 +241,11 @@ body.fsOn #mvPad,body.fsOn #cornerNote{display:none}
   #main{flex-direction:column}
   #side{max-width:none;border-left:0;border-top:1px solid var(--line);min-width:0}
   #stage{flex:none;padding:8px}
+  #eDiv{width:auto;height:18px;cursor:row-resize;border-left:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  #eDiv i{width:44px;height:5px}
+  body.sideW #side{flex:1;width:auto}
+  body.stH #stage{height:var(--stH);overflow-y:auto}
+  body.stH #pvWrap{width:min(100%,calc((var(--stH) - 84px)*var(--ar,1.7778)))}
   header .title{max-width:100%}
 }
 /* 寬螢幕：工具列各組連著排（必須放在最後，才不會被前面的預設值蓋掉）*/
@@ -334,6 +349,7 @@ body.fsOn #mvPad,body.fsOn #cornerNote{display:none}
         <button id="next" class="ib" title="下一頁"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ><path d="M7 3l6 6-6 6"/></svg></button><button id="btnPv" class="ib" title="全螢幕檢視投影片"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ><path d="M1 9s3-5 8-5 8 5 8 5-3 5-8 5-8-5-8-5z"/><circle cx="9" cy="9" r="2"/></svg></button>
       </div>
     </div>
+    <div id="eDiv" title="拖動調整預覽與編輯區的比例"><i></i></div>
     <div id="side">
       <div id="tabs">
         <button id="tNotes" class="on" title="講稿"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ><path d="M2 3h14v9H8l-4 3v-3H2z"/></svg><span>講稿</span></button>
@@ -361,11 +377,12 @@ body.fsOn #mvPad,body.fsOn #cornerNote{display:none}
       <button id="rPrev">◀</button>
       <span class="pos" id="rPos"></span>
       <button id="rNext">▶</button>
-      <div class="slidebox" id="rMini"></div>
       <span class="spacer" style="flex:1"></span>
-      <button id="fMinus">A−</button>
+            <button id="fMinus">A−</button>
       <button id="fPlus">A＋</button>
     </div>
+    <div id="rSlide"><div class="slidebox" id="rMini"></div></div>
+    <div id="rDiv" title="上下拖動調整投影片與講稿的比例"><i></i></div>
     <div id="rBody"></div>
   </div>
 </div>
@@ -2047,7 +2064,7 @@ async function goto(i){
     // 投影片先畫出來，下面的編輯面板等畫面更新完再建，換頁才不會卡
     const tk=++UI._paneTk; requestAnimationFrame(()=>setTimeout(()=>{ if(tk!==UI._paneTk||UI.mode!=="edit")return; buildTextPane(); buildTablePane(); buildImagePane(); buildEqPane(); buildChartPane() },0));
   }else{
-    await renderSlide(i,$("#rMini"),{hi:true});
+    await renderSlide(i,$("#rMini"),{hi:true}); rLayout();
     renderReader();
   }
   store.set("pptxnotes.cur."+S.name,String(i));
@@ -3000,7 +3017,7 @@ function setMode(m){
   UI.mode=m; document.body.classList.toggle("reading",m==="read");
   $("#mEdit").classList.toggle("on",m==="edit"); $("#mRead").classList.toggle("on",m==="read");
   if(m==="read")requestWake(); else releaseWake();
-  goto(S.cur).then(()=>{fit($("#preview"));fit($("#rMini"))});
+  goto(S.cur).then(()=>{fit($("#preview"));window.rApply&&rApply()});
 }
 let wake=null;
 async function requestWake(){try{if("wakeLock"in navigator)wake=await navigator.wakeLock.request("screen")}catch(e){}}
@@ -3139,7 +3156,38 @@ applyDark(store.get("pptxnotes.dark","0")==="1");
   const upd=()=>sh.classList.toggle("can",!$("#app").hidden&&getComputedStyle($("#app")).display!=="none");
   setInterval(upd,500);
 })();
-window.addEventListener("resize",()=>{refitAllTa();fit($("#preview"));fit($("#rMini"));[...$("#thumbs").children].forEach(d=>fit(d.querySelector(".slidebox")))});
+/* 編輯模式：拖動預覽與編輯區中間的界線 */
+(function(){
+  const dv=$("#eDiv"), main=$("#main"), mq=matchMedia("(max-width:900px) and (orientation:portrait),(max-width:700px)"); const B=document.body, R=document.documentElement;
+  let sideW=+store.get("pptxnotes.sideW","0")||0, stH=+store.get("pptxnotes.stH","0")||0;
+  const refit=()=>{ cancelAnimationFrame(refit._t); refit._t=requestAnimationFrame(()=>{ if(S.slides&&S.slides.length){fit($("#preview")); try{refitAllTa()}catch(e){}} }) };
+  function apply(){ B.classList.toggle("sideW",sideW>0); B.classList.toggle("stH",stH>0); if(sideW>0)R.style.setProperty("--sideW",sideW+"px"); if(stH>0)R.style.setProperty("--stH",stH+"px"); refit() }
+  apply(); mq.addEventListener&&mq.addEventListener("change",apply);
+  dv.addEventListener("pointerdown",e=>{ e.preventDefault(); dv.setPointerCapture(e.pointerId); dv.classList.add("drag") });
+  dv.addEventListener("pointermove",e=>{ if(!dv.hasPointerCapture(e.pointerId))return; const r=main.getBoundingClientRect();
+    if(mq.matches){ stH=Math.round(Math.max(140,Math.min(r.height-140,e.clientY-r.top))) } else { sideW=Math.round(Math.max(260,Math.min(r.width-260,r.right-e.clientX))) }
+    apply() });
+  const end=()=>{ if(!dv.classList.contains("drag"))return; dv.classList.remove("drag"); store.set("pptxnotes.sideW",String(sideW)); store.set("pptxnotes.stH",String(stH)) };
+  dv.addEventListener("pointerup",end); dv.addEventListener("pointercancel",end);
+  dv.addEventListener("dblclick",()=>{ if(mq.matches)stH=0; else sideW=0; B.classList.remove(mq.matches?"stH":"sideW"); store.set("pptxnotes.sideW",String(sideW)); store.set("pptxnotes.stH",String(stH)); refit() });
+})();
+/* 閱讀模式：拖動中間界線調整投影片／講稿比例 */
+function rLayout(){
+  const sl=$("#rSlide"), m=$("#rMini"); if(!S.slides||!S.slides.length||!document.body.classList.contains("reading"))return;
+  const ph=sl.clientHeight; if(sl.classList.contains("off")||ph<=0)return;
+  const ar=S.size.cx/S.size.cy; const w=Math.max(40,Math.min(sl.clientWidth-16,(ph-8)*ar)); m.style.width=w+"px"; fit(m);
+}
+(function(){
+  const sl=$("#rSlide"), dv=$("#rDiv"), rd=$("#reader"); let h=+store.get("pptxnotes.rPaneH","170"); if(!(h>=0))h=170;
+  const setH=v=>{ if(rd.clientHeight>0)v=Math.min(v,Math.max(120,rd.clientHeight*0.75)); v=Math.max(0,v); if(v<36)v=0; sl.classList.toggle("off",v===0); if(v>0)document.documentElement.style.setProperty("--rPaneH",v+"px"); h=v; return v };
+  window.rApply=()=>{ setH(h); rLayout() }; setH(h);
+  let y0=0,h0=0;
+  dv.addEventListener("pointerdown",e=>{ e.preventDefault(); dv.setPointerCapture(e.pointerId); dv.classList.add("drag"); y0=e.clientY; h0=sl.classList.contains("off")?0:sl.clientHeight });
+  dv.addEventListener("pointermove",e=>{ if(!dv.hasPointerCapture(e.pointerId))return; setH(h0+e.clientY-y0); rLayout() });
+  const end=e=>{ if(!dv.classList.contains("drag"))return; dv.classList.remove("drag"); store.set("pptxnotes.rPaneH",String(Math.round(h))) };
+  dv.addEventListener("pointerup",end); dv.addEventListener("pointercancel",end);
+})();
+window.addEventListener("resize",()=>{refitAllTa();fit($("#preview"));rApply&&rApply();[...$("#thumbs").children].forEach(d=>fit(d.querySelector(".slidebox")))});
 </script>
 </body>
 </html>
