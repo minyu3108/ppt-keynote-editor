@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>PPT 講稿工具</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#2563eb">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PPT 講稿">
 <style>
 :root{
   --bg:#f3f4f6;--panel:#fff;--line:#d9dce1;--text:#1f2328;--sub:#6b7280;--accent:#2563eb;--accent-text:#fff;--hover:#eef2ff;--warn:#b45309;
@@ -3188,6 +3195,10 @@ function rLayout(){
   dv.addEventListener("pointerup",end); dv.addEventListener("pointercancel",end);
 })();
 window.addEventListener("resize",()=>{refitAllTa();fit($("#preview"));rApply&&rApply();[...$("#thumbs").children].forEach(d=>fit(d.querySelector(".slidebox")))});
+
+/* PWA：離線快取、從「開啟方式」開檔 */
+if("serviceWorker"in navigator&&/^https?:$/.test(location.protocol)){ addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{})) }
+if("launchQueue"in window){ launchQueue.setConsumer(async lp=>{ try{ if(!lp.files||!lp.files.length)return; const fs=await Promise.all(lp.files.map(h=>h.getFile())); if(fs.length>1)batchPdf(fs); else handleFile(fs[0]) }catch(e){toast("開啟失敗："+(e.message||e),4000)} }) }
 </script>
 </body>
 </html>
