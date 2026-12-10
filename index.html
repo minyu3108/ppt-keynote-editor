@@ -171,11 +171,18 @@ body.reading #reader{display:flex}
 .shape.hl,#pChart [data-ch].hl{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
 #preview [data-chart],#preview [data-tbl]{cursor:pointer}
 #preview [data-sp]{cursor:text}
+#fsView{position:fixed;inset:0;z-index:100;background:#000;display:flex;align-items:center;justify-content:center;user-select:none;-webkit-user-select:none}
+#fsView[hidden]{display:none}
+#fsHost{flex:none}
+#fsX{position:absolute;right:12px;top:12px;width:44px;height:44px;border-radius:50%;border:0;background:#0009;color:#fff;font-size:22px;cursor:pointer;opacity:0;transition:opacity .25s;z-index:2}
+#fsLab{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);color:#fff;background:#0009;border-radius:12px;padding:3px 12px;font-size:13px;opacity:0;transition:opacity .25s;pointer-events:none}
+#fsView.ui #fsX,#fsView.ui #fsLab{opacity:1}
+body.fsOn #mvPad,body.fsOn #cornerNote{display:none}
 .mvSel{position:absolute;border:2px dashed #3b82f6;box-sizing:border-box;pointer-events:none;z-index:50}
 .mvSel .mvH{position:absolute;right:0;top:0;width:calc(34px / var(--k,1));height:calc(34px / var(--k,1));transform:translate(30%,-30%);border-radius:50%;background:#3b82f6;color:#fff;display:flex;align-items:center;justify-content:center;font-size:calc(20px / var(--k,1));line-height:1;pointer-events:auto;cursor:grab;touch-action:none;box-shadow:0 1px 4px #0006;user-select:none}
 .mvSel.on .mvH{background:#f59e0b}
-#cornerNote{position:fixed;left:8px;bottom:6px;z-index:40;max-width:300px;font-size:11px;line-height:1.4;color:var(--muted);opacity:.85;pointer-events:none;opacity:0;transition:opacity .25s}
-#cornerNote.show{opacity:.9}
+#cornerNote{position:fixed;left:12px;bottom:12px;z-index:75;max-width:min(340px,calc(100vw - 230px));font-size:13px;line-height:1.5;font-weight:600;color:#7c2d12;background:#fef3c7;border:2px solid #f59e0b;border-radius:10px;padding:8px 12px;box-shadow:0 4px 14px #0004;pointer-events:none;opacity:0;transform:translateY(8px);transition:opacity .2s,transform .2s}
+#cornerNote.show{opacity:1;transform:none}
 #mvPad{position:fixed;right:12px;bottom:12px;z-index:70;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px;box-shadow:0 4px 16px #0005;user-select:none;touch-action:manipulation}
 #mvPad[hidden]{display:none}
 #mvPad .g{display:grid;grid-template-columns:repeat(3,46px);grid-auto-rows:46px;gap:4px}
@@ -317,13 +324,14 @@ body.reading #reader{display:flex}
   <div id="thumbs"></div>
   <div id="main">
     <div id="stage">
-      <div id="cornerNote">提醒：本工具可能有不支援的字體或元件，移動後匯出的版面可能跑掉。匯出後請記得檢查，發現跑版請通知我。</div>
+      <div id="cornerNote">⚠ 提醒：本工具可能有不支援的字體或元件，移動後匯出的版面可能跑掉。匯出後請記得檢查，發現跑版請通知我。</div>
+      <div id="fsView" hidden><div class="slidebox" id="fsHost"></div><button id="fsX" title="離開全螢幕（Esc）">✕</button><div id="fsLab"></div></div>
       <div id="mvPad" hidden><div class="g"><span></span><button data-d="u">↑</button><span></span><button data-d="l">←</button><button data-d="x" title="關閉">✕</button><button data-d="r">→</button><span></span><button data-d="d">↓</button><span></span></div><div class="r"><button data-st="1">細</button><button data-st="5">中</button><button data-st="20">粗</button></div></div>
 <div id="pvWrap"><div class="slidebox" id="preview"></div><button id="pvZ" hidden title="還原大小">1×</button></div>
       <div id="nav">
         <button id="prev" class="ib" title="上一頁"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ><path d="M11 3L5 9l6 6"/></svg></button>
         <span class="pos" id="pos"></span>
-        <button id="next" class="ib" title="下一頁"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ><path d="M7 3l6 6-6 6"/></svg></button><button id="btnPv" class="ib" title="收合／展開投影片預覽"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ><path d="M1 9s3-5 8-5 8 5 8 5-3 5-8 5-8-5-8-5z"/><circle cx="9" cy="9" r="2"/></svg></button>
+        <button id="next" class="ib" title="下一頁"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ><path d="M7 3l6 6-6 6"/></svg></button><button id="btnPv" class="ib" title="全螢幕檢視投影片"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ><path d="M1 9s3-5 8-5 8 5 8 5-3 5-8 5-8-5-8-5z"/><circle cx="9" cy="9" r="2"/></svg></button>
       </div>
     </div>
     <div id="side">
@@ -2113,7 +2121,7 @@ function mvShow(el){
   h.addEventListener("pointerup",e=>{ e.stopPropagation(); if(!moved){UI.mvOn=!UI.mvOn; ov.classList.toggle("on",UI.mvOn); try{document.activeElement.blur()}catch(_){} mvPad()} });
   mvPad();
 }
-function mvPad(){ const pd=$("#mvPad"); const ok=UI.mvOn&&UI.mvOv&&UI.mvOv.isConnected; pd.hidden=!ok; pd.querySelectorAll("[data-st]").forEach(b=>b.classList.toggle("on",+b.dataset.st===UI.mvStep)) }
+function mvPad(){ const pd=$("#mvPad"); const ok=UI.mvOn&&UI.mvOv&&UI.mvOv.isConnected; pd.hidden=!ok; clearTimeout(mvMove._t); $("#cornerNote").classList.toggle("show",!!ok); pd.querySelectorAll("[data-st]").forEach(b=>b.classList.toggle("on",+b.dataset.st===UI.mvStep)) }
 function mvMove(dxPt,dyPt,fromDrag){ // 單位：pt（和畫面上的 px 一樣）
   const box=UI.mvBox, node=UI.mvNode; if(!box||!node||!box.isConnected)return;
   const slide=S.slides[S.cur]; const g=box._grp; const sx=g?g.sx:1, sy=g?g.sy:1;
@@ -2124,7 +2132,7 @@ function mvMove(dxPt,dyPt,fromDrag){ // 單位：pt（和畫面上的 px 一樣�
   histSnap([slide.path]);
   off.setAttribute("x",String(Math.round(+off.getAttribute("x")+dxPt*EMU_PT/sx))); off.setAttribute("y",String(Math.round(+off.getAttribute("y")+dyPt*EMU_PT/sy)));
   const mv=(el)=>{el.style.left=(parseFloat(el.style.left)+dxPt)+"px"; el.style.top=(parseFloat(el.style.top)+dyPt)+"px"}; mv(box); if(UI.mvOv)mv(UI.mvOv);
-  {const cn=$("#cornerNote"); cn.classList.add("show"); clearTimeout(mvMove._t); mvMove._t=setTimeout(()=>cn.classList.remove("show"),4000)}
+  if(!UI.mvOn){const cn=$("#cornerNote"); cn.classList.add("show"); clearTimeout(mvMove._t); mvMove._t=setTimeout(()=>cn.classList.remove("show"),4000)}
   markDirty(slide.path); debounce("mvThumb",()=>refreshThumb(S.cur),400);
 }
 (function(){
@@ -2863,8 +2871,28 @@ $("#btnMore").onclick=e=>{e.stopPropagation();$("#moreMenu").classList.toggle("o
 document.addEventListener("click",e=>{if(!e.target.closest("#moreMenu"))$("#moreMenu").classList.remove("open")});
 $("#mmGF").onclick=()=>{$("#moreMenu").classList.remove("open");$("#btnGF").click()};
 $("#mmDark").onclick=()=>{$("#moreMenu").classList.remove("open");$("#btnDark").click()};
-$("#btnPv").onclick=()=>{const on=document.body.classList.toggle("nopv");store.set("pptxnotes.nopv",on?"1":"0");if(!on)fit($("#preview"))};
-if(store.get("pptxnotes.nopv","0")==="1")document.body.classList.add("nopv");
+/* 全螢幕檢視投影片 */
+store.set("pptxnotes.nopv","0"); document.body.classList.remove("nopv");
+(function(){
+  const fs=$("#fsView"), host=$("#fsHost"), lab=$("#fsLab"); let idx=0, open=false, hideT=null;
+  async function show(i){ if(i<0||i>=S.slides.length)return; idx=i; await renderSlide(i,host,{hi:true}); size(); lab.textContent=(i+1)+" / "+S.slides.length }
+  function size(){ const ar=S.size.cx/S.size.cy, vw=innerWidth, vh=innerHeight; const w=Math.min(vw,vh*ar); host.style.width=w+"px"; fit(host) }
+  function bump(){ fs.classList.add("ui"); clearTimeout(hideT); hideT=setTimeout(()=>fs.classList.remove("ui"),2500) }
+  async function openFs(){ if(!document.body.classList.contains("loaded"))return; open=true; fs.hidden=false; document.body.classList.add("fsOn"); await show(S.cur); bump(); requestWake();
+    try{ if(fs.requestFullscreen)await fs.requestFullscreen() }catch(e){} }
+  function closeFs(){ if(!open)return; open=false; fs.hidden=true; document.body.classList.remove("fsOn"); host.innerHTML=""; try{ if(document.fullscreenElement)document.exitFullscreen() }catch(e){}
+    if(UI.mode!=="read")releaseWake(); if(idx!==S.cur)goto(idx) }
+  $("#btnPv").onclick=openFs; $("#fsX").onclick=closeFs;
+  document.addEventListener("fullscreenchange",()=>{ if(open&&!document.fullscreenElement)closeFs() });
+  addEventListener("resize",()=>{ if(open)size() });
+  fs.addEventListener("click",e=>{ if(e.target.closest("#fsX"))return; const r=fs.getBoundingClientRect(), x=(e.clientX-r.left)/r.width; if(x<0.3)show(idx-1); else if(x>0.7)show(idx+1); bump() });
+  let sx=0,sy=0,st=0; fs.addEventListener("touchstart",e=>{const t=e.changedTouches[0];sx=t.clientX;sy=t.clientY;st=Date.now()},{passive:true});
+  fs.addEventListener("touchend",e=>{const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy; if(Math.abs(dx)>60&&Math.abs(dx)>1.8*Math.abs(dy)&&Date.now()-st<700){ fs._sw=Date.now(); show(dx<0?idx+1:idx-1); e.preventDefault() } },{passive:false});
+  fs.addEventListener("click",e=>{ if(Date.now()-(fs._sw||0)<400)e.stopImmediatePropagation() },true);
+  document.addEventListener("keydown",e=>{ if(!open)return; const k=e.key;
+    if(k==="Escape")closeFs(); else if(k==="ArrowRight"||k==="PageDown"||k===" "||k==="ArrowDown")show(idx+1); else if(k==="ArrowLeft"||k==="PageUp"||k==="ArrowUp")show(idx-1); else return;
+    e.preventDefault(); e.stopImmediatePropagation(); bump() },true);
+})();
 $("#btnUndo").onclick=()=>undo(); $("#btnRedo").onclick=()=>redo();
 $("#btnGF").onclick=()=>{
   if(!document.body.classList.contains("loaded")){toast("請先開啟簡報");return}
