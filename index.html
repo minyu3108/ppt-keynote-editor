@@ -168,7 +168,8 @@ body.reading #reader{display:flex}
 #rBody .tt{font-size:.6em;color:var(--sub);margin-bottom:.6em}
 
 .rrow .lab{font-size:11px;color:var(--sub);margin:0 -2px 0 2px}
-.shape.hl{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
+.shape.hl,#pChart [data-ch].hl{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
+#preview [data-chart],#preview [data-tbl]{cursor:pointer}
 #preview [data-sp]{cursor:text}
 #gf,#ihelp{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:60;display:flex;align-items:center;justify-content:center}
 #gf[hidden],#ihelp[hidden]{display:none}
@@ -317,6 +318,7 @@ body.reading #reader{display:flex}
         <button id="tText" title="投影片文字"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ><path d="M3 4h12M9 4v11M6 15h6"/></svg><span>投影片文字</span></button>
         <button id="tTable" title="表格"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ><path d="M2 3h14v12H2zM2 8h14M2 12h14M7 3v12"/></svg><span>表格</span></button>
         <button id="tEq" title="公式" hidden><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3.5H5l5 5.5-5 5.5h9"/></svg><span>公式</span></button>
+        <button id="tChart" title="圖表" hidden><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 15V3M3 15h12M6.5 12V9M10 12V6M13.5 12V8.5"/></svg><span>圖表</span></button>
         <button id="tImage" title="圖片"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ><path d="M2 3h14v12H2zM2 13l4-4 3 3 3-3 4 4"/><circle cx="12" cy="7" r="1"/></svg><span>圖片</span></button>
         <button id="sideHide" title="摺疊編輯視窗" class="ib"><b>⇲</b></button>
       </div>
@@ -328,6 +330,7 @@ body.reading #reader{display:flex}
       <div class="pane" id="pTable"></div>
       <div class="pane" id="pImage"></div>
       <div class="pane" id="pEq"></div>
+      <div class="pane" id="pChart"></div>
     </div>
   </div>
 
@@ -707,7 +710,7 @@ function markDirty(path){S.dirty.add(path);S.changed=true;$("#dirty").style.disp
 /* ---- 上一步／下一步：每一步只存「被改的那個 XML 部件」的前後文字；步數與總容量都有上限 ---- */
 const H={undo:[],redo:[],bytes:0,max:50,maxBytes:30e6,lock:false,snap:new Map(),win:700};
 const ser=d=>new XMLSerializer().serializeToString(d);
-const histTracked=p=>/^ppt\/(slides|notesSlides)\/[^\/]+\.xml$/.test(p);
+const histTracked=p=>/^ppt\/(slides|notesSlides|charts)\/[^\/]+\.xml$/.test(p);
 function histInit(){H.undo=[];H.redo=[];H.bytes=0;H.snap=new Map();updateUndoUI()}
 function histSnap(paths){for(const p of paths){if(p&&!H.snap.has(p)){const d=S.xml.get(p);if(d)H.snap.set(p,ser(d))}}}
 function histSize(e){return e.parts.reduce((n,x)=>n+x.before.length+x.after.length,0)}
@@ -833,6 +836,7 @@ function relTarget(from,to){
 
 /* ============ 儲存 ============ */
 async function exportPptx(){
+  await syncChartBooks();
   for(const p of S.dirty){
     const doc=S.xml.get(p); if(!doc)continue;
     let s=new XMLSerializer().serializeToString(doc);
@@ -1402,7 +1406,7 @@ async function renderShapes(parent,tree,slideObj,grp,collect){
       if(olePic){const before=parent.children.length; await renderPic(parent,olePic,slideObj,grp); for(let q=before;q<parent.children.length;q++){delete parent.children[q].dataset.pic;parent.children[q].dataset.eq="1";parent.children[q].style.cursor="pointer"} continue}
       const chEl=!tbl&&!olePic&&node.getElementsByTagNameNS(CNS,"chart")[0];
       let chOk=false; if(chEl){try{chOk=await renderChart(box,node,slideObj,+ext.getAttribute("cx")/EMU_PT*(grp?grp.sx:1),+ext.getAttribute("cy")/EMU_PT*(grp?grp.sy:1))}catch(e){console.warn("圖表繪製失敗",e)}}
-      if(chOk){box.dataset.chart="1"} else if(tbl){box.dataset.tbl="1";renderTable(box,tbl,box)} else{box.style.cssText+=";border:1px dashed #999;display:flex;align-items:center;justify-content:center;color:#888;font-size:14px";box.textContent="（圖表／物件，預覽不顯示）"}
+      if(chOk){box.dataset.chart=String([...(node.parentNode?node.parentNode.children:[])].filter(x=>x.localName==="graphicFrame"&&x.getElementsByTagNameNS(CNS,"chart").length).indexOf(node))} else if(tbl){box.dataset.tbl=String([...(node.parentNode?node.parentNode.children:[])].filter(x=>x.localName==="graphicFrame"&&x.getElementsByTagNameNS(NS.a,"tbl").length).indexOf(node));renderTable(box,tbl,box)} else{box.style.cssText+=";border:1px dashed #999;display:flex;align-items:center;justify-content:center;color:#888;font-size:14px";box.textContent="（圖表／物件，預覽不顯示）"}
       parent.appendChild(box);
     }
   }
@@ -1647,7 +1651,8 @@ function cellBorder(tcPr,name){
   const ln=tcPr&&kid(tcPr,NS.a,name); if(!ln)return null;
   if(kid(ln,NS.a,"noFill"))return "none";
   const sf=kid(ln,NS.a,"solidFill"); const c=sf&&colorOf(sf); if(!c)return null;
-  return `${Math.max(1,(+ln.getAttribute("w")||12700)/EMU_PT)}px solid ${c}`;
+  const pd=kid(ln,NS.a,"prstDash"), dv=pd&&pd.getAttribute("val"); const style=!dv||dv==="solid"?"solid":(/^(dot|sysDot)$/.test(dv)?"dotted":"dashed");
+  return `${Math.max(1,(+ln.getAttribute("w")||12700)/EMU_PT)}px ${style} ${c}`;
 }
 function renderTable(box,tbl){
   {const os=S.master&&S.master.getElementsByTagNameNS(NS.p,"otherStyle")[0]; const l1=os&&kid(os,NS.a,"lvl1pPr"); const dd=l1&&kid(l1,NS.a,"defRPr"); S.defSz=dd&&dd.getAttribute("sz")?+dd.getAttribute("sz")/100:(S.defSzPres||18)}
@@ -2016,7 +2021,7 @@ async function goto(i){
     await renderSlide(i,$("#preview"),{collect,hi:true});
     fillNotesEditor();
     // 投影片先畫出來，下面的編輯面板等畫面更新完再建，換頁才不會卡
-    const tk=++UI._paneTk; requestAnimationFrame(()=>setTimeout(()=>{ if(tk!==UI._paneTk||UI.mode!=="edit")return; buildTextPane(); buildTablePane(); buildImagePane(); buildEqPane() },0));
+    const tk=++UI._paneTk; requestAnimationFrame(()=>setTimeout(()=>{ if(tk!==UI._paneTk||UI.mode!=="edit")return; buildTextPane(); buildTablePane(); buildImagePane(); buildEqPane(); buildChartPane() },0));
   }else{
     await renderSlide(i,$("#rMini"),{hi:true});
     renderReader();
@@ -2353,6 +2358,16 @@ UI.picSel=0; UI.imgMode="cover";
 const isOlePic=pic=>{for(let n=pic.parentNode;n&&n.nodeType===1;n=n.parentNode)if(n.localName==="oleObj"||n.localName==="Fallback")return true;return false};
 function slidePics(slide){return [...slide.doc.getElementsByTagNameNS(NS.p,"pic")].filter(x=>!isOlePic(x))}
 function slideOles(slide){return [...slide.doc.getElementsByTagNameNS(NS.p,"graphicFrame")].filter(g=>g.getElementsByTagNameNS(NS.p,"oleObj").length)}
+async function downloadPic(path){
+  try{
+    const f=S.zip.file(path); if(!f){toast("找不到圖片檔");return}
+    const ext=(path.split(".").pop()||"").toLowerCase();
+    const mime={png:"image/png",jpg:"image/jpeg",jpeg:"image/jpeg",gif:"image/gif",svg:"image/svg+xml",bmp:"image/bmp",webp:"image/webp",wmf:"application/octet-stream",emf:"application/octet-stream"}[ext]||"application/octet-stream";
+    const ab=await f.async("arraybuffer"); const base=(S.name||"簡報").replace(/\.pptx$/i,"");
+    saveBlob(new Blob([ab],{type:mime}),`${base}-第${S.cur+1}頁-${path.split("/").pop()}`);
+    if(/^(wmf|emf)$/.test(ext))toast("這是 Word／PowerPoint 的向量圖（"+ext.toUpperCase()+"），多數手機和平板無法直接開啟");
+  }catch(e){toast("下載失敗："+e.message)}
+}
 async function buildImagePane(){
   const pane=$("#pImage"); pane.innerHTML=""; const slide=S.slides[S.cur]; const pics=slidePics(slide);
   setTabLabel("#tImage","圖片",pics.length);
@@ -2372,7 +2387,9 @@ async function buildImagePane(){
     meta.style.whiteSpace="pre-line";
     const b=document.createElement("button"); b.textContent="更換圖片"; b.style.cssText="height:38px;padding:0 12px;border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:8px";
     b.onclick=()=>{UI.picSel=i;UI.replaceIdx=i;$("#imgFile").click()};
-    card.append(img,meta,b); pane.appendChild(card);
+    const dl=document.createElement("button"); dl.textContent="下載圖片"; dl.style.cssText="height:38px;padding:0 12px;border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:8px"; dl.disabled=!(rel&&rel.path);
+    dl.onclick=()=>downloadPic(rel.path);
+    card.append(img,meta,b,dl); pane.appendChild(card);
   }
 }
 
@@ -2383,6 +2400,132 @@ function oleInfo(slide,g){
   const prog=(ole&&ole.getAttribute("progId"))||""; const nm=(ole&&ole.getAttribute("name"))||"";
   return {prog,name:nm,imgPath:rel&&rel.path||null};
 }
+/* ---- 圖表：只改數字。改的是圖表檔的快取數字；下載時同步寫回嵌入的 Excel，避免在 PowerPoint 按「編輯資料」後被舊數字蓋掉 ---- */
+function slideCharts(slide){return [...slide.doc.getElementsByTagNameNS(NS.p,"graphicFrame")].filter(g=>g.getElementsByTagNameNS(CNS,"chart").length)}
+const cK=(el,n)=>{if(!el)return null;for(const c of el.children)if(c.localName===n)return c;return null};
+function cNumNode(ser,which){const w=cK(ser,which); const r=cK(w,"numRef"); return (r&&cK(r,"numCache"))||cK(w,"numLit")}
+function cPts(cache){const n=+(cK(cache,"ptCount")&&cK(cache,"ptCount").getAttribute("val")||0); const v=new Array(n).fill(""); if(cache)for(const p of cache.children)if(p.localName==="pt"){const t=cK(p,"v"); v[+p.getAttribute("idx")]=t?t.textContent:""} return v}
+function cSetPt(cache,idx,val){
+  let pt=null; for(const p of cache.children)if(p.localName==="pt"&&+p.getAttribute("idx")===idx)pt=p;
+  if(val===""||val==null){if(pt)pt.remove();return}
+  if(!pt){pt=cache.ownerDocument.createElementNS(CNS,"c:pt"); pt.setAttribute("idx",idx); pt.appendChild(cache.ownerDocument.createElementNS(CNS,"c:v"));
+    let after=null; for(const c of cache.children){ if(c.localName==="pt"){ if(+c.getAttribute("idx")<idx)after=c } else if(c.localName==="formatCode"||c.localName==="ptCount"){ if(!after||after.localName!=="pt")after=c } }
+    if(after)after.after(pt); else cache.prepend(pt)}
+  cK(pt,"v").textContent=String(val);
+}
+async function chartModel(slide,g){
+  const rid=g.getElementsByTagNameNS(CNS,"chart")[0].getAttributeNS(NS.r,"id"); const rel=slide.rels[rid]; if(!rel||!rel.path)return null;
+  const doc=await loadXml(rel.path); if(!doc)return null;
+  const pa=cK(cK(doc.documentElement,"chart"),"plotArea"); if(!pa)return null;
+  const sers=[]; let scatter=false;
+  for(const grp of pa.children){ if(!/Chart$/.test(grp.localName))continue; if(grp.localName==="scatterChart")scatter=true;
+    for(const s of grp.children){ if(s.localName!=="ser")continue;
+      const tx=cK(s,"tx"); const sr=cK(tx,"strRef"); const nm=sr&&cK(cK(sr,"strCache"),"pt")?cK(cK(cK(sr,"strCache"),"pt"),"v").textContent:(cK(tx,"v")?cK(tx,"v").textContent:"系列"+(sers.length+1));
+      const cat=cK(s,"cat"); const cc=cat&&(cK(cK(cat,"strRef"),"strCache")||cK(cK(cat,"numRef"),"numCache")||cK(cat,"strLit")||cK(cat,"numLit"));
+      const nmNode=(sr&&cK(sr,"strCache")&&cK(cK(sr,"strCache"),"pt"))?{cache:cK(sr,"strCache")}:(cK(tx,"v")?{v:cK(tx,"v")}:null);
+      sers.push({el:s,name:nm,nmNode,catNode:(cc&&(cc.localName==='strCache'||cc.localName==='strLit'))?cc:null,cats:cc?cPts(cc):[],val:cNumNode(s,"val"),x:cNumNode(s,"xVal"),y:cNumNode(s,"yVal")}) } }
+  if(!sers.length)return null;
+  const ext=cK(doc.documentElement,"externalData"); let linked=false;
+  if(ext){const rr=await loadRels(rel.path); const r=rr[ext.getAttributeNS(NS.r,"id")]; linked=!!(r&&r.mode==="External")}
+  const titles=[]; const rich=(el,label)=>{ if(el&&el.getElementsByTagNameNS(NS.a,"t").length)titles.push({label,el}) };
+  rich(cK(cK(doc.documentElement,"chart"),"title"),"圖表標題");
+  let ai=0; for(const ax of pa.children){ if(!/Ax$/.test(ax.localName))continue; const pos=(cK(ax,"axPos")||{getAttribute(){return ""}}).getAttribute("val"); ai++;
+    const lb=scatter?((pos==="b"||pos==="t")?"X 軸標題":"Y 軸標題"):(ax.localName==="valAx"?"數值軸標題":"類別軸標題"); rich(cK(ax,"title"),lb+(ai>2?"（第二軸）":"")) }
+  return {path:rel.path,doc,sers,scatter,linked,titles,name:(g.getElementsByTagNameNS(NS.p,"cNvPr")[0]||{getAttribute(){return ""}}).getAttribute("name")};
+}
+async function buildChartPane(){
+  const pane=$("#pChart"); pane.innerHTML=""; const slide=S.slides[S.cur]; const gs=slideCharts(slide);
+  $("#tChart").hidden=!gs.length; setTabLabel("#tChart","圖表",gs.length);
+  if(!gs.length){if(pane.classList.contains("on"))showTab("notes");return}
+  const cur=S.cur; let k=0;
+  for(const g of gs){
+    const m=await chartModel(slide,g); if(S.cur!==cur)return; k++;
+    const head=document.createElement("div"); head.className="hint"; head.style.margin="4px 0 6px";
+    if(!m){head.textContent=`圖表 ${k}：讀不到資料`; pane.appendChild(head); continue}
+    histSnap([m.path]);
+    head.textContent=`圖表 ${k}　${m.name||""}`+(m.linked?"\n這張圖連結到外部的 Excel 檔：這裡改的數字只存在簡報裡，之後在 PowerPoint 按「編輯資料」可能會被外部檔案的舊數字蓋回去。":""); head.style.whiteSpace="pre-line"; pane.appendChild(head);
+    const wrap=document.createElement("div"); wrap.dataset.ch=String(k-1); wrap.style.cssText="overflow:auto;border:1px solid var(--line);border-radius:8px;margin-bottom:12px";
+    const rerender=async()=>{ UI.textBoxes=[]; const col=[]; await renderSlide(S.cur,$("#preview"),{collect:col,hi:true}); UI.textBoxes=col; refreshThumb(S.cur) };
+    const inpCss="width:100%;min-width:80px;height:34px;box-sizing:border-box;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--text);padding:0 8px";
+    if(m.titles.length){ const tb=document.createElement("div"); tb.style.cssText="display:grid;grid-template-columns:auto 1fr;gap:6px 8px;align-items:center;padding:8px;border-bottom:1px solid var(--line)";
+      for(const ti of m.titles){ const lb=document.createElement("span"); lb.textContent=ti.label; lb.style.cssText="color:var(--muted);font-size:13px;white-space:nowrap"; const inp=document.createElement("input"); inp.type="text"; inp.style.cssText=inpCss;
+        const ts=[...ti.el.getElementsByTagNameNS(NS.a,"t")]; inp.value=ts.map(x=>x.textContent).join("");
+        inp.onchange=async()=>{ const v=inp.value; ts.forEach((x,i)=>x.textContent=i===0?v:""); markDirty(m.path); await rerender() };
+        tb.appendChild(lb); tb.appendChild(inp) }
+      wrap.appendChild(tb) }
+    const t=document.createElement("table"); t.style.cssText="border-collapse:collapse;width:100%;font-size:14px";
+    const cols=[]; // {label, node, ro, text}
+    if(m.scatter){ m.sers.forEach(s=>{cols.push({label:s.name+" X",node:s.x}); cols.push({label:s.name+" Y",node:s.y})}); }
+    else{ m.sers.forEach(s=>cols.push({label:s.name,node:s.val})) }
+    const n=Math.max(0,...cols.map(c=>c.node?cPts(c.node).length:0)); const cats=m.scatter?null:(m.sers[0].cats||[]);
+    const thCss="padding:4px 6px;background:var(--panel);border-bottom:1px solid var(--line);text-align:left;position:sticky;top:0;white-space:nowrap";
+    const trh=document.createElement("tr"); const th0=document.createElement("th"); th0.textContent=m.scatter?"#":"類別"; th0.style.cssText=thCss; if(m.scatter)th0.rowSpan=2; trh.appendChild(th0);
+    const nameTh=(sr)=>{ const th=document.createElement("th"); th.style.cssText=thCss; if(m.scatter)th.colSpan=2;
+      if(sr.nmNode){ const inp=document.createElement("input"); inp.type="text"; inp.value=sr.name; inp.title="系列名稱"; inp.style.cssText=inpCss+";font-weight:600";
+        inp.onchange=async()=>{ const v=inp.value; if(sr.nmNode.cache)cSetPt(sr.nmNode.cache,0,v); else sr.nmNode.v.textContent=v; sr.name=v; markDirty(m.path); await rerender() }; th.appendChild(inp) }
+      else th.textContent=sr.name; return th };
+    m.sers.forEach(sr=>trh.appendChild(nameTh(sr))); t.appendChild(trh);
+    if(m.scatter){ const tr2=document.createElement("tr"); m.sers.forEach(()=>["X","Y"].forEach(l=>{const th=document.createElement("th"); th.textContent=l; th.style.cssText=thCss+";top:42px;color:var(--muted);font-weight:400"; tr2.appendChild(th)})); t.appendChild(tr2) }
+    for(let i=0;i<n;i++){ const tr=document.createElement("tr"); const td0=document.createElement("td"); td0.style.cssText="padding:2px 4px;border-bottom:1px solid var(--line)";
+      if(m.scatter||!m.sers[0].catNode){td0.textContent=m.scatter?String(i+1):(cats[i]||String(i+1)); td0.style.cssText+=";padding:4px 8px;color:var(--muted);white-space:nowrap"}
+      else{ const ci=document.createElement("input"); ci.type="text"; ci.value=cats[i]||""; ci.title="類別名稱"; ci.style.cssText="width:100%;min-width:80px;height:34px;box-sizing:border-box;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--text);padding:0 8px";
+        ci.onchange=async()=>{ const v=ci.value; for(const s of m.sers)if(s.catNode)cSetPt(s.catNode,i,v); cats[i]=v; markDirty(m.path);
+          UI.textBoxes=[]; const col=[]; await renderSlide(S.cur,$("#preview"),{collect:col,hi:true}); UI.textBoxes=col; refreshThumb(S.cur) };
+        td0.appendChild(ci) }
+      tr.appendChild(td0);
+      cols.forEach(c=>{ const td=document.createElement("td"); td.style.cssText="padding:2px 4px;border-bottom:1px solid var(--line)"; const inp=document.createElement("input"); inp.type="text"; inp.inputMode="decimal"; inp.value=c.node?(cPts(c.node)[i]||""):""; inp.disabled=!c.node;
+        inp.style.cssText="width:100%;min-width:70px;height:34px;box-sizing:border-box;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--text);padding:0 8px";
+        inp.onchange=async()=>{ const v=inp.value.trim().replace(/,/g,""); if(v!==""&&!isFinite(+v)){toast("請輸入數字");inp.value=cPts(c.node)[i]||"";return}
+          cSetPt(c.node,i,v===""?"":String(+v)); inp.value=v===""?"":String(+v); markDirty(m.path);
+          UI.textBoxes=[]; const col=[]; await renderSlide(S.cur,$("#preview"),{collect:col,hi:true}); UI.textBoxes=col; refreshThumb(S.cur) };
+        td.appendChild(inp); tr.appendChild(td)}); t.appendChild(tr)}
+    wrap.appendChild(t); pane.appendChild(wrap);
+  }
+}
+/* 下載時：把圖表檔裡的數字寫回嵌入的 Excel（只改數字儲存格） */
+const colNum=s=>[...s].reduce((a,ch)=>a*26+ch.charCodeAt(0)-64,0), numCol=n=>{let s="";while(n>0){const r=(n-1)%26;s=String.fromCharCode(65+r)+s;n=Math.floor((n-1)/26)}return s};
+async function syncChartBooks(){
+  for(const p of [...S.dirty]){ if(!/^ppt\/charts\/[^\/]+\.xml$/.test(p))continue;
+    try{
+      const doc=S.xml.get(p); if(!doc)continue; const rels=await loadRels(p); const ext=cK(doc.documentElement,"externalData"); if(!ext)continue;
+      const r=rels[ext.getAttributeNS(NS.r,"id")]; if(!r||r.mode==="External"||!r.path||!S.zip.file(r.path))continue;
+      const wb=await JSZip.loadAsync(await S.zip.file(r.path).async("arraybuffer"));
+      const wbDoc=new DOMParser().parseFromString(await wb.file("xl/workbook.xml").async("string"),"application/xml");
+      const wrDoc=new DOMParser().parseFromString(await wb.file("xl/_rels/workbook.xml.rels").async("string"),"application/xml");
+      const rid2t={}; for(const e of wrDoc.documentElement.children)rid2t[e.getAttribute("Id")]=e.getAttribute("Target");
+      const sheets={}; for(const e of wbDoc.getElementsByTagName("sheet")){const t=rid2t[e.getAttributeNS(NS.r,"id")]; if(t)sheets[e.getAttribute("name")]=t.startsWith("/")?t.slice(1):"xl/"+t}
+      const sdocs={}, touched=new Set(); let sst;
+      const syncStr=async(sr)=>{ if(!sr)return; const sc=cK(sr,"strCache"), sf=cK(sr,"f"); const mm=sf&&/^'?(.*?)'?!\$?([A-Z]+)\$?(\d+)(?::\$?([A-Z]+)\$?(\d+))?$/.exec(sf.textContent.trim());
+            const sp=mm&&sheets[mm[1].replace(/''/g,"'")];
+            if(sc&&sp&&wb.file(sp)){ if(!sdocs[sp])sdocs[sp]=new DOMParser().parseFromString(await wb.file(sp).async("string"),"application/xml");
+              if(sst===undefined){const f=wb.file("xl/sharedStrings.xml"); sst=f?[...new DOMParser().parseFromString(await f.async("string"),"application/xml").getElementsByTagName("si")].map(x=>[...x.getElementsByTagName("t")].map(t=>t.textContent).join("")):[]}
+              const c0=colNum(mm[2]),r0=+mm[3],c1=mm[4]?colNum(mm[4]):c0,r1=mm[5]?+mm[5]:r0, vert=c0===c1, len=vert?r1-r0+1:c1-c0+1, vals=cPts(sc); const cells={}; for(const c of sdocs[sp].getElementsByTagName("c"))cells[c.getAttribute("r")]=c;
+              for(let i=0;i<len;i++){ const cell=cells[vert?numCol(c0)+(r0+i):numCol(c0+i)+r0]; if(!cell)continue; const want=vals[i]==null?"":vals[i];
+                const ve=[...cell.children].find(x=>x.localName==="v"), is=[...cell.children].find(x=>x.localName==="is"); const t=cell.getAttribute("t");
+                const cur=t==="s"&&ve?(sst[+ve.textContent]||""):(t==="inlineStr"&&is?[...is.getElementsByTagName("t")].map(x=>x.textContent).join(""):(ve?ve.textContent:""));
+                if(cur===want)continue;
+                for(const ch of [...cell.children])ch.remove(); cell.setAttribute("t","inlineStr"); const ie=sdocs[sp].createElementNS(cell.namespaceURI,"is"), te=sdocs[sp].createElementNS(cell.namespaceURI,"t"); te.textContent=want; if(/^\s|\s$/.test(want))te.setAttributeNS("http://www.w3.org/XML/1998/namespace","xml:space","preserve"); ie.appendChild(te); cell.appendChild(ie); touched.add(sp) } }
+      };
+      const pa=cK(cK(doc.documentElement,"chart"),"plotArea");
+      for(const grp of pa.children){ if(!/Chart$/.test(grp.localName))continue;
+        for(const s of grp.children){ if(s.localName!=="ser")continue;
+          await syncStr(cK(cK(s,"cat"),"strRef")); await syncStr(cK(cK(s,"tx"),"strRef"));
+          for(const w of ["val","xVal","yVal"]){ const nr=cK(cK(s,w),"numRef"); if(!nr)continue; const f=cK(nr,"f"); const cache=cK(nr,"numCache"); if(!f||!cache)continue;
+            const m=/^'?(.*?)'?!\$?([A-Z]+)\$?(\d+)(?::\$?([A-Z]+)\$?(\d+))?$/.exec(f.textContent.trim()); if(!m)continue;
+            const sp=sheets[m[1].replace(/''/g,"'")]; if(!sp||!wb.file(sp))continue;
+            if(!sdocs[sp])sdocs[sp]=new DOMParser().parseFromString(await wb.file(sp).async("string"),"application/xml");
+            const c0=colNum(m[2]),r0=+m[3],c1=m[4]?colNum(m[4]):c0,r1=m[5]?+m[5]:r0; const vert=c0===c1; const len=vert?r1-r0+1:c1-c0+1; const vals=cPts(cache);
+            const cells={}; for(const c of sdocs[sp].getElementsByTagName("c"))cells[c.getAttribute("r")]=c;
+            for(let i=0;i<len;i++){ const ref=vert?numCol(c0)+(r0+i):numCol(c0+i)+r0; const cell=cells[ref]; if(!cell)continue;
+              const v=vals[i]; let ve=[...cell.children].find(x=>x.localName==="v");
+              if(v===""||v==null){ if(ve)ve.remove(); cell.removeAttribute("t"); touched.add(sp); continue }
+              if(!ve){ve=sdocs[sp].createElementNS(cell.namespaceURI,"v"); cell.appendChild(ve)}
+              if(ve.textContent!==String(v)||cell.getAttribute("t")){cell.removeAttribute("t"); ve.textContent=String(v); touched.add(sp)} } } } }
+      if(touched.size){ for(const sp of touched)wb.file(sp,new XMLSerializer().serializeToString(sdocs[sp])); S.zip.file(r.path,await wb.generateAsync({type:"uint8array",compression:"DEFLATE"})) }
+    }catch(e){console.warn("同步圖表 Excel 失敗",p,e)}
+  }
+}
+
 async function buildEqPane(){
   const pane=$("#pEq"); pane.innerHTML=""; const slide=S.slides[S.cur]; const gs=slideOles(slide);
   $("#tEq").hidden=!gs.length; setTabLabel("#tEq","公式",gs.length);
@@ -2396,7 +2539,8 @@ async function buildEqPane(){
     const meta=document.createElement("div"); meta.className="meta"; meta.style.whiteSpace="pre-line"; meta.textContent=`公式 ${i+1}　${inf.name||inf.prog}`;
     const b=document.createElement("button"); b.textContent="改成文字框"; b.style.cssText="height:38px;padding:0 12px;border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:8px";
     b.onclick=()=>eqToText(i);
-    card.append(img,meta,b); pane.appendChild(card);
+    const dl=document.createElement("button"); dl.textContent="下載圖片"; dl.style.cssText="height:38px;padding:0 12px;border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:8px"; dl.disabled=!inf.imgPath; dl.onclick=()=>downloadPic(inf.imgPath);
+    card.append(img,meta,b,dl); pane.appendChild(card);
   });
 }
 async function eqToText(i){
@@ -2744,7 +2888,14 @@ $("#preview").addEventListener("click",e=>{
     w.scrollIntoView({block:"nearest"}); ta.focus({preventScroll:true}); // 取得焦點時，上方工具列會顯示這段文字的格式
     return;
   }
-  if(e.target.closest("[data-tbl]"))showTab("table");
+  const tbb=e.target.closest("[data-tbl]");
+  if(tbb){ showTab("table"); const ti=+tbb.dataset.tbl, td=e.target.closest("td"); let ri=0,ci=0;
+    if(td){ri=td.parentNode.rowIndex; ci=[...td.parentNode.children].indexOf(td)}
+    setTimeout(()=>{const w=$("#pTable").querySelectorAll(".shape")[ti]; if(!w)return; const rows=w.querySelectorAll("tr"); const cells=rows[ri]&&[...rows[ri].children]; const ta=(cells&&cells[Math.min(ci,cells.length-1)]||w).querySelector("textarea")||w.querySelector("textarea");
+      $("#pTable").querySelectorAll(".shape.hl").forEach(x=>x.classList.remove("hl")); w.classList.add("hl"); setTimeout(()=>w.classList.remove("hl"),1200);
+      w.scrollIntoView({block:"nearest"}); if(ta)ta.focus({preventScroll:true})},30); return }
+  const chb=e.target.closest("[data-chart]");
+  if(chb){ showTab("chart"); const ci=+chb.dataset.chart; setTimeout(()=>{const hs=$("#pChart").querySelectorAll("[data-ch]"); const w=hs[ci]; if(!w)return; w.scrollIntoView({block:"nearest"}); w.classList.add("hl"); setTimeout(()=>w.classList.remove("hl"),1200)},30) }
 });
 function renderReader(){
   const body=$("#rBody"); body.innerHTML="";
@@ -2852,8 +3003,8 @@ $("#prev").onclick=$("#rPrev").onclick=()=>goto(S.cur-1);
 $("#next").onclick=$("#rNext").onclick=()=>goto(S.cur+1);
 $("#mEdit").onclick=()=>setMode("edit"); $("#mRead").onclick=()=>setMode("read");
 function setTabLabel(id,name,n){const b=$(id);b.querySelector("span").textContent=n?`${name} (${n})`:name;b.title=n?`${name}（${n}）`:name;b.classList.toggle("has",n>0)}
-function showTab(n){setTimeout(refitAllTa,0);for(const [k,b,pn] of [["notes","#tNotes","#pNotes"],["text","#tText","#pText"],["table","#tTable","#pTable"],["image","#tImage","#pImage"],["eq","#tEq","#pEq"]]){$(b).classList.toggle("on",n===k);$(pn).classList.toggle("on",n===k)}}
-$("#tNotes").onclick=()=>showTab("notes"); $("#tText").onclick=()=>showTab("text"); $("#tTable").onclick=()=>showTab("table"); $("#tImage").onclick=()=>showTab("image"); $("#tEq").onclick=()=>showTab("eq");
+function showTab(n){setTimeout(refitAllTa,0);for(const [k,b,pn] of [["notes","#tNotes","#pNotes"],["text","#tText","#pText"],["table","#tTable","#pTable"],["image","#tImage","#pImage"],["eq","#tEq","#pEq"],["chart","#tChart","#pChart"]]){$(b).classList.toggle("on",n===k);$(pn).classList.toggle("on",n===k)}}
+$("#tNotes").onclick=()=>showTab("notes"); $("#tText").onclick=()=>showTab("text"); $("#tTable").onclick=()=>showTab("table"); $("#tImage").onclick=()=>showTab("image"); $("#tEq").onclick=()=>showTab("eq"); $("#tChart").onclick=()=>showTab("chart");
 $("#notesEdit").addEventListener("input",()=>{
   const idx=S.cur,val=$("#notesEdit").value;
   debounce("notes",async()=>{const ok=await setNotes(idx,val); if(ok)updateThumbBadges()},250);
