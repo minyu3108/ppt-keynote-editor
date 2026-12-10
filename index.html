@@ -153,6 +153,8 @@ td.hasxp{position:relative}
 #reader{flex:1;display:none;flex-direction:column;min-width:0;min-height:0}
 body.reading #thumbs,body.reading #main{display:none}
 body.thumbsOff #thumbs{display:none!important}
+#thumbs .thumb{content-visibility:auto;contain-intrinsic-size:auto 90px}
+#preview{contain:layout style}
 #btnThumbs{display:none}
 body.loaded #btnThumbs{display:inline-flex}
 #btnThumbs.act{color:var(--accent)}
@@ -2009,10 +2011,12 @@ async function goto(i){
   const cur=$("#thumbs").children[i]; if(cur&&UI.mode==="edit")cur.scrollIntoView({block:"nearest",inline:"nearest"});
   $("#pos").textContent=`${i+1} / ${S.slides.length}`; $("#rPos").textContent=`${i+1} / ${S.slides.length}`;
   $("#prev").disabled=$("#rPrev").disabled=i===0; $("#next").disabled=$("#rNext").disabled=i===S.slides.length-1;
-  const collect=[]; UI.textBoxes=collect;
+  UI._paneTk=UI._paneTk||0; const collect=[]; UI.textBoxes=collect;
   if(UI.mode==="edit"){
     await renderSlide(i,$("#preview"),{collect,hi:true});
-    fillNotesEditor(); buildTextPane(); buildTablePane(); buildImagePane(); buildEqPane();
+    fillNotesEditor();
+    // 投影片先畫出來，下面的編輯面板等畫面更新完再建，換頁才不會卡
+    const tk=++UI._paneTk; requestAnimationFrame(()=>setTimeout(()=>{ if(tk!==UI._paneTk||UI.mode!=="edit")return; buildTextPane(); buildTablePane(); buildImagePane(); buildEqPane() },0));
   }else{
     await renderSlide(i,$("#rMini"),{hi:true});
     renderReader();
@@ -2425,7 +2429,10 @@ const HELP=[
  ["●","右上角的圓點","橘色：有修改，正在暫存；綠色：已自動暫存在這個裝置（游標停上去可看時間）；紅色：暫存失敗。暫存不等於下載，請定期按下載。"],
  [SV('<path d="M1 9s3-5 8-5 8 5 8 5-3 5-8 5-8-5-8-5z"/><circle cx="9" cy="9" r="2"/>'),"收合預覽","隱藏或顯示投影片預覽，讓文字編輯有更多空間。"],
  [SV('<circle cx="4" cy="9" r="1"/><circle cx="9" cy="9" r="1"/><circle cx="14" cy="9" r="1"/>'),"更多","畫面窄時，全域字型與深色模式收在這裡。"],
+ [SV('<rect x="2" y="2.5" width="5" height="4.5" rx="1"/><rect x="2" y="11" width="5" height="4.5" rx="1"/><path d="M10.5 4.5h5.5M10.5 13h5.5"/>'),"頁面預覽","顯示或收起縮圖（電腦在左邊，手機在上方一排）。亮藍色表示目前顯示中，狀態會記住。"],
+ [SV('<path d="M5 13l8-8M8 5h5v5"/>'),"摺疊編輯視窗","在編輯分頁列最右邊。收起後投影片變大；要再打開，按畫面右下角的圓形鉛筆按鈕。"],
  ["操作小技巧",null,null],
+ [SV('<path d="M3 9h12M12 6l3 3-3 3"/>'),"滑動換頁","手機、平板在投影片上左右滑動換頁；電腦可用滑鼠滾輪。放大時改成平移，需先按「1×」還原。"],
  [SV('<path d="M3 4h12M9 4v11M6 15h6"/>'),"點投影片上的文字","直接點預覽上的文字框，右邊會跳到對應的編輯框。"],
 ];
 $("#btnInfo").onclick=()=>{
@@ -2436,6 +2443,8 @@ $("#btnInfo").onclick=()=>{
     else{el.className="it";el.innerHTML=`<span class="k">${k}</span><div><b>${t}</b><span class="d">${d}</span></div>`}
     b.appendChild(el);
   }
+  {const a=document.createElement("div"); a.className="grp"; a.textContent="專案"; b.appendChild(a);
+   const l=document.createElement("div"); l.className="it"; l.innerHTML='<span class="k">GitHub</span><div><b>專案頁面</b><span class="d"><a href="https://github.com/minyu3108/ppt-keynote-editor" target="_blank" rel="noopener noreferrer">github.com/minyu3108/ppt-keynote-editor</a></span></div>'; b.appendChild(l)}
   $("#ihelp").hidden=false;
 };
 $("#ihClose").onclick=()=>{$("#ihelp").hidden=true};
