@@ -3198,6 +3198,10 @@ window.addEventListener("resize",()=>{refitAllTa();fit($("#preview"));rApply&&rA
 
 /* PWA：離線快取、從「開啟方式」開檔 */
 if("serviceWorker"in navigator&&/^https?:$/.test(location.protocol)){ addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{})) }
+if(/[?&]shared=/.test(location.search)&&"caches"in window){ (async()=>{ try{ const n=+(/[?&]shared=(\d+)/.exec(location.search)||[])[1]||0; const c=await caches.open("share"); const fs=[];
+  for(let i=0;i<n;i++){ const r=await c.match("./shared-"+i); if(!r)continue; const b=await r.blob(); fs.push(new File([b],decodeURIComponent(r.headers.get("x-name")||"shared.pptx"),{type:b.type})) }
+  for(const k of await c.keys())await c.delete(k); history.replaceState(null,"",location.pathname);
+  if(!fs.length)toast("沒有收到 .pptx 檔案",3500); else if(fs.length>1)batchPdf(fs); else handleFile(fs[0]) }catch(e){toast("開啟分享的檔案失敗："+(e.message||e),4000)} })() }
 if("launchQueue"in window){ launchQueue.setConsumer(async lp=>{ try{ if(!lp.files||!lp.files.length)return; const fs=await Promise.all(lp.files.map(h=>h.getFile())); if(fs.length>1)batchPdf(fs); else handleFile(fs[0]) }catch(e){toast("開啟失敗："+(e.message||e),4000)} }) }
 </script>
 </body>
