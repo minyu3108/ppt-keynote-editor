@@ -174,8 +174,8 @@ body.reading #reader{display:flex}
 .mvSel{position:absolute;border:2px dashed #3b82f6;box-sizing:border-box;pointer-events:none;z-index:50}
 .mvSel .mvH{position:absolute;right:0;top:0;width:calc(34px / var(--k,1));height:calc(34px / var(--k,1));transform:translate(30%,-30%);border-radius:50%;background:#3b82f6;color:#fff;display:flex;align-items:center;justify-content:center;font-size:calc(20px / var(--k,1));line-height:1;pointer-events:auto;cursor:grab;touch-action:none;box-shadow:0 1px 4px #0006;user-select:none}
 .mvSel.on .mvH{background:#f59e0b}
-#cornerNote{position:fixed;left:8px;bottom:6px;z-index:40;max-width:300px;font-size:11px;line-height:1.4;color:var(--muted);opacity:.85;pointer-events:none;display:none}
-body.loaded:not(.reading) #cornerNote{display:block}
+#cornerNote{position:fixed;left:8px;bottom:6px;z-index:40;max-width:300px;font-size:11px;line-height:1.4;color:var(--muted);opacity:.85;pointer-events:none;opacity:0;transition:opacity .25s}
+#cornerNote.show{opacity:.9}
 #mvPad{position:fixed;right:12px;bottom:12px;z-index:70;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px;box-shadow:0 4px 16px #0005;user-select:none;touch-action:manipulation}
 #mvPad[hidden]{display:none}
 #mvPad .g{display:grid;grid-template-columns:repeat(3,46px);grid-auto-rows:46px;gap:4px}
@@ -317,7 +317,7 @@ body.loaded:not(.reading) #cornerNote{display:block}
   <div id="thumbs"></div>
   <div id="main">
     <div id="stage">
-      <div id="cornerNote">提醒：本工具可能有不支援的字體或元件，匯出後版面可能跑掉。匯出後請記得檢查，發現跑版請通知我。</div>
+      <div id="cornerNote">提醒：本工具可能有不支援的字體或元件，移動後匯出的版面可能跑掉。匯出後請記得檢查，發現跑版請通知我。</div>
       <div id="mvPad" hidden><div class="g"><span></span><button data-d="u">↑</button><span></span><button data-d="l">←</button><button data-d="x" title="關閉">✕</button><button data-d="r">→</button><span></span><button data-d="d">↓</button><span></span></div><div class="r"><button data-st="1">細</button><button data-st="5">中</button><button data-st="20">粗</button></div></div>
 <div id="pvWrap"><div class="slidebox" id="preview"></div><button id="pvZ" hidden title="還原大小">1×</button></div>
       <div id="nav">
@@ -1392,8 +1392,9 @@ async function renderShapes(parent,tree,slideObj,grp,collect){
     else if(ln==="pic")await renderPic(parent,node,slideObj,grp);
     else if(ln==="cxnSp"){ // 連接線／直線
       const spPr=kid(node,NS.p,"spPr"), b=xfrmOf(spPr); if(!b)continue;
-      const box=document.createElement("div"); placeBox(box,b,grp); box.style.pointerEvents="none";
+      const box=document.createElement("div"); placeBox(box,b,grp); box.style.pointerEvents="none"; if(slideObj.path){box._node=node;box._b=b;box._grp=grp}
       if(!drawGeom(box,node,spPr,parseFloat(box.style.width)||0,parseFloat(box.style.height)||0)){const sp2={};}
+      for(const pe of box.querySelectorAll("path,line"))pe.style.pointerEvents="stroke";
       parent.appendChild(box);
     }
     else if(ln==="AlternateContent"&&node.namespaceURI===NS.mc){ // 相容性區塊：能處理的新功能用 Choice，否則用 Fallback
@@ -1417,7 +1418,7 @@ async function renderShapes(parent,tree,slideObj,grp,collect){
       const box=document.createElement("div"); placeBox(box,{x:+off.getAttribute("x"),y:+off.getAttribute("y"),w:+ext.getAttribute("cx"),h:+ext.getAttribute("cy")},grp); if(slideObj.path){box._node=node;box._grp=grp}
       const tbl=node.getElementsByTagNameNS(NS.a,"tbl")[0];
       const olePic=!tbl&&node.getElementsByTagNameNS(NS.p,"oleObj").length?node.getElementsByTagNameNS(NS.p,"pic")[0]:null; // 公式等嵌入物件：畫它的備用圖片
-      if(olePic){const before=parent.children.length; await renderPic(parent,olePic,slideObj,grp); for(let q=before;q<parent.children.length;q++){delete parent.children[q].dataset.pic;delete parent.children[q]._node;parent.children[q].dataset.eq="1";parent.children[q].style.cursor="pointer"} continue}
+      if(olePic){const before=parent.children.length; await renderPic(parent,olePic,slideObj,grp); for(let q=before;q<parent.children.length;q++){delete parent.children[q].dataset.pic;parent.children[q]._node=node;parent.children[q]._grp=grp;parent.children[q].dataset.eq="1";parent.children[q].style.cursor="pointer"} continue}
       const chEl=!tbl&&!olePic&&node.getElementsByTagNameNS(CNS,"chart")[0];
       let chOk=false; if(chEl){try{chOk=await renderChart(box,node,slideObj,+ext.getAttribute("cx")/EMU_PT*(grp?grp.sx:1),+ext.getAttribute("cy")/EMU_PT*(grp?grp.sy:1))}catch(e){console.warn("圖表繪製失敗",e)}}
       if(chOk){box.dataset.chart=String([...(node.parentNode?node.parentNode.children:[])].filter(x=>x.localName==="graphicFrame"&&x.getElementsByTagNameNS(CNS,"chart").length).indexOf(node))} else if(tbl){box.dataset.tbl=String([...(node.parentNode?node.parentNode.children:[])].filter(x=>x.localName==="graphicFrame"&&x.getElementsByTagNameNS(NS.a,"tbl").length).indexOf(node));renderTable(box,tbl,box)} else{box.style.cssText+=";border:1px dashed #999;display:flex;align-items:center;justify-content:center;color:#888;font-size:14px";box.textContent="（圖表／物件，預覽不顯示）"}
@@ -2123,6 +2124,7 @@ function mvMove(dxPt,dyPt,fromDrag){ // 單位：pt（和畫面上的 px 一樣�
   histSnap([slide.path]);
   off.setAttribute("x",String(Math.round(+off.getAttribute("x")+dxPt*EMU_PT/sx))); off.setAttribute("y",String(Math.round(+off.getAttribute("y")+dyPt*EMU_PT/sy)));
   const mv=(el)=>{el.style.left=(parseFloat(el.style.left)+dxPt)+"px"; el.style.top=(parseFloat(el.style.top)+dyPt)+"px"}; mv(box); if(UI.mvOv)mv(UI.mvOv);
+  {const cn=$("#cornerNote"); cn.classList.add("show"); clearTimeout(mvMove._t); mvMove._t=setTimeout(()=>cn.classList.remove("show"),4000)}
   markDirty(slide.path); debounce("mvThumb",()=>refreshThumb(S.cur),400);
 }
 (function(){
@@ -2935,7 +2937,7 @@ document.addEventListener("selectionchange",()=>{
   ta._rib.st.sel={start:ta.selectionStart,end:ta.selectionEnd}; ta._rib.refresh();
 });
 $("#preview").addEventListener("click",e=>{
-  {const mb=e.target.closest("[data-sp],[data-pic],[data-tbl],[data-chart]"); if(mb&&mb._node&&UI.mvNode!==mb._node){UI.mvNode=mb._node; UI.mvOn=false; mvShow($("#preview .slide"))}}
+  {let mb=e.target; const pv=$("#preview"); while(mb&&mb!==pv&&!mb._node)mb=mb.parentNode; const nn=mb&&mb!==pv?mb._node:null; if(UI.mvNode!==nn){UI.mvNode=nn; UI.mvOn=false; mvShow($("#preview .slide"))}}
   const eqb=e.target.closest("[data-eq]"); if(eqb){showTab("eq"); return}
   const b=e.target.closest("[data-pic]");
   if(b){UI.picSel=+b.dataset.pic; showTab("image"); buildImagePane(); return}
