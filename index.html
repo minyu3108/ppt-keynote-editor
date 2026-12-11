@@ -3196,13 +3196,23 @@ function rLayout(){
 })();
 window.addEventListener("resize",()=>{refitAllTa();fit($("#preview"));rApply&&rApply();[...$("#thumbs").children].forEach(d=>fit(d.querySelector(".slidebox")))});
 
+/* 從分享／開啟方式收到單一檔案：問要檢視還是轉成 PDF（多個檔案直接轉 PDF）*/
+function askOpenOrPdf(file){
+  const bk=document.createElement("div"); bk.style.cssText="position:fixed;inset:0;z-index:200;background:#0007;display:flex;align-items:center;justify-content:center;padding:16px";
+  const bx=document.createElement("div"); bx.style.cssText="background:var(--panel);color:var(--text);border-radius:14px;padding:18px;max-width:360px;width:100%;box-shadow:0 8px 30px #0006";
+  const t=document.createElement("div"); t.style.cssText="font-weight:600;margin-bottom:4px;word-break:break-all"; t.textContent=file.name;
+  const q=document.createElement("div"); q.style.cssText="color:var(--sub);margin-bottom:14px;font-size:14px"; q.textContent="要怎麼處理這個檔案？";
+  const mk=(txt,primary,fn)=>{ const b=document.createElement("button"); b.textContent=txt; b.style.cssText="display:block;width:100%;height:46px;margin-top:8px;font-size:16px;border-radius:10px;border:1px solid var(--line);"+(primary?"background:var(--accent);color:#fff;border-color:var(--accent)":"background:var(--bg);color:var(--text)"); b.onclick=()=>{bk.remove();fn()}; return b };
+  bx.append(t,q,mk("檢視（閱讀模式）",true,async()=>{await handleFile(file); setMode("read")}),mk("轉換成 PDF",false,()=>batchPdf([file])),mk("編輯",false,()=>handleFile(file)),mk("取消",false,()=>{}));
+  bk.appendChild(bx); bk.addEventListener("click",e=>{if(e.target===bk)bk.remove()}); document.body.appendChild(bk);
+}
 /* PWA：離線快取、從「開啟方式」開檔 */
 if("serviceWorker"in navigator&&/^https?:$/.test(location.protocol)){ addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{})) }
 if(/[?&]shared=/.test(location.search)&&"caches"in window){ (async()=>{ try{ const n=+(/[?&]shared=(\d+)/.exec(location.search)||[])[1]||0; const c=await caches.open("share"); const fs=[];
   for(let i=0;i<n;i++){ const r=await c.match("./shared-"+i); if(!r)continue; const b=await r.blob(); fs.push(new File([b],decodeURIComponent(r.headers.get("x-name")||"shared.pptx"),{type:b.type})) }
   for(const k of await c.keys())await c.delete(k); history.replaceState(null,"",location.pathname);
-  if(!fs.length)toast("沒有收到 .pptx 檔案",3500); else if(fs.length>1)batchPdf(fs); else handleFile(fs[0]) }catch(e){toast("開啟分享的檔案失敗："+(e.message||e),4000)} })() }
-if("launchQueue"in window){ launchQueue.setConsumer(async lp=>{ try{ if(!lp.files||!lp.files.length)return; const fs=await Promise.all(lp.files.map(h=>h.getFile())); if(fs.length>1)batchPdf(fs); else handleFile(fs[0]) }catch(e){toast("開啟失敗："+(e.message||e),4000)} }) }
+  if(!fs.length)toast("沒有收到 .pptx 檔案",3500); else if(fs.length>1)batchPdf(fs); else askOpenOrPdf(fs[0]) }catch(e){toast("開啟分享的檔案失敗："+(e.message||e),4000)} })() }
+if("launchQueue"in window){ launchQueue.setConsumer(async lp=>{ try{ if(!lp.files||!lp.files.length)return; const fs=await Promise.all(lp.files.map(h=>h.getFile())); if(fs.length>1)batchPdf(fs); else askOpenOrPdf(fs[0]) }catch(e){toast("開啟失敗："+(e.message||e),4000)} }) }
 </script>
 </body>
 </html>
