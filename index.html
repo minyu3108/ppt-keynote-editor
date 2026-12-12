@@ -3474,7 +3474,7 @@ function renderText(box,sp,tx,slideObj,inh){
     }
     { // 「（1）Tab 內文」式的編號：PowerPoint 換行後會對齊到內文起點，所以改成：內縮＝Tab 位置，編號縮回去
       const full=div.textContent, m=!bullet&&/^(\t*)(\S{1,4})\t/.exec(full);
-      if(m){const dts=(+chainAttr(chain,pPr,"defTabSz")||914400)/EMU_PT, lead=m[1].length, start=lead?(marL>0?marL:dts)+(lead-1)*dts:marL+ind;
+      if(m&&!(m[1].length===0&&ind<0&&marL>0)){const dts=(+chainAttr(chain,pPr,"defTabSz")||914400)/EMU_PT, lead=m[1].length, start=lead?(marL>0?marL:dts)+(lead-1)*dts:marL+ind;
         if(start<dts){let n=lead; for(const sp of div.children){if(!n)break; const k=sp.textContent.match(/^\t*/)[0].length, c=Math.min(k,n); if(c){sp.textContent=sp.textContent.slice(c); n-=c}}
           div.style.paddingLeft=dts+"px"; div.style.textIndent=(start-dts)+"px"; div.style.tabSize=dts+"px"}}
     }
