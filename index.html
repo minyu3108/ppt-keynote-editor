@@ -3006,6 +3006,22 @@ function svgGrad(svg,gf,id){
   let defs=svg.querySelector("defs"); if(!defs){defs=document.createElementNS(SVGNS,"defs");svg.insertBefore(defs,svg.firstChild)} defs.appendChild(g); return `url(#${id})`;
 }
 let _geoId=0;
+/* 有箭頭的那一端，線要縮短到箭頭底部，否則粗線的兩角會從尖端旁邊露出來（PowerPoint 也是這樣處理） */
+function arrowTrim(spec,which,lw){
+  const e=which==="head"?spec.head:spec.tail; const ty=e&&e.getAttribute("type"); if(!e||!ty||ty==="none")return 0;
+  const sz={sm:2,med:3,lg:5}, len=(sz[e.getAttribute("len")||"med"]||3)*Math.max(lw,1.5);
+  return ty==="triangle"?len*0.8:ty==="stealth"?len*0.6:ty==="arrow"?Math.min(len*0.15,lw):0;
+}
+function trimPath(d,t0,t1){ // 只處理絕對座標的 M/L/C/Q；其他（弧線、相對座標）原樣返回
+  if(!(t0>0||t1>0)||/[AaZzHhVvSsTtmlcq]/.test(d.replace(/^\s*M/,"")))return d;
+  const segs=[...d.matchAll(/([MLCQ])([^MLCQ]*)/g)].map(m=>({c:m[1],p:(m[2].match(/-?\d*\.?\d+(?:e-?\d+)?/gi)||[]).map(Number)}));
+  if(segs.length<2||segs[0].c!=="M")return d;
+  const mv=(pt,toward,t)=>{const dx=toward[0]-pt[0],dy=toward[1]-pt[1],L=Math.hypot(dx,dy); if(L<1e-6)return pt; const k=Math.min(t,L*0.9)/L; return [pt[0]+dx*k,pt[1]+dy*k]};
+  if(t0>0){ const s0=segs[0].p, n=segs[1]; const nxt=[n.p[0],n.p[1]]; const np=mv([s0[0],s0[1]],nxt,t0); const dx=np[0]-s0[0],dy=np[1]-s0[1]; s0[0]=np[0];s0[1]=np[1]; if(n.c!=="L"&&n.p.length>2){n.p[0]+=dx;n.p[1]+=dy} }
+  if(t1>0){ const last=segs[segs.length-1], q=last.p, k=q.length; const prev=k>2?[q[k-4],q[k-3]]:(()=>{const pv=segs[segs.length-2].p;return [pv[pv.length-2],pv[pv.length-1]]})();
+    const np=mv([q[k-2],q[k-1]],prev,t1); const dx=np[0]-q[k-2],dy=np[1]-q[k-1]; q[k-2]=np[0];q[k-1]=np[1]; if(k>2){q[k-4]+=dx;q[k-3]+=dy} }
+  return segs.map(g=>g.c+g.p.reduce((a,v,i)=>a+(i%2?",":(i?" ":""))+(+v.toFixed(3)),"")).join(" ");
+}
 function arrowMarker(svg,spec,which,color,lw){
   const e=which==="head"?spec.head:spec.tail; const ty=e&&e.getAttribute("type"); if(!e||!ty||ty==="none")return null;
   const sz={sm:2,med:3,lg:5}, wv=sz[e.getAttribute("w")||"med"]||3, lv=sz[e.getAttribute("len")||"med"]||3, id="mk"+(++_geoId);
@@ -3014,9 +3030,9 @@ function arrowMarker(svg,spec,which,color,lw){
   let sh; m.setAttribute("refY","5");
   if(ty==="oval"){sh=document.createElementNS(SVGNS,"circle");sh.setAttribute("cx",5);sh.setAttribute("cy",5);sh.setAttribute("r",5);m.setAttribute("refX","5")}
   else if(ty==="diamond"){sh=document.createElementNS(SVGNS,"path");sh.setAttribute("d","M0,5 L5,0 L10,5 L5,10 Z");m.setAttribute("refX","5")}
-  else if(ty==="arrow"){sh=document.createElementNS(SVGNS,"path");sh.setAttribute("d","M0,0 L10,5 L0,10");sh.setAttribute("fill","none");sh.setAttribute("stroke",color);sh.setAttribute("stroke-width","1.6");m.setAttribute("refX","9")}
-  else if(ty==="stealth"){sh=document.createElementNS(SVGNS,"path");sh.setAttribute("d","M0,0 L10,5 L0,10 L3,5 Z");m.setAttribute("refX","9")}
-  else {sh=document.createElementNS(SVGNS,"path");sh.setAttribute("d","M0,0 L10,5 L0,10 Z");m.setAttribute("refX","9")}
+  else if(ty==="arrow"){sh=document.createElementNS(SVGNS,"path");sh.setAttribute("d","M0,0 L10,5 L0,10");sh.setAttribute("fill","none");sh.setAttribute("stroke",color);sh.setAttribute("stroke-width",String(Math.max(1.2,lw*10/(lv*u))));sh.setAttribute("stroke-linejoin","miter");sh.setAttribute("stroke-linecap","round");m.setAttribute("refX","9")}
+  else if(ty==="stealth"){sh=document.createElementNS(SVGNS,"path");sh.setAttribute("d","M0,0 L10,5 L0,10 L3,5 Z");m.setAttribute("refX","10")}
+  else {sh=document.createElementNS(SVGNS,"path");sh.setAttribute("d","M0,0 L10,5 L0,10 Z");m.setAttribute("refX","10")}
   if(ty!=="arrow")sh.setAttribute("fill",color);
   m.appendChild(sh); let defs=svg.querySelector("defs"); if(!defs){defs=document.createElementNS(SVGNS,"defs");svg.insertBefore(defs,svg.firstChild)} defs.appendChild(m); return `url(#${id})`;
 }
@@ -3036,10 +3052,11 @@ function drawGeom(box,shape,spPr,w,h){
   else{const st=kid(shape,NS.p,"style"), fr=st&&kid(st,NS.a,"fillRef"); fill=fr&&fr.firstElementChild&&+fr.getAttribute("idx")>0?colorOf(fr):"none"}
   const mh=ls.none?null:arrowMarker(svg,ls,"head",ls.color,ls.w), mt=ls.none?null:arrowMarker(svg,ls,"tail",ls.color,ls.w);
   for(const p of paths){
-    const e=document.createElementNS(SVGNS,"path"); e.setAttribute("d",p.d);
+    const e=document.createElementNS(SVGNS,"path"); e.setAttribute("d",(mh||mt)&&!ls.none&&p.stroke!==false?trimPath(p.d,mh?arrowTrim(ls,"head",ls.w):0,mt?arrowTrim(ls,"tail",ls.w):0):p.d);
     e.setAttribute("fill",p.line||!p.fill?"none":(fill||"none"));
     if(!ls.none&&p.stroke!==false){e.setAttribute("stroke",ls.grad?(ls._g||(ls._g=svgGrad(svg,ls.grad,"lg"+(++_geoId)))):ls.color);e.setAttribute("stroke-width",ls.w);e.setAttribute("stroke-linejoin","miter"); if(ls.dash)e.setAttribute("stroke-dasharray",ls.dash.split(" ").map(n=>n*Math.max(ls.w,1)).join(" ")); if(ls.cap==="rnd")e.setAttribute("stroke-linecap","round");
-      if(mh)e.setAttribute("marker-start",mh); if(mt)e.setAttribute("marker-end",mt)} else e.setAttribute("stroke","none");
+      if(mh||mt){ const mk=document.createElementNS(SVGNS,"path"); mk.setAttribute("d",p.d); mk.setAttribute("fill","none"); mk.setAttribute("stroke","none"); if(mh)mk.setAttribute("marker-start",mh); if(mt)mk.setAttribute("marker-end",mt); svg.appendChild(e); svg.appendChild(mk); continue } // 箭頭掛在原本的端點上，線本身縮短
+    } else e.setAttribute("stroke","none");
     svg.appendChild(e);
   }
   box.appendChild(svg); return true;
