@@ -1293,10 +1293,7 @@ function buildShapePane(){
      const flip=a=>shpChange(n=>{ const x=kid(spPrOf(n),NS.a,"xfrm"); if(x.getAttribute(a)==="1")x.removeAttribute(a); else x.setAttribute(a,"1") });
      row("翻轉",btn("左右翻轉"+(xf.getAttribute("flipH")==="1"?" ✓":""),()=>flip("flipH")),btn("上下翻轉"+(xf.getAttribute("flipV")==="1"?" ✓":""),()=>flip("flipV"))) }}
   // 圖層
-  const lay=(how)=>shpChange(n=>{ const par=n.parentNode; const sibs=[...par.children].filter(c=>shpKind(c)); const i=sibs.indexOf(n);
-    const ext=kid(par,NS.p,"extLst");
-    if(how==="top")par.insertBefore(n,ext||null); else if(how==="bottom")par.insertBefore(n,sibs[0]); else if(how==="up"&&i<sibs.length-1)par.insertBefore(n,sibs[i+1].nextSibling); else if(how==="down"&&i>0)par.insertBefore(n,sibs[i-1]) });
-  row("圖層",btn("最上層",()=>lay("top")),btn("上移",()=>lay("up")),btn("下移",()=>lay("down")),btn("最下層",()=>lay("bottom")));
+  row("圖層",btn("最上層",()=>mvLayer("top")),btn("上移",()=>mvLayer("up")),btn("下移",()=>mvLayer("down")),btn("最下層",()=>mvLayer("bottom")));
   row("",btn("複製",()=>mvDup()),btn("刪除",()=>mvDel()));
 }
 
@@ -2550,7 +2547,7 @@ function mvShow(el){
   for(const ev of ["touchstart","touchmove","touchend","mousedown","click"])h.addEventListener(ev,e=>e.stopPropagation());
   // 複製／刪除
   {const bar=document.createElement("div"); bar.className="mvBar"; const kk=el.clientWidth?(el.parentNode.clientWidth/(S.size.cx/EMU_PT)):1; if(parseFloat(box.style.top)*kk<46)bar.classList.add("in");
-   for(const [t,fn] of [["複製",mvDup],["刪除",mvDel]]){ const b=document.createElement("button"); b.textContent=t; b.onclick=e=>{e.stopPropagation(); fn()}; bar.appendChild(b) }
+   for(const [t,fn] of [["複製",mvDup],["圖層",e=>layerMenu(e.currentTarget)],["刪除",mvDel]]){ const b=document.createElement("button"); b.textContent=t; b.onclick=e=>{e.stopPropagation(); fn(e)}; bar.appendChild(b) }
    for(const ev of ["pointerdown","touchstart","touchmove","touchend","mousedown","click"])bar.addEventListener(ev,e=>e.stopPropagation()); ov.appendChild(bar)}
   // 八個調整大小的把手（移動模式開啟時才會顯示）
   const lock=box._node&&(box._node.localName==="pic"||box.dataset.eq);
@@ -2573,8 +2570,21 @@ function mvShow(el){
   h.addEventListener("pointerup",e=>{ e.stopPropagation(); if(!moved){UI.mvOn=!UI.mvOn; ov.classList.toggle("on",UI.mvOn); try{document.activeElement.blur()}catch(_){} mvPad()} });
   mvPad();
 }
+function mvLayer(how){ const n=UI.mvNode, slide=S.slides[S.cur]; if(!n||!n.parentNode)return; const par=n.parentNode; const sibs=[...par.children].filter(c=>shpKind(c)); const i=sibs.indexOf(n);
+  if((how==="top"||how==="up")&&i===sibs.length-1){toast("已經在最上層",1500);return} if((how==="bottom"||how==="down")&&i===0){toast("已經在最下層",1500);return}
+  // 上移／下移：跳過和它沒有重疊的物件（例如看不見的空白預留位置），一次就能看到變化
+  const rectOf=node=>{ const h=$("#preview .slide"); if(!h)return null; for(const d of h.querySelectorAll("div"))if(d._node===node)return d.getBoundingClientRect(); return null };
+  const me=rectOf(n), hit=o=>{ const r=rectOf(o); return me&&r&&r.left<me.right&&r.right>me.left&&r.top<me.bottom&&r.bottom>me.top };
+  let tgt=null; if(how==="up"){ for(let k=i+1;k<sibs.length;k++)if(hit(sibs[k])){tgt=k;break} if(tgt==null)tgt=i+1 } else if(how==="down"){ for(let k=i-1;k>=0;k--)if(hit(sibs[k])){tgt=k;break} if(tgt==null)tgt=i-1 }
+  histSnap([slide.path]); const ext=kid(par,NS.p,"extLst");
+  if(how==="up")par.insertBefore(n,sibs[tgt].nextSibling); else if(how==="down")par.insertBefore(n,sibs[tgt]); else if(how==="top")par.insertBefore(n,ext||null); else if(how==="bottom")par.insertBefore(n,sibs[0]);
+  markDirty(slide.path); mvRerender(); toast({top:"已移到最上層",up:"已上移一層",down:"已下移一層",bottom:"已移到最下層"}[how],1200) }
+function layerMenu(anchor){ document.querySelectorAll(".pgMenu").forEach(x=>x.remove()); const m=document.createElement("div"); m.className="pgMenu insMenu";
+  for(const [t,h] of [["⤒ 移到最上層","top"],["↑ 上移一層","up"],["↓ 下移一層","down"],["⤓ 移到最下層","bottom"]]){ const b=document.createElement("button"); b.textContent=t; b.onclick=e=>{e.stopPropagation(); mvLayer(h)}; m.appendChild(b) }
+  const tip=document.createElement("div"); tip.className="tip"; tip.style.gridColumn="1/-1"; tip.textContent="可以連續按；點其他地方關閉"; m.appendChild(tip);
+  placeMenu(m,anchor) }
 function mvDeselect(){ if(!UI.mvNode)return; UI.mvNode=null; UI.mvOn=false; mvShow($("#preview .slide")); buildShapePane() }
-document.addEventListener("click",e=>{ if(!UI.mvNode||UI.mode!=="edit")return; const t=e.target;
+document.addEventListener("click",e=>{ if(!UI.mvNode||UI.mode!=="edit")return; const t=e.target; if(!t.isConnected)return;
   if(t.closest("#preview")||t.closest("#side")||t.closest("header")||t.closest("#mvPad")||t.closest(".pgMenu")||t.closest("#nav")||t.closest("#thumbs .thumb")||t.closest("dialog,.card,#toast,#moreMenu"))return;
   mvDeselect() });
 document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&UI.mvNode&&!UI.mvOn&&!/^(TEXTAREA|INPUT|SELECT)$/.test(document.activeElement.tagName))mvDeselect() });
