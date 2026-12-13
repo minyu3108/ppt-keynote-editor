@@ -191,7 +191,7 @@ td.hasxp{position:relative}
 
 /* 閱讀模式 */
 #reader{flex:1;display:none;flex-direction:column;min-width:0;min-height:0}
-body.reading #thumbs,body.reading #main{display:none}
+body.reading #main{display:none}
 body.thumbsOff #thumbs{display:none!important}
 #thumbs .thumb{content-visibility:auto;contain-intrinsic-size:auto 90px;-webkit-touch-callout:none;user-select:none}
 #thumbs .thumb.dragging{opacity:.55;outline:2px dashed var(--accent)}
@@ -199,7 +199,7 @@ body.thumbsOff #thumbs{display:none!important}
 .pgMenu button{text-align:left;height:42px;padding:0 12px;border:0;border-radius:8px;background:none;color:var(--text);font-size:15px;cursor:pointer}
 .pgMenu button:hover:not(:disabled){background:var(--bg)}
 .pgMenu button:disabled{opacity:.4;cursor:default}
-.pgMenu:not(.insMenu) button:nth-last-child(2){color:#dc2626}
+.pgMenu:not(.insMenu):not(.tmMenu) button:nth-last-child(2){color:#dc2626}
 .pgMenu .tip{font-size:12px;color:var(--sub);padding:6px 12px 2px;border-top:1px solid var(--line);margin-top:4px}
 #preview{contain:layout style}
 #btnThumbs{display:none}
@@ -217,6 +217,17 @@ body.reading #reader{display:flex}
 #rBody{flex:1;overflow-y:auto;padding:18px 7vw 90px;font-size:var(--notes-size);line-height:1.85;touch-action:pan-y}
 #rBody p{margin:0 0 .8em;white-space:pre-wrap;overflow-wrap:break-word;line-break:strict}
 #rBody .none{color:var(--sub);font-size:18px}
+.rEst{color:var(--sub);font-size:13px;white-space:nowrap}
+.rTimer{display:inline-flex;align-items:center;gap:6px;height:36px;border:1px solid var(--line);border-radius:18px;padding:0 12px 0 10px;background:none;color:var(--sub);font-size:15px;cursor:pointer}
+#tmGo{font-size:11px;opacity:.8}
+#tmTxt{font-variant-numeric:tabular-nums;min-width:3.2em;text-align:left;white-space:nowrap}
+.rTimer.run{color:var(--text);border-color:#16a34a}
+#rOpt{height:36px;min-width:40px;font-weight:700;border:1px solid var(--line);border-radius:18px;background:none;color:var(--sub);font-size:15px}
+.rTimer.run{border-color:#16a34a}.rTimer.warn #tmTxt{color:#d97706}.rTimer.over #tmTxt{color:#dc2626;font-weight:600}
+.rNext{margin:28px 0 8px;padding:12px;border:1px dashed var(--line);border-radius:12px;display:flex;gap:12px;align-items:center;cursor:pointer;font-size:15px;line-height:1.5;color:var(--sub)}
+.rNext .slidebox{width:140px;flex:none;border-radius:6px;overflow:hidden;box-shadow:0 1px 4px #0003}
+.rNext b{display:block;color:var(--text);margin-bottom:2px;font-size:13px}
+.rNext .tx{overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
 #rBody .tt{font-size:.6em;color:var(--sub);margin-bottom:.6em}
 
 .rrow .lab{font-size:11px;color:var(--sub);margin:0 -2px 0 2px}
@@ -368,6 +379,10 @@ body.fsOn #mvPad,body.fsOn #cornerNote{display:none}
   .mvSel .mvBar button{height:calc(36px / var(--k,1));font-size:calc(15px / var(--k,1))}
   .mvSel .mvH{width:calc(36px / var(--k,1));height:calc(36px / var(--k,1))}
 }
+@media (max-width:700px),(max-width:900px) and (orientation:portrait){
+  #rTop{gap:6px;padding:6px 8px;row-gap:6px}
+  .rNext .slidebox{width:110px}
+}
 </style>
 </head>
 <body>
@@ -477,8 +492,9 @@ body.fsOn #mvPad,body.fsOn #cornerNote{display:none}
       <span class="pos" id="rPos"></span>
       <button id="rNext">▶</button>
       <span class="spacer" style="flex:1"></span>
-            <button id="fMinus">A−</button>
-      <button id="fPlus">A＋</button>
+      <button class="rTimer" id="rTimer" title="點一下開始／暫停計時"><span id="tmGo">▶</span><span id="tmTxt">00:00</span></button>
+      <button id="rOpt" title="字體大小、計時設定、各頁時間">⋯</button>
+      <span hidden><span id="rEst"></span><button id="tmReset"></button><button id="tmSet"></button><button id="fMinus"></button><button id="fPlus"></button></span>
     </div>
     <div id="rSlide"><div class="slidebox" id="rMini"></div></div>
     <div id="rDiv" title="上下拖動調整投影片與講稿的比例"><i></i></div>
@@ -3715,15 +3731,16 @@ function zApply(){
   // 手機／平板左右滑動切頁（沒放大、單指、橫向為主時才算）
   function swipe(el,ok){
     let st=null,multi=false,n=0;
-    el.addEventListener("pointerdown",e=>{ if(e.pointerType==="mouse")return; n++; if(n>1){multi=true;st=null;return} multi=false; st={x:e.clientX,y:e.clientY,t:Date.now()} });
+    el.addEventListener("pointerdown",e=>{ if(e.pointerType==="mouse")return; if(e.target.closest&&e.target.closest("#mvPad,#fsView,.mvSel,button,input,textarea,select,.pgMenu"))return; n++; if(n>1){multi=true;st=null;return} multi=false; st={x:e.clientX,y:e.clientY,t:Date.now()} });
     const end=e=>{ if(e.pointerType==="mouse")return; n=Math.max(0,n-1); if(!st||multi||e.type==="pointercancel"){if(n===0)st=null;return}
       const dx=e.clientX-st.x, dy=e.clientY-st.y, dt=Date.now()-st.t; st=null;
       if(!S.slides||!S.slides.length||(ok&&!ok()))return;
       if(Math.abs(dx)>=60&&Math.abs(dx)>1.8*Math.abs(dy)&&dt<700){ const t=S.cur+(dx<0?1:-1); if(t>=0&&t<S.slides.length)goto(t) } };
     el.addEventListener("pointerup",end); el.addEventListener("pointercancel",end);
   }
-  swipe(w,()=>Z.z<=1.001&&!(document.activeElement&&/^(TEXTAREA|INPUT)$/.test(document.activeElement.tagName)&&false));
-  {const rb=$("#rBody"); if(rb){rb.style.touchAction="pan-y"; swipe(rb,()=>!getSelection().toString())} const rm=$("#rMini"); if(rm)swipe(rm)}
+  {const sg=$("#stage"); sg.style.touchAction="pan-y pinch-zoom";} // 預覽四周的空白處也能滑動換頁
+  swipe($("#stage"),()=>Z.z<=1.001&&!(document.activeElement&&/^(TEXTAREA|INPUT)$/.test(document.activeElement.tagName)&&false));
+  {const rb=$("#rBody"); if(rb){rb.style.touchAction="pan-y"; swipe(rb,()=>!getSelection().toString())} const rs=$("#rSlide"); if(rs){rs.style.touchAction="pan-y pinch-zoom"; swipe(rs)}}
   window.addEventListener("resize",()=>zApply());
 })();
 async function goto(i){
@@ -4847,8 +4864,61 @@ function renderReader(){
   const first=lines.filter(t=>t.trim());
   if(!first.length){const d=document.createElement("div");d.className="none";d.textContent="這一頁沒有講稿。";body.appendChild(d)}
   else for(const t of lines){const p=document.createElement("p");p.textContent=t.replace(/↵/g,"\n")||" ";body.appendChild(p)}
-  body.scrollTop=0;
+  // 下一頁提示：縮圖＋講稿開頭
+  const ni=S.cur+1;
+  if(ni<S.slides.length){ const nx=document.createElement("div"); nx.className="rNext"; nx.title="點一下到下一頁";
+    const sb=document.createElement("div"); sb.className="slidebox"; const th=$("#thumbs").children[ni], src=th&&th.querySelector(".slidebox");
+    if(src&&src.firstElementChild){ sb.appendChild(src.firstElementChild.cloneNode(true)); requestAnimationFrame(()=>fit(sb)) } else renderSlide(ni,sb).catch(()=>{});
+    const tx=document.createElement("div"); const nl=S.slides[ni].notes.filter(t=>t.trim()); const est=estSec(ni);
+    tx.innerHTML=`<b>下一頁（第 ${ni+1} 頁）${est?"・約 "+fmtDur(est):""}</b><div class="tx"></div>`; tx.querySelector(".tx").textContent=nl.length?nl.join(" ").replace(/↵/g," ").slice(0,120):"（沒有講稿）";
+    nx.append(sb,tx); nx.onclick=()=>goto(ni); body.appendChild(nx) }
+  else { const d=document.createElement("div"); d.className="rNext"; d.style.cursor="default"; d.textContent="這是最後一頁。"; body.appendChild(d) }
+  body.scrollTop=0; tmUpdate();
 }
+/* 預估時間：中文每分鐘約 N 字（可調），英文約每分鐘 130 個字 */
+function estSec(i){ const t=(S.slides[i].notes||[]).join("\n"); const cjk=(t.match(/[\u3400-\u9fff\uf900-\ufaff\u3040-\u30ff\uac00-\ud7af]/g)||[]).length; const en=(t.replace(/[\u3400-\u9fff]/g," ").match(/[A-Za-z0-9][A-Za-z0-9'’.\-]*/g)||[]).length;
+  return Math.round(cjk/(TM.rate/60)+en/(130/60)) }
+function fmtDur(sec){ sec=Math.max(0,Math.round(sec)); const m=Math.floor(sec/60), s2=sec%60; return m?`${m} 分${s2?" "+s2+" 秒":""}`:`${s2} 秒` }
+function fmtClock(sec){ sec=Math.max(0,Math.floor(sec)); const h=Math.floor(sec/3600), m=Math.floor(sec%3600/60), s2=sec%60; return (h?h+":"+String(m).padStart(2,"0"):String(m).padStart(2,"0"))+":"+String(s2).padStart(2,"0") }
+/* 計時器 */
+const TM={run:false,t0:0,acc:0,per:{},cur:-1,since:0,target:+store.get("pptxnotes.tmTarget","0")||0,rate:+store.get("pptxnotes.rate","220")||220};
+function tmNow(){ return TM.acc+(TM.run?(performance.now()-TM.t0)/1000:0) }
+function tmFlush(){ if(TM.run&&TM.cur>=0){ const now=performance.now(); TM.per[TM.cur]=(TM.per[TM.cur]||0)+(now-TM.since)/1000; TM.since=now } }
+function tmSlideChanged(){ tmFlush(); TM.cur=S.cur; TM.since=performance.now() }
+function tmUpdate(){
+  const box=$("#rTimer"); if(!box||!S.slides||!S.slides.length)return; if(TM.cur!==S.cur)tmSlideChanged();
+  const tot=tmNow(), pg=(TM.per[S.cur]||0)+(TM.run?(performance.now()-TM.since)/1000:0);
+  $("#tmTxt").textContent=fmtClock(tot); $("#tmGo").textContent=TM.run?"❚❚":"▶"; box.title=`總時間 ${fmtClock(tot)}，這一頁 ${fmtClock(pg)}（點一下${TM.run?"暫停":"開始"}）`;
+  box.classList.toggle("run",TM.run); const tg=TM.target*60; box.classList.toggle("warn",tg>0&&tot>=tg*0.85&&tot<tg); box.classList.toggle("over",tg>0&&tot>=tg);
+  const e=estSec(S.cur), all=S.slides.reduce((a,_,i)=>a+estSec(i),0); $("#rEst").textContent=`本頁約 ${fmtDur(e)}・全部約 ${fmtDur(all)}`+(tg?`・目標 ${TM.target} 分`:"");
+}
+setInterval(()=>{ if(TM.run&&UI.mode==="read")tmUpdate() },500);
+$("#rOpt").onclick=()=>$("#tmSet").onclick();
+// 只在外層按鈕上處理點擊：之前內層的 ▶ 也有自己的處理，點到符號會「開始又暫停」等於沒按
+$("#rTimer").onclick=()=>{ if(TM.run){ tmFlush(); TM.acc=tmNow(); TM.run=false } else { TM.run=true; TM.t0=performance.now(); TM.cur=S.cur; TM.since=TM.t0 } tmUpdate() };
+$("#tmReset").onclick=()=>{ if(tmNow()>5&&!confirm("要把計時歸零嗎？各頁時間也會清掉。"))return; TM.run=false; TM.acc=0; TM.per={}; TM.cur=S.cur; tmUpdate() };
+$("#tmSet").onclick=()=>{
+  tmFlush(); document.querySelectorAll(".pgMenu").forEach(x=>x.remove());
+  const m=document.createElement("div"); m.className="pgMenu tmMenu"; m.style.cssText="padding:12px;max-height:70vh;overflow-y:auto;min-width:280px";
+  const tot=tmNow(); let rows=""; let sumE=0;
+  S.slides.forEach((_,i)=>{ const a=TM.per[i]||0, e=estSec(i); sumE+=e; const hot=a>0&&e>0&&a>e*1.5; rows+=`<tr${i===S.cur?' style="background:var(--bg)"':""}><td>${i+1}</td><td style="text-align:right${hot?";color:#dc2626;font-weight:600":""}">${a?fmtClock(a):"—"}</td><td style="text-align:right;color:var(--sub)">${e?fmtClock(e):"—"}</td></tr>` });
+  const pgNow=(TM.per[S.cur]||0), allE=S.slides.reduce((a,_,i)=>a+estSec(i),0);
+  m.innerHTML=`<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px"><span style="font-weight:600;flex:1">講稿字體</span><button data-f="-" style="height:38px;min-width:48px;text-align:center">A−</button><button data-f="+" style="height:38px;min-width:48px;text-align:center">A＋</button></div>
+   <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;border-top:1px solid var(--line);padding-top:10px"><span style="font-weight:600;flex:1">計時</span><span style="font-variant-numeric:tabular-nums;color:var(--sub)">總 ${fmtClock(tot)}・本頁 ${fmtClock(pgNow)}</span><button data-r="1" style="height:34px;text-align:center">歸零</button></div>
+   <div style="font-size:13px;color:var(--sub);margin-bottom:8px">依字數估算：本頁約 ${fmtDur(estSec(S.cur))}，全部約 ${fmtDur(allE)}</div>
+   <label style="display:flex;gap:8px;align-items:center;margin:6px 0">目標時間 <input id="tmT" type="number" min="0" step="1" value="${TM.target||""}" placeholder="不設定" style="width:80px;height:36px;font-size:16px"> 分鐘</label>
+   <label style="display:flex;gap:8px;align-items:center;margin:6px 0">中文語速 <input id="tmR" type="number" min="60" max="600" step="10" value="${TM.rate}" style="width:80px;height:36px;font-size:16px"> 字／分鐘</label>
+   <div style="font-size:12px;color:var(--sub);margin-bottom:10px">一般報告約 200–250 字／分鐘，用來估算每頁要講多久。目標時間到 85% 時計時變橘色，超過變紅色。</div>
+   <div style="font-weight:600;margin:10px 0 6px">各頁時間（實際／預估）</div>
+   <table style="width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums"><tr style="color:var(--sub)"><td>頁</td><td style="text-align:right">實際</td><td style="text-align:right">預估</td></tr>${rows}
+   <tr style="border-top:1px solid var(--line);font-weight:600"><td>合計</td><td style="text-align:right">${fmtClock(tot)}</td><td style="text-align:right">${fmtClock(sumE)}</td></tr></table>
+   <div style="font-size:12px;color:var(--sub);margin-top:6px">紅字：實際比預估多 50% 以上。只算計時中、停在那一頁的時間。</div>`;
+  m.querySelectorAll("[data-f]").forEach(b=>b.onclick=e=>{e.stopPropagation(); $(b.dataset.f==="+"?"#fPlus":"#fMinus").click()});
+  m.querySelector("[data-r]").onclick=()=>{ $("#tmReset").click(); m.remove() };
+  const ok=document.createElement("button"); ok.textContent="完成"; ok.style.cssText="margin-top:10px;text-align:center;background:var(--accent);color:#fff"; m.appendChild(ok);
+  ok.onclick=()=>{ const t=+m.querySelector("#tmT").value||0, r=+m.querySelector("#tmR").value||220; TM.target=Math.max(0,t); TM.rate=Math.max(60,Math.min(600,r)); store.set("pptxnotes.tmTarget",String(TM.target)); store.set("pptxnotes.rate",String(TM.rate)); m.remove(); renderReader() };
+  placeMenu(m,$("#rOpt"));
+};
 function setMode(m){
   UI.mode=m; document.body.classList.toggle("reading",m==="read");
   $("#mEdit").classList.toggle("on",m==="edit"); $("#mRead").classList.toggle("on",m==="read");
