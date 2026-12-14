@@ -22,6 +22,9 @@ body.dark{
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+/* Android 瀏覽器在視窗變窄（例如分割畫面）時，會自動把它認為「太小的字」放大（font boosting），投影片裡的字就被撐大、換行跑版。
+   投影片內一律關掉；max-height 是讓 Chrome 跳過自動放大的已知做法，不影響排版 */
+.slide,.slide *{-webkit-text-size-adjust:none!important;text-size-adjust:none!important;max-height:1000000px}
 body{background:var(--bg);color:var(--text);font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
 button,select,textarea,input{font:inherit;color:inherit}
 button{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 14px;min-height:42px;cursor:pointer}
@@ -383,6 +386,14 @@ body.fsOn #mvPad,body.fsOn #cornerNote{display:none}
   #rTop{gap:6px;padding:6px 8px;row-gap:6px}
   .rNext .slidebox{width:110px}
 }
+.uiDlg{position:fixed;inset:0;z-index:300;background:#0006;display:flex;align-items:center;justify-content:center;padding:16px}
+.uiDlg .box{background:var(--panel);color:var(--text);border-radius:14px;padding:18px;max-width:420px;width:100%;box-shadow:0 10px 40px #0006}
+.uiDlg .msg{white-space:pre-wrap;line-height:1.6;font-size:15px;margin-bottom:14px}
+.uiDlg textarea{width:100%;box-sizing:border-box;font-size:16px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);margin-bottom:12px}
+.uiDlg .row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.uiDlg .row button{height:40px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:15px}
+.uiDlg .row button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.uiDlg .row button.danger{background:#dc2626;border-color:#dc2626;color:#fff}
 </style>
 </head>
 <body>
@@ -436,8 +447,8 @@ body.fsOn #mvPad,body.fsOn #cornerNote{display:none}
 
 <div id="empty">
   <div class="drop">
-    <div style="font-size:20px;color:var(--text);margin-bottom:8px">開啟簡報，檢視並修改講稿</div>
-    <div>點左上角的資料夾圖示開啟 .pptx，或把檔案拖進來。<br>檔案只在這個瀏覽器內處理，不會上傳。</div>
+    <div style="font-size:20px;color:var(--text);margin-bottom:8px">開啟簡報，編輯與練習講稿</div>
+    <div>修改講稿和投影片、計時練習、匯出 PDF。<br>也可以把 .pptx 拖進來，檔案不會上傳。</div>
     <div style="display:flex;gap:10px;justify-content:center;margin-top:14px;flex-wrap:wrap"><button id="emptyOpen" class="primary" style="height:42px;padding:0 18px;font-size:15px">選擇檔案</button><button id="emptyNew" style="height:42px;padding:0 18px;font-size:15px">開啟空白簡報</button></div>
   </div>
   <div class="drop bdrop" id="batchDrop"><div style="font-size:16px;color:var(--text);margin-bottom:6px">批量轉 PDF（不開啟編輯）</div><div>把多個 .pptx 拖到這裡，或<button id="emptyBatch" style="margin-left:6px">選擇檔案</button><br>會一次全部轉成 PDF，打包成 ZIP。</div></div>
@@ -2181,6 +2192,22 @@ async function cleanOrphans(){
   }catch(e){console.warn("cleanOrphans",e)}
 }
 
+/* 頁內的確認／輸入視窗：有些環境（例如嵌在 Claude 等 App 裡）會擋掉瀏覽器的 confirm／prompt，直接回傳「取消」，所以自己做一個 */
+function uiDialog(msg,{ok="確定",cancel="取消",danger=false,input=null}={}){
+  return new Promise(res=>{
+    const bk=document.createElement("div"); bk.className="uiDlg"; const bx=document.createElement("div"); bx.className="box";
+    const t=document.createElement("div"); t.className="msg"; t.textContent=msg; bx.appendChild(t);
+    let inp=null; if(input!==null){ inp=document.createElement("textarea"); inp.value=input; inp.rows=3; bx.appendChild(inp) }
+    const row=document.createElement("div"); row.className="row";
+    const done=v=>{ bk.remove(); document.removeEventListener("keydown",kd,true); res(v) };
+    if(cancel){ const c=document.createElement("button"); c.textContent=cancel; c.onclick=()=>done(input!==null?null:false); row.appendChild(c) }
+    const o=document.createElement("button"); o.textContent=ok; o.className=danger?"danger":"primary"; o.onclick=()=>done(input!==null?inp.value:true); row.appendChild(o);
+    bx.appendChild(row); bk.appendChild(bx); document.body.appendChild(bk);
+    const kd=e=>{ if(e.key==="Escape"){e.preventDefault();e.stopImmediatePropagation();done(input!==null?null:false)} else if(e.key==="Enter"&&!(inp&&e.shiftKey)&&document.activeElement!==inp){e.preventDefault();e.stopImmediatePropagation();o.click()} };
+    document.addEventListener("keydown",kd,true); setTimeout(()=>(inp||o).focus(),30);
+  });
+}
+const uiConfirm=(m,o)=>uiDialog(m,o), uiPrompt=(m,def="",o={})=>uiDialog(m,{...o,input:def});
 /* ============ 頁面：新增、複製、刪除、調整順序 ============ */
 const P14="http://schemas.microsoft.com/office/powerpoint/2010/main";
 function presDoc(){ return S.xml.get("ppt/presentation.xml") }
@@ -2284,7 +2311,7 @@ async function addBlankSlide(i){
 function pageMenu(anchor){
   document.querySelectorAll(".pgMenu").forEach(x=>x.remove()); if(!S.slides||!S.slides.length)return;
   const m=document.createElement("div"); m.className="pgMenu"; const i=S.cur, n=S.slides.length;
-  const items=[["＋ 在後面新增空白頁",()=>addBlankSlide(i)],["⧉ 複製這一頁",()=>duplicateSlide(i)],["↑ 往前移一頁",()=>moveSlide(i,i-1),i===0],["↓ 往後移一頁",()=>moveSlide(i,i+1),i===n-1],["🗑 刪除這一頁",()=>{ if(confirm(`確定刪除第 ${i+1} 頁？這個動作不能用「還原」復原。`))deleteSlide(i) },n<=1]];
+  const items=[["＋ 在後面新增空白頁",()=>addBlankSlide(i)],["⧉ 複製這一頁",()=>duplicateSlide(i)],["↑ 往前移一頁",()=>moveSlide(i,i-1),i===0],["↓ 往後移一頁",()=>moveSlide(i,i+1),i===n-1],["🗑 刪除這一頁",async()=>{ if(await uiConfirm(`確定刪除第 ${i+1} 頁？\n這個動作不能用「還原」復原。`,{ok:"刪除",danger:true}))deleteSlide(i) },n<=1]];
   for(const [t,fn,dis] of items){ const b=document.createElement("button"); b.textContent=t; b.disabled=!!dis; b.onclick=()=>{m.remove(); fn()}; m.appendChild(b) }
   const tip=document.createElement("div"); tip.className="tip"; tip.textContent="也可以長按左邊的縮圖拖動來調整順序"; m.appendChild(tip);
   document.body.appendChild(m); const r=anchor.getBoundingClientRect(); const mw=m.offsetWidth, mh=m.offsetHeight;
@@ -4484,7 +4511,7 @@ async function buildEqPane(){
 }
 async function eqToText(i){
   const slide=S.slides[S.cur]; const g=slideOles(slide)[i]; if(!g)return;
-  const t=prompt("輸入要取代公式的文字（會在原位置建立一個文字框，原公式物件會被移除，可用「上一步」還原）："); if(t===null||!t.trim())return;
+  const t=await uiPrompt("輸入要取代公式的文字（會在原位置建立一個文字框，原公式物件會被移除，可用「上一步」還原）：","",{ok:"取代"}); if(t===null||!t.trim())return;
   const xf=kid(g,NS.p,"xfrm"); const off=xf&&kid(xf,NS.a,"off"),ext=xf&&kid(xf,NS.a,"ext"); if(!off||!ext){toast("找不到公式的位置");return}
   const doc=slide.doc; let id=1; for(const e of doc.getElementsByTagNameNS(NS.p,"cNvPr"))id=Math.max(id,+e.getAttribute("id")||0); id++;
   const h=+ext.getAttribute("cy"); const sz=Math.max(1200,Math.min(3200,Math.round(h/12700*100*0.6/100)*100));
@@ -4896,7 +4923,7 @@ setInterval(()=>{ if(TM.run&&UI.mode==="read")tmUpdate() },500);
 $("#rOpt").onclick=()=>$("#tmSet").onclick();
 // 只在外層按鈕上處理點擊：之前內層的 ▶ 也有自己的處理，點到符號會「開始又暫停」等於沒按
 $("#rTimer").onclick=()=>{ if(TM.run){ tmFlush(); TM.acc=tmNow(); TM.run=false } else { TM.run=true; TM.t0=performance.now(); TM.cur=S.cur; TM.since=TM.t0 } tmUpdate() };
-$("#tmReset").onclick=()=>{ if(tmNow()>5&&!confirm("要把計時歸零嗎？各頁時間也會清掉。"))return; TM.run=false; TM.acc=0; TM.per={}; TM.cur=S.cur; tmUpdate() };
+$("#tmReset").onclick=async()=>{ if(tmNow()>5&&!await uiConfirm("要把計時歸零嗎？各頁時間也會清掉。",{ok:"歸零"}))return; TM.run=false; TM.acc=0; TM.per={}; TM.cur=S.cur; tmUpdate() };
 $("#tmSet").onclick=()=>{
   tmFlush(); document.querySelectorAll(".pgMenu").forEach(x=>x.remove());
   const m=document.createElement("div"); m.className="pgMenu tmMenu"; m.style.cssText="padding:12px;max-height:70vh;overflow-y:auto;min-width:280px";
@@ -4944,9 +4971,9 @@ async function handleFile(file){
       const d=await DB.get("draft");
       if(d&&Object.keys(d.parts||{}).length){
         if(d.id===id){
-          if(confirm(`找到這份檔案上次沒有下載的修改（${fmtTime(d.savedAt)}）。\n\n按「確定」還原那些修改；按「取消」則丟掉暫存、從原檔開始。`))draft=d; else await DB.del("draft");
+          if(await uiConfirm(`找到這份檔案上次沒有下載的修改（${fmtTime(d.savedAt)}）。\n要還原那些修改嗎？選「從原檔開始」會丟掉暫存。`,{ok:"還原修改",cancel:"從原檔開始"}))draft=d; else await DB.del("draft");
         }else{
-          if(!confirm(`暫存區還有另一份簡報「${d.name}」的修改（${fmtTime(d.savedAt)}），開啟新檔案會取代它。\n\n要繼續嗎？（建議先回去把那份下載）`)){toast("已取消開啟");return}
+          if(!await uiConfirm(`暫存區還有另一份簡報「${d.name}」的修改（${fmtTime(d.savedAt)}），開啟新檔案會取代它。\n要繼續嗎？（建議先回去把那份下載）`,{ok:"繼續開啟",danger:true})){toast("已取消開啟");return}
           await DB.del("draft");
         }
       }
@@ -4982,7 +5009,7 @@ async function startDoc(buf,name,id,draft){
       try{toast("還原中…",8000);$("#resume").hidden=true;await startDoc(o.buf,d.name,d.id,d)}catch(e){console.error(e);toast("還原失敗："+(e.message||e),5000);$("#resume").hidden=false}
     };
     $("#resumeDrop").onclick=async()=>{
-      if(!confirm("確定要捨棄這份暫存嗎？沒有下載的修改會消失。"))return;
+      if(!await uiConfirm("確定要捨棄這份暫存嗎？沒有下載的修改會消失。",{ok:"捨棄",danger:true}))return;
       try{await DB.del("draft")}catch(e){} $("#resume").hidden=true;
     };
   }catch(e){console.warn("暫存區無法使用",e)}
