@@ -25,6 +25,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 /* Android 瀏覽器在視窗變窄（例如分割畫面）時，會自動把它認為「太小的字」放大（font boosting），投影片裡的字就被撐大、換行跑版。
    投影片內一律關掉；max-height 是讓 Chrome 跳過自動放大的已知做法，不影響排版 */
 .slide,.slide *{-webkit-text-size-adjust:none!important;text-size-adjust:none!important;max-height:1000000px}
+.slide{text-spacing-trim:space-all;text-autospace:no-autospace} /* PowerPoint 不會把相鄰的全形標點擠窄，也不會在中英文之間自動加空隙 */
 body{background:var(--bg);color:var(--text);font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
 button,select,textarea,input{font:inherit;color:inherit}
 button{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 14px;min-height:42px;cursor:pointer}
@@ -209,6 +210,9 @@ body.thumbsOff #thumbs{display:none!important}
 body.loaded #btnThumbs{display:inline-flex}
 #btnThumbs.act{color:var(--accent)}
 body.reading #reader{display:flex}
+body.reading.rFocus header{display:none}
+body.reading.rFocus #rTop{padding:5px 10px}
+#rFocus{height:36px;min-width:40px;border:1px solid var(--line);border-radius:18px;background:none;color:var(--sub);font-size:15px}
 #rTop{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
 #rTop .pos{color:var(--sub);min-width:64px;text-align:center}
 #rSlide{height:var(--rPaneH,170px);flex:none;display:flex;align-items:center;justify-content:center;overflow:hidden;background:var(--bg);padding:0 8px}
@@ -505,6 +509,7 @@ body.fsOn #mvPad,body.fsOn #cornerNote{display:none}
       <span class="spacer" style="flex:1"></span>
       <button class="rTimer" id="rTimer" title="點一下開始／暫停計時"><span id="tmGo">▶</span><span id="tmTxt">00:00</span></button>
       <button id="rOpt" title="字體大小、計時設定、各頁時間">⋯</button>
+      <button id="rFocus" title="隱藏／顯示上方工具列（分割畫面時可多出空間）">▲</button>
       <span hidden><span id="rEst"></span><button id="tmReset"></button><button id="tmSet"></button><button id="fMinus"></button><button id="fPlus"></button></span>
     </div>
     <div id="rSlide"><div class="slidebox" id="rMini"></div></div>
@@ -2697,10 +2702,54 @@ function layoutTabs(root){
       const txt=segs.map(n=>n.textContent).join(""); if(!segs.length||!/^\s*\(\s*[\w.\-–]{1,12}\s*\)\s*[.,]?\s*$/.test(txt))return; // 只處理公式編號這種「(…)」
       const top=t.offsetTop; if(!segs.some(n=>n.offsetTop>top+2||n.getClientRects().length>1))return;
       const ws=segs.map(n=>n.style.whiteSpace); segs.forEach(n=>n.style.whiteSpace="pre"); const need=segs.reduce((a,n)=>a+n.offsetWidth,0); segs.forEach((n,i)=>n.style.whiteSpace=ws[i]);
-      let deficit=need-(right-(t.offsetLeft-x0+t.offsetWidth))+0.5; if(deficit<=0||deficit>right*0.15)return;
+      let deficit=need-(right-(t.offsetLeft-x0+t.offsetWidth))+0.5; if(deficit<=0||deficit>right*0.25)return;
       for(let k=ti;k>=0&&deficit>0;k--){ const tk=tabs[k]; if(Math.abs(tk.offsetTop-top)>2)break; const w=parseFloat(tk.style.width)||0, dec=Math.min(deficit,Math.max(0,w-4)); tk.style.width=(w-dec)+"px"; deficit-=dec }
     });
   }
+}
+/* 公式編號「(6.5-2)」：瀏覽器會從連字號把它切成兩半，PowerPoint 不會。
+   1. eqWrap：整個編號設成不可拆行。
+   2. eqSqueeze：編號前面常有一串手動排版的空白（靠右對齊用）。我們的數學字型比 PowerPoint 寬一點，編號就被擠到下一行；
+      這時把那串空白縮窄到剛好放得下，讓編號留在原行（和 PowerPoint 一樣）。縮到最小仍放不下就維持原狀。 */
+const EQNO=/\(\s*\d{1,3}(?:\.\d{1,3})*\s*[-–]\s*\d{1,3}\s*\)/g;
+function eqWrap(root){
+  root.querySelectorAll("div[data-dts]").forEach(div=>{
+    EQNO.lastIndex=0; if(!EQNO.test(div.textContent))return;
+    const tw=document.createTreeWalker(div,NodeFilter.SHOW_TEXT), nodes=[];
+    for(let n;n=tw.nextNode();)if(!n.parentNode.closest(".eqn"))nodes.push(n);
+    for(let node of nodes){
+      for(;;){
+        EQNO.lastIndex=0; const m=EQNO.exec(node.nodeValue); if(!m)break;
+        const mid=node.splitText(m.index), rest=mid.splitText(m[0].length);
+        const sp=document.createElement("span"); sp.className="eqn"; sp.style.whiteSpace="pre";
+        mid.parentNode.insertBefore(sp,mid); sp.appendChild(mid); node=rest;
+      }
+    }
+  });
+}
+function eqSqueeze(root){
+  root.querySelectorAll("div[data-dts]").forEach(div=>{
+    div.querySelectorAll(".eqs").forEach(e=>e.replaceWith(document.createTextNode(" ".repeat(+e.dataset.n)))); // 字型載入後重排：先還原
+    if(!div.offsetParent)return;
+    div.querySelectorAll(".eqn").forEach(q=>{
+      const prev=q.previousSibling; if(!prev||prev.nodeType!==3)return;
+      const m=/ {2,}$/.exec(prev.nodeValue); if(!m)return;
+      const refRect=()=>{ // 編號前面最後一個字的位置
+        if(m.index>0){const r=document.createRange(); r.setStart(prev,m.index-1); r.setEnd(prev,m.index); const rs=r.getClientRects(); return rs.length?rs[rs.length-1]:null}
+        const e=prev.previousSibling; if(e&&e.nodeType===1){const rs=e.getClientRects(); return rs.length?rs[rs.length-1]:null} return null};
+      const wrapped=()=>{const a=refRect(), b=q.getClientRects()[0]; return !!(a&&b&&b.top>a.top+a.height*0.6)};
+      if(!wrapped())return;
+      const n=m[0].length, orig=prev.nodeValue; prev.nodeValue=orig.slice(0,m.index);
+      const sp=document.createElement("span"); sp.className="eqs"; sp.dataset.n=n; sp.style.cssText="display:inline-block;white-space:pre"; sp.textContent=m[0];
+      q.parentNode.insertBefore(sp,q); const w0=sp.offsetWidth; sp.textContent="";
+      const setW=w=>{sp.style.width=w+"px"};
+      let lo=w0*0.2; setW(lo);
+      if(wrapped()){sp.replaceWith(document.createTextNode(m[0])); return} // 縮到最小也放不下：維持原狀（空白節點已還原）
+      let hi=w0; setW(hi); if(!wrapped())return; // 實際上放得下：用原寬度即可
+      for(let i=0;i<8;i++){const mid=(lo+hi)/2; setW(mid); if(wrapped())hi=mid; else lo=mid}
+      setW(lo);
+    });
+  });
 }
 function hangPunct(root){
   const PUN=/[.,;:!?)\]}"'”’。，、；：！？）]+$/;
@@ -3658,10 +3707,11 @@ async function _renderSlide(idx,host,opts={}){
   if(tree)await renderShapes(holder,tree,slide,null,opts.collect||null);
   el.appendChild(holder);
   host.replaceChildren(el);
+  eqWrap(el);
   fit(host);
   fitAutofit(el);
   hangPunct(el);
-  layoutTabs(el); if(document.fonts&&document.fonts.status!=="loaded")document.fonts.ready.then(()=>{ if(el.isConnected)layoutTabs(el) }); // 字型載入後寬度會變，Tab 要重量
+  layoutTabs(el); eqSqueeze(el); if(document.fonts&&document.fonts.status!=="loaded")document.fonts.ready.then(()=>{ if(el.isConnected){layoutTabs(el); eqSqueeze(el)} }); // 字型載入後寬度會變，Tab 要重量
   el._ready=hookImages(el,!!opts.hi);
   if(host.id==="preview"){mvShow(el); if(UI.mode==="edit")debounce("shpPane",()=>buildShapePane(),60)}
   return el;
@@ -4921,6 +4971,10 @@ function tmUpdate(){
 }
 setInterval(()=>{ if(TM.run&&UI.mode==="read")tmUpdate() },500);
 $("#rOpt").onclick=()=>$("#tmSet").onclick();
+// 專注模式：閱讀時把上方工具列收起來，分割畫面時投影片和講稿可以多出一排的空間。再按一次（▼）就回來
+function setFocus(on){ document.body.classList.toggle("rFocus",on); $("#rFocus").textContent=on?"▼":"▲"; store.set("pptxnotes.rFocus",on?"1":"0"); requestAnimationFrame(()=>{fit($("#preview")); window.rApply&&rApply()}) }
+$("#rFocus").onclick=()=>setFocus(!document.body.classList.contains("rFocus"));
+if(store.get("pptxnotes.rFocus","0")==="1"){document.body.classList.add("rFocus");$("#rFocus").textContent="▼"}
 // 只在外層按鈕上處理點擊：之前內層的 ▶ 也有自己的處理，點到符號會「開始又暫停」等於沒按
 $("#rTimer").onclick=()=>{ if(TM.run){ tmFlush(); TM.acc=tmNow(); TM.run=false } else { TM.run=true; TM.t0=performance.now(); TM.cur=S.cur; TM.since=TM.t0 } tmUpdate() };
 $("#tmReset").onclick=async()=>{ if(tmNow()>5&&!await uiConfirm("要把計時歸零嗎？各頁時間也會清掉。",{ok:"歸零"}))return; TM.run=false; TM.acc=0; TM.per={}; TM.cur=S.cur; tmUpdate() };
