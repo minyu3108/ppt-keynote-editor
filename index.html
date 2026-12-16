@@ -213,7 +213,9 @@ body.reading #reader{display:flex}
 body.reading.rFocus header{display:none}
 body.reading.rFocus #rTop{padding:5px 10px}
 #rFocus{height:36px;min-width:40px;border:1px solid var(--line);border-radius:18px;background:none;color:var(--sub);font-size:15px}
-#rTop{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+#rTop{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:nowrap;min-width:0}
+#rTop>*{flex:none}#rTop>.spacer{flex:1 1 0;min-width:0}
+@media (max-width:520px){#rFocus{display:none}#rTop{gap:5px;padding:6px 8px}#rTop .pos{min-width:46px}.rTimer{padding:0 8px 0 7px;gap:4px}#rTop #rPrev,#rTop #rNext{min-width:40px;padding:0 8px}}
 #rTop .pos{color:var(--sub);min-width:64px;text-align:center}
 #rSlide{height:var(--rPaneH,170px);flex:none;display:flex;align-items:center;justify-content:center;overflow:hidden;background:var(--bg);padding:0 8px}
 #rSlide.off{display:none}
@@ -2313,6 +2315,14 @@ async function addBlankSlide(i){
     await insertSlideAfter(i,slide,np); toast("已新增空白頁",2000);
   }catch(e){console.error(e);toast("新增頁面失敗："+(e.message||e),4000)}
 }
+/* 點選單外面就關閉。若點的是「開啟這個選單的按鈕」，代表使用者想關掉它：要吃掉隨後的 click，不然會馬上又打開 */
+function armClose(m,anchor){
+  setTimeout(()=>document.addEventListener("pointerdown",function f(e){
+    if(m.contains(e.target))return;
+    m.remove(); document.removeEventListener("pointerdown",f,true);
+    if(anchor&&anchor.contains(e.target)){ const h=ev=>{ev.stopImmediatePropagation();ev.preventDefault()}; anchor.addEventListener("click",h,{capture:true,once:true}); setTimeout(()=>anchor.removeEventListener("click",h,true),700) }
+  },true),0);
+}
 function pageMenu(anchor){
   document.querySelectorAll(".pgMenu").forEach(x=>x.remove()); if(!S.slides||!S.slides.length)return;
   const m=document.createElement("div"); m.className="pgMenu"; const i=S.cur, n=S.slides.length;
@@ -2321,7 +2331,7 @@ function pageMenu(anchor){
   const tip=document.createElement("div"); tip.className="tip"; tip.textContent="也可以長按左邊的縮圖拖動來調整順序"; m.appendChild(tip);
   document.body.appendChild(m); const r=anchor.getBoundingClientRect(); const mw=m.offsetWidth, mh=m.offsetHeight;
   m.style.left=Math.max(8,Math.min(innerWidth-mw-8,r.left+r.width/2-mw/2))+"px"; m.style.top=(r.top-mh-6>8?r.top-mh-6:r.bottom+6)+"px";
-  setTimeout(()=>document.addEventListener("pointerdown",function f(e){ if(!m.contains(e.target)){m.remove(); document.removeEventListener("pointerdown",f,true)} },true),0);
+  armClose(m,anchor);
 }
 $("#btnPage").onclick=e=>{e.stopPropagation(); pageMenu(e.currentTarget)};
 /* 縮圖拖動排序：滑鼠直接拖；觸控要先長按 */
@@ -2410,7 +2420,7 @@ function tableAsk(anchor){
 function placeMenu(m,anchor){
   document.body.appendChild(m); const r=anchor.getBoundingClientRect(); const mw=m.offsetWidth, mh=m.offsetHeight;
   m.style.left=Math.max(8,Math.min(innerWidth-mw-8,r.left+r.width/2-mw/2))+"px"; m.style.top=(r.top-mh-6>8?r.top-mh-6:Math.min(innerHeight-mh-8,r.bottom+6))+"px";
-  setTimeout(()=>document.addEventListener("pointerdown",function f(e){ if(!m.contains(e.target)){m.remove(); document.removeEventListener("pointerdown",f,true)} },true),0);
+  armClose(m,anchor);
 }
 $("#btnIns").onclick=e=>{e.stopPropagation(); insMenu(e.currentTarget)};
 $("#insImg").onchange=e=>{ const f=e.target.files[0]; e.target.value=""; if(f)insPicture(f) };
@@ -4984,7 +4994,9 @@ $("#tmSet").onclick=()=>{
   const tot=tmNow(); let rows=""; let sumE=0;
   S.slides.forEach((_,i)=>{ const a=TM.per[i]||0, e=estSec(i); sumE+=e; const hot=a>0&&e>0&&a>e*1.5; rows+=`<tr${i===S.cur?' style="background:var(--bg)"':""}><td>${i+1}</td><td style="text-align:right${hot?";color:#dc2626;font-weight:600":""}">${a?fmtClock(a):"—"}</td><td style="text-align:right;color:var(--sub)">${e?fmtClock(e):"—"}</td></tr>` });
   const pgNow=(TM.per[S.cur]||0), allE=S.slides.reduce((a,_,i)=>a+estSec(i),0);
-  m.innerHTML=`<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px"><span style="font-weight:600;flex:1">講稿字體</span><button data-f="-" style="height:38px;min-width:48px;text-align:center">A−</button><button data-f="+" style="height:38px;min-width:48px;text-align:center">A＋</button></div>
+  m.innerHTML=`<div style="font-weight:600;margin-bottom:6px;display:flex"><span style="flex:1">講稿字體</span><span id="fsV" style="color:var(--sub);font-weight:400">${nsize}</span></div>
+   <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px"><button data-f="-" style="height:48px;min-width:56px;text-align:center;font-size:17px;border:1px solid var(--line)">A−</button><input id="fsR" type="range" min="14" max="72" step="2" value="${nsize}" style="flex:1;min-width:0;height:44px"><button data-f="+" style="height:48px;min-width:56px;text-align:center;font-size:17px;border:1px solid var(--line)">A＋</button></div>
+   <button data-focus="1" style="height:46px;width:100%;text-align:center;border:1px solid var(--line);margin-bottom:10px">${document.body.classList.contains("rFocus")?"顯示上方工具列":"隱藏上方工具列（多一點空間）"}</button>
    <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;border-top:1px solid var(--line);padding-top:10px"><span style="font-weight:600;flex:1">計時</span><span style="font-variant-numeric:tabular-nums;color:var(--sub)">總 ${fmtClock(tot)}・本頁 ${fmtClock(pgNow)}</span><button data-r="1" style="height:34px;text-align:center">歸零</button></div>
    <div style="font-size:13px;color:var(--sub);margin-bottom:8px">依字數估算：本頁約 ${fmtDur(estSec(S.cur))}，全部約 ${fmtDur(allE)}</div>
    <label style="display:flex;gap:8px;align-items:center;margin:6px 0">目標時間 <input id="tmT" type="number" min="0" step="1" value="${TM.target||""}" placeholder="不設定" style="width:80px;height:36px;font-size:16px"> 分鐘</label>
@@ -4994,7 +5006,10 @@ $("#tmSet").onclick=()=>{
    <table style="width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums"><tr style="color:var(--sub)"><td>頁</td><td style="text-align:right">實際</td><td style="text-align:right">預估</td></tr>${rows}
    <tr style="border-top:1px solid var(--line);font-weight:600"><td>合計</td><td style="text-align:right">${fmtClock(tot)}</td><td style="text-align:right">${fmtClock(sumE)}</td></tr></table>
    <div style="font-size:12px;color:var(--sub);margin-top:6px">紅字：實際比預估多 50% 以上。只算計時中、停在那一頁的時間。</div>`;
-  m.querySelectorAll("[data-f]").forEach(b=>b.onclick=e=>{e.stopPropagation(); $(b.dataset.f==="+"?"#fPlus":"#fMinus").click()});
+  const fsSync=()=>{ m.querySelector("#fsR").value=nsize; m.querySelector("#fsV").textContent=nsize };
+  m.querySelectorAll("[data-f]").forEach(b=>b.onclick=e=>{e.stopPropagation(); $(b.dataset.f==="+"?"#fPlus":"#fMinus").click(); fsSync()});
+  m.querySelector("#fsR").oninput=e=>{ nsize=+e.target.value; applySize(); fsSync() };
+  m.querySelector("[data-focus]").onclick=()=>{ m.remove(); setFocus(!document.body.classList.contains("rFocus")) };
   m.querySelector("[data-r]").onclick=()=>{ $("#tmReset").click(); m.remove() };
   const ok=document.createElement("button"); ok.textContent="完成"; ok.style.cssText="margin-top:10px;text-align:center;background:var(--accent);color:#fff"; m.appendChild(ok);
   ok.onclick=()=>{ const t=+m.querySelector("#tmT").value||0, r=+m.querySelector("#tmR").value||220; TM.target=Math.max(0,t); TM.rate=Math.max(60,Math.min(600,r)); store.set("pptxnotes.tmTarget",String(TM.target)); store.set("pptxnotes.rate",String(TM.rate)); m.remove(); renderReader() };
@@ -5123,11 +5138,11 @@ document.addEventListener("keydown",e=>{
     if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.8&&Date.now()-st<700){goto(S.cur+(dx<0?1:-1))}},{passive:true});
 })();
 /* 字級與深色 */
-let nsize=+store.get("pptxnotes.size",26);
-function applySize(){document.documentElement.style.setProperty("--notes-size",nsize+"px");store.set("pptxnotes.size",nsize)}
+let nsize=Math.max(14,Math.min(72,+store.get("pptxnotes.fs",14)||14)); // 預設最小（14）；之後記住上次選的
+function applySize(save=true){document.documentElement.style.setProperty("--notes-size",nsize+"px");if(save)store.set("pptxnotes.fs",nsize)}
 $("#fMinus").onclick=()=>{nsize=Math.max(14,nsize-2);applySize()};
 $("#fPlus").onclick=()=>{nsize=Math.min(72,nsize+2);applySize()};
-applySize();
+applySize(false);
 function applyDark(on){document.body.classList.toggle("dark",on);$("#mmDark").textContent=on?"淺色模式":"深色模式";store.set("pptxnotes.dark",on?"1":"0")}
 $("#btnDark").onclick=()=>applyDark(!document.body.classList.contains("dark"));
 applyDark(store.get("pptxnotes.dark","0")==="1");
