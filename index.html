@@ -3658,6 +3658,15 @@ function renderText(box,sp,tx,slideObj,inh){
         if(start<dts){let n=lead; for(const sp of div.children){if(!n)break; const k=sp.textContent.match(/^\t*/)[0].length, c=Math.min(k,n); if(c){sp.textContent=sp.textContent.slice(c); n-=c}}
           div.style.paddingLeft=dts+"px"; div.style.textIndent=(start-dts)+"px"; div.style.tabSize=dts+"px"}}
     }
+    /* 行高基準：段落 div 自己的字級預設是 16px，每一行會因此至少有 1.2×16px 高，小字（例如 10.5pt）的文字方塊就被撐得很鬆。
+       PowerPoint 每一行的高度只看那一行裡最大的字，所以把 div 自己的字級歸零，只讓各段文字自己決定行高。
+       段落裡有手動換行（br）時，空行需要有高度，改用段落中最大的字級。 */
+    if(runs.length){
+      if(runs.some(r=>r.localName==="br")){
+        const z=Math.max(...runs.map(r=>r.localName==="br"?0:sizeOf(isMathEl(r)?firstRPr:kid(r,NS.a,"rPr"))));
+        if(z>0){div.dataset.base=z; div.style.fontSize=(z*fscale)+"px"}
+      }else div.style.fontSize="0";
+    }
     inner.appendChild(div);
   }
   box.appendChild(inner);
