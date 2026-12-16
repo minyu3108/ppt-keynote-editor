@@ -2618,6 +2618,18 @@ const FA={
     }
   }catch(e){}
 })();
+/* 箭頭（→ ←）、⊗ ⊕ ⊙ 這類符號：英文字型和中文字型都指定時，PowerPoint 用中文字型畫（全形大小），
+   瀏覽器會先用英文字型（Times 的箭頭很小）。把這些符號單獨包起來，改用中文字型。 */
+const EA_SYM=/[\u2190-\u21FF\u2295-\u2299]+/g;
+function eaSymbols(span,lat,ea){
+  const E=themeFont(ea), L=themeFont(lat); if(!E||!L||E===L)return;
+  const al=FA[E.toLowerCase()]; if(!(al&&[KAI,MING,JH,JHL,YH].includes(al.l)||/[\u4e00-\u9fff]/.test(E)))return;
+  const t=span.textContent; EA_SYM.lastIndex=0; if(!EA_SYM.test(t))return;
+  const fam=fontFamilyFor(ea,ea); span.textContent=""; let last=0; EA_SYM.lastIndex=0;
+  for(let m;(m=EA_SYM.exec(t));){ if(m.index>last)span.appendChild(document.createTextNode(t.slice(last,m.index)));
+    const s2=document.createElement("span"); s2.style.fontFamily=fam; s2.textContent=m[0]; span.appendChild(s2); last=m.index+m[0].length }
+  if(last<t.length)span.appendChild(document.createTextNode(t.slice(last)));
+}
 function fontFamilyFor(lat,ea){
   let faces=[themeFont(lat),themeFont(ea)].filter(Boolean);
   // 英文字型本身就是中文字型（如微軟正黑體）時，它會連中文一起包辦，後面指定的中文字型永遠輪不到；此時改成中文字型優先
@@ -2682,7 +2694,7 @@ function shiftIndent(ta,delta){
 function applyScale(box,s,lr){
   const inner=box.firstElementChild; if(!inner)return;
   inner.querySelectorAll("[data-base]").forEach(e=>{e.style.fontSize=(+e.dataset.base*s)+"px"});
-  inner.querySelectorAll("[data-lh]").forEach(d=>{d.style.lineHeight=(+d.dataset.lh*(1-lr)).toFixed(3); if(d.dataset.mt)d.style.marginTop=(+d.dataset.mt*s)+"px"});
+  inner.querySelectorAll("[data-lh]").forEach(d=>{d.style.lineHeight=(+d.dataset.lh*(1-lr)).toFixed(3); if(d.dataset.mt)d.style.marginTop=(+d.dataset.mt*s)+"px"; if(d.dataset.mb)d.style.marginBottom=(+d.dataset.mb*s)+"px"});
 }
 
 /* 標點懸掛（hangingPunct）：行尾的標點可以掛在文字框右緣外面，所以「單字本體」放得下就不該換行 */
@@ -3557,14 +3569,20 @@ async function renderSp(parent,sp,slideObj,grp,collect){
       box.style.isolation="isolate"; box.style.background="none"; box.appendChild(img) }
   }
   const ln=spPr&&kid(spPr,NS.a,"ln");
-  if(ln&&!kid(ln,NS.a,"noFill")){const sf=kid(ln,NS.a,"solidFill");const c=sf&&colorOf(sf);if(c){box.style.border=`${Math.max(1,(+ln.getAttribute("w")||12700)/EMU_PT)}px solid ${c}`}}
+  if(ln&&!kid(ln,NS.a,"noFill")){const sf=kid(ln,NS.a,"solidFill");
+    // <a:ln w="…"/> 只寫粗細、沒寫顏色：顏色要看 p:style 的 lnRef（之前當成沒有框線，圖裡的小圓圈就不見了）
+    const lr=!sf&&!kid(ln,NS.a,"gradFill")&&!kid(ln,NS.a,"pattFill")&&(()=>{const st=kid(sp,NS.p,"style"), r=st&&kid(st,NS.a,"lnRef"); return r&&+r.getAttribute("idx")>0?r:null})();
+    const c=sf?colorOf(sf):(lr?colorOf(lr):null);if(c){box.style.border=`${Math.max(1,(+ln.getAttribute("w")||12700)/EMU_PT)}px solid ${c}`}}
   const geom=path(spPr,"a:prstGeom"); const prst=geom&&geom.getAttribute("prst");
   const lnGrad=ln&&kid(ln,NS.a,"gradFill");
   const stLn=!ln&&(()=>{const st=kid(sp,NS.p,"style"), r=st&&kid(st,NS.a,"lnRef"); return r&&+r.getAttribute("idx")>0})(); // 沒寫框線但樣式有 lnRef：要畫樣式的框線
   softEdge(box,spPr);
   const svgDone=!["rect","ellipse","roundRect",null,undefined].includes(prst)||kid(spPr||sp,NS.a,"custGeom")||((lnGrad||stLn)&&prst)?drawGeom(box,sp,spPr,parseFloat(box.style.width)||0,parseFloat(box.style.height)||0):false;
   if(svgDone){box.style.background="none";box.style.border="none"}
-  else if(prst==="ellipse")box.style.borderRadius="50%"; else if(prst==="roundRect")box.style.borderRadius="12px";
+  else if(prst==="ellipse")box.style.borderRadius="50%"; else if(prst==="roundRect"){ // 圓角＝短邊 × adj（預設 16.667%），不是固定值
+    const gd=[...(geom.getElementsByTagNameNS(NS.a,"gd"))].find(g=>g.getAttribute("name")==="adj"); const m=gd&&/val\s+(-?\d+)/.exec(gd.getAttribute("fmla")||"");
+    const k=Math.max(0,Math.min(50000,m?+m[1]:16667))/100000, w=parseFloat(box.style.width)||0, h=parseFloat(box.style.height)||0;
+    box.style.borderRadius=(w&&h?(k*Math.min(w,h)).toFixed(2):12)+"px" }
   if(tx&&shapeParas(sp).some(p=>paraText(p)!=="")||(tx&&!info))renderText(box,sp,tx,slideObj,inh);
   parent.appendChild(box);
   if(collect&&tx&&info&&!["sldNum","dt","ftr"].includes(info.type)||collect&&tx&&!info){
@@ -3621,6 +3639,11 @@ function renderText(box,sp,tx,slideObj,inh){
     let firstRPr=runs.length&&kid(runs[0],NS.a,"rPr")||endPr;
     if(div.innerHTML==="&nbsp;"){const z=sizeOf(firstRPr); div.dataset.base=z; div.style.fontSize=(z*fscale)+"px"} // 空白段落也要照字級佔高度，否則下面的文字會跑上來
     {const sbc=sb&&path(sb,"a:spcPct"); if(sbc&&inner.children.length>0){const mt=+sbc.getAttribute("val")/100000*1.2*sizeOf(firstRPr); div.dataset.mt=mt; div.style.marginTop=(mt*fscale)+"px"}} // 段落前間距（百分比）
+    { // 段後間距（spcAft）：之前完全沒處理，多段落的文字方塊會比 PowerPoint 擠
+      const sa=chainChild(chain,pPr,"spcAft"), sap=sa&&path(sa,"a:spcPts"), sac=sa&&path(sa,"a:spcPct");
+      const mb=sap?+sap.getAttribute("val")/100:(sac?+sac.getAttribute("val")/100000*1.2*sizeOf(firstRPr):0);
+      if(mb>0){div.dataset.mb=mb; div.style.marginBottom=(mb*fscale)+"px"}
+    }
     if(pct&&+pct.getAttribute("val")>130000){ // PowerPoint 的大行距是把多出的空間放在文字上方（公式頁常用）；CSS 預設會把文字置中，改用上方留白
       const k=+pct.getAttribute("val")/100000; div.dataset.lh=1.2; div.style.lineHeight="1.2"; div.style.paddingTop=((k-1)*1.2*sizeOf(firstRPr)*fscale).toFixed(2)+"px"; div.dataset.pt=div.style.paddingTop;
     }
@@ -3649,6 +3672,7 @@ function renderText(box,sp,tx,slideObj,inh){
       const ea=chainDefRPr(chain,pPr,rPr,s=>{const e=kid(s,NS.a,"ea");return e?e.getAttribute("typeface"):null});
       const lat=chainDefRPr(chain,pPr,rPr,s=>{const e=kid(s,NS.a,"latin");return e?e.getAttribute("typeface"):null});
       span.style.fontFamily=fontFamilyFor(lat,ea);
+      eaSymbols(span,lat,ea);
       if(bullet&&div.firstChild&&div.firstChild.nodeType===1&&div.firstChild.textContent===bullet+" "&&div.firstChild.style.color===""){div.firstChild.style.color=col||"#000"}
       div.appendChild(span);
     }
