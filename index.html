@@ -4026,7 +4026,7 @@ function mvApply(dx,dy,dw,dh){
   return true;
 }
 function mvPhone(){ return matchMedia("(max-width:900px) and (orientation:portrait),(max-width:700px)").matches }
-UI.padOff=store.get("pptxnotes.padOff","0")==="1";
+UI.padOff=store.get("pptxnotes.padOff","1")==="1"; // 預設關閉方向鍵
 function padToggleUI(){ $("#btnPadT").classList.toggle("act",!UI.padOff); $("#mmPad").textContent="移動方向鍵："+(UI.padOff?"隱藏（點一下顯示）":"顯示（點一下隱藏）") }
 function padToggle(){ UI.padOff=!UI.padOff; store.set("pptxnotes.padOff",UI.padOff?"1":"0"); padToggleUI(); mvPad(); toast(UI.padOff?"已隱藏方向鍵（仍可拖動或用鍵盤移動）":"已顯示方向鍵",2000) }
 $("#btnPadT").onclick=padToggle; $("#mmPad").onclick=()=>{$("#moreMenu").classList.remove("open"); padToggle()}; padToggleUI();
