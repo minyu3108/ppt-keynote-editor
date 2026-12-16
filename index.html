@@ -2802,6 +2802,20 @@ function hangPunct(root){
     }
   });
 }
+/* 防止瀏覽器偷偷放大字：Android Chrome 在窄視窗（例如分割畫面）會自動放大部分文字，標題就多換一行。
+   做法：比對「我們指定的字級」和「實際算出來的字級」，被放大了就反過來縮回去；字級一致時什麼都不做。 */
+function unboost(root){
+  if(!root||!root.isConnected)return;
+  root.querySelectorAll("[data-base]").forEach(e=>{
+    const cur=e.style.fontSize; if(!cur)return;
+    const want=(e.dataset.ubs&&e.dataset.ubs===cur)?+e.dataset.ubw:parseFloat(cur); if(!(want>0))return;
+    if(e.dataset.ubs===cur)e.style.fontSize=want+"px";
+    const got=parseFloat(getComputedStyle(e).fontSize);
+    if(got>0&&Math.abs(got/want-1)>0.01){ const v=(want*want/got).toFixed(3)+"px"; e.style.fontSize=v; e.dataset.ubw=want; e.dataset.ubs=e.style.fontSize }
+    else{ delete e.dataset.ubw; delete e.dataset.ubs }
+  });
+}
+addEventListener("resize",()=>debounce("unboost",()=>document.querySelectorAll("#preview .slide,#rMini .slide,#fsHost .slide").forEach(unboost),200));
 function fitAutofit(root){
   root.querySelectorAll("[data-autofit]").forEach(box=>{
     const inner=box.firstElementChild; if(!inner||!box.clientHeight)return;
@@ -3753,6 +3767,7 @@ async function _renderSlide(idx,host,opts={}){
   eqWrap(el);
   fit(host);
   fitAutofit(el);
+  unboost(el);
   hangPunct(el);
   layoutTabs(el); eqSqueeze(el); if(document.fonts&&document.fonts.status!=="loaded")document.fonts.ready.then(()=>{ if(el.isConnected){layoutTabs(el); eqSqueeze(el)} }); // 字型載入後寬度會變，Tab 要重量
   el._ready=hookImages(el,!!opts.hi);
