@@ -4202,7 +4202,7 @@ function fit(host){
   const el=host.querySelector(".slide"); if(!el)return; if(host.id==="preview")pvSize();
   const w=S.size.cx/EMU_PT,h=S.size.cy/EMU_PT;
   const ar=(w/h).toFixed(4); if(fit._ar!==ar){fit._ar=ar; document.documentElement.style.setProperty('--ar',ar)} // 只在比例改變時設定：每次都設會逼整頁重算樣式
-  const bw=host.clientWidth||host.parentElement.clientWidth; const k=bw/w; const ks=String(k);
+  const bw=host.clientWidth||host.parentElement.clientWidth; if(!bw)return; const k=bw/w; const ks=String(k);
   if(el._k!==ks){el._k=ks; el.style.transform=`scale(${k})`; el.style.setProperty("--k",k)} const hh=(h*k)+"px"; if(host.style.height!==hh)host.style.height=hh;
 }
 
@@ -4220,12 +4220,22 @@ async function buildThumbs(){
   });
   updateThumbBadges();
   // 分批渲染縮圖，避免卡住畫面
-  for(let i=0;i<S.slides.length;i++){
-    const host=box.children[i]?.querySelector(".slidebox"); if(!host)return;
-    if(host.firstElementChild&&host._done)continue;
-    await idleGate(); if(!host.isConnected)return;
-    try{await renderSlide(i,host); host._done=1}catch(e){console.warn("縮圖失敗",i,e)}
-  }
+  thumbPump();
+}
+/* 折疊中的縮圖是 display:none，量不到尺寸，排出來的版面會是錯的：先跳過，展開後再補 */
+async function thumbPump(){
+  if(thumbPump.run)return; thumbPump.run=true;
+  try{
+    const box=$("#thumbs");
+    for(let i=0;i<S.slides.length;i++){
+      const d=box.children[i], host=d&&d.querySelector(".slidebox"); if(!host)return;
+      if(host.firstElementChild&&host._done)continue;
+      if(d.classList.contains("secHide")||d.classList.contains("secColl"))continue;
+      await idleGate(); if(!host.isConnected)return;
+      if(d.classList.contains("secHide")||d.classList.contains("secColl"))continue;
+      try{await renderSlide(i,host); host._done=1}catch(e){console.warn("縮圖失敗",i,e)}
+    }
+  }finally{thumbPump.run=false}
 }
 function updateThumbBadges(){
   S.sec=sectionsInfo();
@@ -4238,6 +4248,7 @@ function updateThumbBadges(){
         h.addEventListener("click",ev=>{ ev.stopPropagation(); const ii=[...$("#thumbs").children].indexOf(d), oo=S.sec&&S.sec.per[ii]; if(!oo)return; const k=oo.name+"#"+oo.no, set=secCollSet(); set.has(k)?set.delete(k):set.add(k); secCollSave(); updateThumbBadges() }) }
       h.innerHTML=`<i><svg viewBox="0 0 10 10" width="10" height="10"><path d="M3 2l4 3-4 3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></i><span></span><small>${o.idx.length} 頁</small>`; h.querySelector("span").textContent=o.name; h.title=`第 ${o.no} 節：${o.name}（${o.idx.length} 頁）・點一下${coll?"展開":"折疊"}`;
       h.classList.toggle("cur",o.idx.includes(S.cur)) } else if(h)h.remove() });
+  if(!UI.master&&S.sec){ let need=0; [...$("#thumbs").children].forEach(d=>{ if(d.classList.contains("secHide")||d.classList.contains("secColl"))return; const h=d.querySelector(".slidebox"); if(!h)return; if(h._done){ if(h.style.height==="0px"||!h.style.height){ h._fitRetry=1; const el=h.querySelector(".slide"); if(el)el._k=null; fit(h) } } else need=1 }); if(need)thumbPump() }
 }
 async function refreshThumb(i){
   const host=$("#thumbs").children[i]?.querySelector(".slidebox"); if(host)await renderSlide(i,host);
@@ -4326,7 +4337,7 @@ async function goto(i){
     (async()=>{ // 面板一個一個建、每個之間讓瀏覽器喘口氣；連續換頁時中間那幾頁的面板直接跳過
       await new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0)));
       const jobs=[()=>{ if($("#tText").classList.contains("on")){UI.textStale=false; buildTextPane()} }, buildTablePane, buildImagePane, buildEqPane, buildChartPane]; /* 文字分頁最重（每段一個輸入框），沒打開就先不建，切過去時才建；形狀面板 renderSlide 已經會建 */
-      for(const f of jobs){ if(tk!==UI._paneTk||UI.mode!=="edit")return; if(performance.now()-lastAct<200)await new Promise(r=>setTimeout(r,200)); if(tk!==UI._paneTk||UI.mode!=="edit")return; f(); await new Promise(r=>setTimeout(r,0)) }
+      for(const f of jobs){ if(tk!==UI._paneTk||UI.mode!=="edit")return; if(f!==jobs[0])await idleGate(); /* 除了正在看的文字分頁，其他面板等翻頁停下來、瀏覽器有空時才建 */ if(tk!==UI._paneTk||UI.mode!=="edit")return; f(); await new Promise(r=>setTimeout(r,0)) }
     })();
   }else{
     const th=$("#thumbs").children[i], src=th&&th.querySelector(".slidebox"), m=$("#rMini"), rb=$("#rBody");
