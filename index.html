@@ -258,8 +258,8 @@ body.reading.rFocus #rTop{padding:5px 10px}
 #rTop>*{flex:none}#rTop>.spacer{flex:1 1 0;min-width:0}
 @media (max-width:520px){#rTop{gap:5px;padding:6px 8px}#rTop .pos{min-width:46px}.rTimer{padding:0 8px 0 7px;gap:4px}#rTop #rPrev,#rTop #rNext{min-width:40px;padding:0 8px}}
 #rTop .pos{color:var(--sub);min-width:64px;text-align:center}
-#rSlide{height:var(--rPaneH,170px);flex:none;display:flex;align-items:center;justify-content:center;overflow:hidden;background:var(--bg);padding:0 8px}
-#rSlide.off{display:none}
+#rSlide{height:170px;flex:none;display:flex;align-items:center;justify-content:center;overflow:hidden;background:var(--bg);padding:0 8px}
+#rSlide.off{display:none} #reader.nOff #rSlide{flex:1 1 auto;height:auto} #reader.nOff #rBody{display:none} /* 講稿拖到最下面＝收起 */
 #rMini{flex:none}
 #rDiv{height:18px;flex:none;cursor:row-resize;touch-action:none;display:flex;align-items:center;justify-content:center;background:var(--panel);border-top:1px solid var(--line);border-bottom:1px solid var(--line);user-select:none}
 #rDiv i{display:block;width:44px;height:5px;border-radius:3px;background:var(--sub);opacity:.6}
@@ -267,6 +267,7 @@ body.reading.rFocus #rTop{padding:5px 10px}
 #rBody{flex:1;overflow-y:auto;padding:18px 7vw 90px;font-size:var(--notes-size);line-height:1.85;touch-action:pan-y}
 #rBody p{margin:0 0 .8em;white-space:pre-wrap;overflow-wrap:break-word;line-break:strict}
 #rBody .none{color:var(--sub);font-size:18px}
+.rStack{display:grid} .rPg{grid-area:1/1;min-width:0} .rPg.rPre{visibility:hidden;height:0;overflow:hidden} .rPg.rHid{content-visibility:hidden} /* 先在看不見的地方排好版，再改成 content-visibility:hidden：排版結果會留著，顯示時不用重排 */
 .rEst{color:var(--sub);font-size:13px;white-space:nowrap}
 .rTimer{display:inline-flex;align-items:center;gap:6px;height:36px;border:1px solid var(--line);border-radius:18px;padding:0 12px 0 10px;background:none;color:var(--sub);font-size:15px;cursor:pointer}
 #tmGo{font-size:11px;opacity:.8}
@@ -445,6 +446,32 @@ body.fsOn #mvPad,body.fsOn #cornerNote{display:none}
 .uiDlg .row button{height:40px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:15px}
 .uiDlg .row button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
 .uiDlg .row button.danger{background:#dc2626;border-color:#dc2626;color:#fff}
+
+.spPn{background:var(--panel);color:var(--fg,inherit);width:min(560px,100%);min-height:min(46vh,340px);max-height:min(78vh,620px);display:flex;flex-direction:column;border-radius:14px 14px 0 0;padding:10px 12px 0;box-shadow:0 -4px 20px rgba(0,0,0,.25)}
+.spTabs{display:flex;gap:6px;overflow-x:auto;flex:none;padding-bottom:6px;border-bottom:1px solid var(--line);scrollbar-width:none}
+.spTabs button{flex:none;height:34px;padding:0 14px;border-radius:17px;border:1px solid var(--line);background:none;font-size:14px;color:inherit}
+.spTabs button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.spBody{flex:1;overflow:auto;padding:2px 0 18px}
+.spBody button.cur{border-color:var(--accent)!important;box-shadow:0 0 0 2px var(--accent) inset}
+.shpListH{display:flex;align-items:center;width:100%;height:36px;border:0;background:none;padding:0 4px;font-weight:600;font-size:14px;color:inherit;text-align:left}
+.shpListH span{flex:1} .shpListH i{font-style:normal;color:var(--sub)}
+.shpItem{display:flex;align-items:center;gap:8px}
+.shpItem .si{font-style:normal;flex:none;width:24px;display:flex;justify-content:center;color:var(--sub)}
+.shpItem span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.shpItem small{flex:none;color:var(--sub);font-size:12px}
+.geoBtn{display:flex;align-items:center;gap:8px;height:40px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:none;color:inherit;font-size:14px;min-width:160px}
+.geoBtn span{flex:1;text-align:left} .geoBtn i{font-style:normal;color:var(--sub)}
+.shpTx{flex:1;min-width:0;border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit;font-size:15px;resize:vertical;background:var(--bg);color:inherit}
+.shpGeo{margin:8px 0 4px;border-top:1px solid var(--line)}
+.shpGeo{padding-top:4px}
+.flipB{width:44px;display:inline-flex;align-items:center;justify-content:center}
+.flipB.on{border-color:var(--accent)!important;color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+
+#pText .shape>label{display:flex;align-items:center;gap:6px;cursor:pointer}
+#pText .shape>label[hidden]{display:none} #pText .shape>label .si{font-style:normal;display:flex;color:var(--sub)}
+#pText .shape{border:0;border-left:3px solid var(--line);border-radius:0;padding:0 0 0 8px;background:none}
+#pText .shape.cur{border-left-color:var(--accent)}
+.txEmpty{display:block;width:100%;height:40px;margin:6px 0 12px;border:1px dashed var(--line);border-radius:10px;background:none;color:var(--sub);font-size:14px}
 </style>
 </head>
 <body>
@@ -2503,18 +2530,25 @@ function shapeIcon(prst,W=40,H=28){
   const r=presetPaths(prst,W,H,{}); if(!r)return ""; const ps=r.multi||[{d:r.d,line:r.line,evenodd:r.evenodd}], line=ps.every(q=>q.line);
   return `<svg width="${W+4}" height="${H+4}" viewBox="-2 -2 ${W+4} ${H+4}" style="overflow:visible">`+ps.map(q=>`<path d="${q.d}" fill="${q.line?"none":(q.shade>1?"#b9cde8":q.shade<1?"#5b7fb5":"#8aa9d6")}" ${q.evenodd?'fill-rule="evenodd"':""} stroke="#3b5f94" stroke-width="1.4" stroke-linejoin="round"/>`).join("")+`</svg>`;
 }
-function shapePicker(anchor){
+/* 插入／換形狀的面板：上方分類標籤一次只顯示一類，不用捲一長串 */
+function shapePicker(anchor,opt={}){
   document.querySelector(".shpPick")?.remove();
-  const ov=document.createElement("div"); ov.className="shpPick";
+  const change=!!opt.onPick, ov=document.createElement("div"); ov.className="shpPick";
   ov.style.cssText="position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:center";
-  const pn=document.createElement("div"); pn.style.cssText="background:var(--panel);color:var(--fg,inherit);width:min(560px,100%);max-height:min(78vh,640px);overflow:auto;border-radius:14px 14px 0 0;padding:10px 12px 18px;box-shadow:0 -4px 20px rgba(0,0,0,.25)";
-  pn.innerHTML=`<div style="display:flex;align-items:center;margin-bottom:6px"><b style="flex:1;font-size:16px">插入</b><button data-x style="height:40px;min-width:48px;border:1px solid var(--line);border-radius:8px;background:none;font-size:18px">✕</button></div>`+
-    INS_SPECIAL.map(([g,list],gi)=>`<div style="font-size:13px;color:var(--sub);margin:10px 2px 4px">${g}</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px">`+
-      list.map(([k,n,fn,ic],ii)=>`<button data-s="${gi}.${ii}" title="${n}" style="height:64px;border:1px solid var(--line);border-radius:8px;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:2px"><span>${ic}</span><span style="font-size:10.5px;color:var(--sub);white-space:nowrap">${n}</span></button>`).join("")+`</div>`).join("")+
-    GEOM_GROUPS.map(([g,list])=>`<div style="font-size:13px;color:var(--sub);margin:10px 2px 4px">${g}</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px">`+
-      list.map(([k,n])=>`<button data-p="${k}" title="${n}" style="height:64px;border:1px solid var(--line);border-radius:8px;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:2px"><span>${shapeIcon(k)}</span><span style="font-size:10.5px;color:var(--sub);white-space:nowrap;overflow:hidden;max-width:100%">${n}</span></button>`).join("")+`</div>`).join("");
-  ov.appendChild(pn); document.body.appendChild(ov);
-  ov.addEventListener("click",e=>{ if(e.target===ov||e.target.closest("[data-x]")){ov.remove();return} const b=e.target.closest("[data-p]"); if(b){ov.remove(); insShape(b.dataset.p)}
+  const pn=document.createElement("div"); pn.className="spPn";
+  const B='style="height:64px;border:1px solid var(--line);border-radius:8px;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:2px"';
+  const cap=g=>`<div style="font-size:13px;color:var(--sub);margin:10px 2px 4px">${g}</div>`, grid=h=>`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px">${h}</div>`;
+  const geoBtns=list=>grid(list.map(([k,n])=>`<button data-p="${k}" title="${n}" ${B} class="${k===opt.current?"cur":""}"><span>${shapeIcon(k)}</span><span style="font-size:10.5px;color:var(--sub);white-space:nowrap;overflow:hidden;max-width:100%">${n}</span></button>`).join(""));
+  const tabs=change?GEOM_GROUPS.map(([g,list])=>[g,()=>geoBtns(list)])
+    :[["常用",()=>INS_SPECIAL.map(([g,list],gi)=>cap(g)+grid(list.map(([k,n,fn,ic],ii)=>`<button data-s="${gi}.${ii}" title="${n}" ${B}><span>${ic}</span><span style="font-size:10.5px;color:var(--sub);white-space:nowrap">${n}</span></button>`).join(""))).join("")+cap(GEOM_GROUPS[0][0])+geoBtns(GEOM_GROUPS[0][1])],
+      ...GEOM_GROUPS.slice(1).map(([g,list])=>[g,()=>geoBtns(list)])];
+  let ti=change?Math.max(0,GEOM_GROUPS.findIndex(g=>g[1].some(x=>x[0]===opt.current))):Math.min(tabs.length-1,UI.pickTab||0);
+  const draw=()=>{ pn.innerHTML=`<div style="display:flex;align-items:center;margin-bottom:8px"><b style="flex:1;font-size:16px">${change?"換形狀":"插入"}</b><button data-x style="height:40px;min-width:48px;border:1px solid var(--line);border-radius:8px;background:none;font-size:18px">✕</button></div>`+
+    `<div class="spTabs">${tabs.map(([g],i)=>`<button data-t="${i}" class="${i===ti?"on":""}">${g}</button>`).join("")}</div><div class="spBody">${tabs[ti][1]()}</div>` };
+  draw(); ov.appendChild(pn); document.body.appendChild(ov);
+  ov.addEventListener("click",e=>{ if(e.target===ov||e.target.closest("[data-x]")){ov.remove();return}
+    const t=e.target.closest("[data-t]"); if(t){ ti=+t.dataset.t; if(!change)UI.pickTab=ti; draw(); return }
+    const b=e.target.closest("[data-p]"); if(b){ov.remove(); if(change)opt.onPick(b.dataset.p); else insShape(b.dataset.p); return}
     const sb=e.target.closest("[data-s]"); if(sb){ const [gi,ii]=sb.dataset.s.split(".").map(Number); ov.remove(); INS_SPECIAL[gi][1][ii][2](anchor||document.body) } });
 }
 function tableAsk(anchor){
@@ -2549,6 +2583,42 @@ function shpKind(n){ const ln=n.localName;
   if(ln==="cxnSp")return "線條"; if(ln==="pic")return "圖片"; if(ln==="grpSp")return "群組";
   if(ln==="graphicFrame"){ if(n.getElementsByTagNameNS(NS.a,"tbl").length)return "表格"; if(n.getElementsByTagNameNS(CNS,"chart").length)return "圖表"; return "物件" }
   if(ln==="AlternateContent")return "物件"; return null }
+function shpText(n){ const tx=txBodyOf(n); return tx?kids(tx,NS.a,"p").map(paraText).join(" ").replace(/↵/g," ").replace(/\s+/g," ").trim():"" }
+const CXN_NAMES={line:"直線",straightConnector1:"直線",bentConnector2:"肘形線",bentConnector3:"肘形線",bentConnector4:"肘形線",bentConnector5:"肘形線",curvedConnector2:"曲線",curvedConnector3:"曲線",curvedConnector4:"曲線",curvedConnector5:"曲線"};
+function geomName(n){ const g=geomOf(n), pr=g&&g.getAttribute("prst"); if(!pr)return kid(spPrOf(n)||n,NS.a,"custGeom")?"自訂圖形":""; const f=GEOMS.find(x=>x[0]===pr); return f?f[1]:(CXN_NAMES[pr]||pr) }
+function lnEnds(n){ const sp=spPrOf(n), L=sp&&kid(sp,NS.a,"ln"), t=x=>{const e=L&&kid(L,NS.a,x); const v=e&&e.getAttribute("type"); return !!v&&v!=="none"}; return [t("headEnd"),t("tailEnd")] }
+function shpById(doc,id){ for(const c of doc.getElementsByTagNameNS(NS.p,"cNvPr"))if(c.getAttribute("id")===id){ let e=c.parentNode; while(e&&!["sp","cxnSp","pic","grpSp","graphicFrame"].includes(e.localName))e=e.parentNode; return e } return null }
+/* 清單上顯示的名字：形狀用裡面（或疊在上面）的文字，線條用兩端碰到的形狀，都沒有才用形狀種類 */
+function boxOf(n){ if(!n.parentNode||n.parentNode.localName!=="spTree")return null; const x=n.localName==="graphicFrame"?kid(n,NS.p,"xfrm"):(spPrOf(n)&&kid(spPrOf(n),NS.a,"xfrm")); const o=x&&kid(x,NS.a,"off"), e=x&&kid(x,NS.a,"ext"); if(!o||!e)return null;
+  return {x:+o.getAttribute("x"),y:+o.getAttribute("y"),w:+e.getAttribute("cx"),h:+e.getAttribute("cy"),fh:x.getAttribute("flipH")==="1",fv:x.getAttribute("flipV")==="1"} }
+function topShapes(doc){ const t=doc.getElementsByTagNameNS(NS.p,"spTree")[0]; return t?[...t.children].filter(c=>["sp","pic","graphicFrame","grpSp"].includes(c.localName)):[] }
+function innerText(n){ const t=shpText(n); if(t)return t; const b=boxOf(n); if(!b)return "";
+  let best=null; for(const c of topShapes(n.ownerDocument)){ if(c===n||c.localName!=="sp")continue; const ct=shpText(c); if(!ct)continue; const cb=boxOf(c); if(!cb)continue;
+    const cx=cb.x+cb.w/2, cy=cb.y+cb.h/2; if(cx<b.x||cx>b.x+b.w||cy<b.y||cy>b.y+b.h||cb.w*cb.h>b.w*b.h*1.05)continue; if(!best||cb.y<best[0])best=[cb.y,ct] }
+  return best?best[1]:"" }
+function nearShape(doc,px,py,self){ let best=null; const tol=S.size.cx*0.03;
+  for(const c of topShapes(doc)){ if(c===self||(c.localName==="sp"&&LINE_GEOMS.has((geomOf(c)||{getAttribute:()=>""}).getAttribute("prst"))))continue; const b=boxOf(c); if(!b)continue;
+    const dx=Math.max(b.x-px,0,px-b.x-b.w), dy=Math.max(b.y-py,0,py-b.y-b.h), tb=shpKind(c)==="文字方塊"?tol*2:0, d=Math.hypot(dx,dy)+tb; if(d-tb>tol)continue; if(!best||d<best[0]||(d===best[0]&&b.w*b.h<best[2]))best=[d,c,b.w*b.h] } // 文字方塊排在圖形後面考慮
+  return best&&best[1] }
+function isDefaultName(nm){ return !nm||/\s\d+$/.test(nm.trim()) }
+function shpLabel(n){ const own=shpName(n); if(!isDefaultName(own))return own.length>26?own.slice(0,26)+"…":own; return shpAuto(n) }
+function shpAuto(n){ const cut=(t,k=22)=>t.length>k?t.slice(0,k)+"…":t, nm=e=>e?cut(isDefaultName(shpName(e))?(innerText(e)||geomName(e)||shpName(e)):shpName(e),12):"…";
+  if(n.localName==="cxnSp"){ const st=n.getElementsByTagNameNS(NS.a,"stCxn")[0], en=n.getElementsByTagNameNS(NS.a,"endCxn")[0]; let A=st&&shpById(n.ownerDocument,st.getAttribute("id")), Z=en&&shpById(n.ownerDocument,en.getAttribute("id"));
+    const b=boxOf(n); if(b&&(!A||!Z)){ const sx=b.fh?b.x+b.w:b.x, sy=b.fv?b.y+b.h:b.y, ex=b.fh?b.x:b.x+b.w, ey=b.fv?b.y:b.y+b.h; A=A||nearShape(n.ownerDocument,sx,sy,n); Z=Z||nearShape(n.ownerDocument,ex,ey,n) }
+    if(A||Z){ const [h,t]=lnEnds(n); return `${nm(A)} ${h&&t?"↔":h?"←":t?"→":"—"} ${nm(Z)}` } }
+  const t=innerText(n); if(t)return cut(t); return geomName(n)||shpName(n)||"（未命名）" }
+function shpSub(n){ if(!isDefaultName(shpName(n))){ const a=shpAuto(n); return a.length>14?a.slice(0,14)+"…":a } if(n.localName==="cxnSp"){ const [h,t]=lnEnds(n); return (geomName(n)||"線條")+(h||t?"箭頭":"") } return innerText(n)?geomName(n):"" }
+function shpIconOf(n){
+  if(n.localName==="grpSp")return '<svg width="22" height="16" viewBox="0 0 22 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1" y="1" width="20" height="14" rx="2" stroke-dasharray="3 2"/></svg>';
+  if(n.localName==="cxnSp"){ const [h,t]=lnEnds(n), pr=(geomOf(n)||{getAttribute:()=>""}).getAttribute("prst")||"", d=/bent/.test(pr)?"M2 3H11V13H20":/curved/.test(pr)?"M2 3C12 3 10 13 20 13":"M2 8H20";
+    const ah=(x,y,dx)=>`<path d="M${x} ${y}l${-5*dx} -3.5v7z" fill="currentColor" stroke="none"/>`; const ey=/bent|curved/.test(pr)?13:8, sy=/bent|curved/.test(pr)?3:8;
+    return `<svg width="22" height="16" viewBox="0 0 22 16" fill="none" stroke="currentColor" stroke-width="1.6">${`<path d="${d}"/>`}${t?ah(21,ey,1):""}${h?ah(1,sy,-1):""}</svg>` }
+  const g=geomOf(n), pr=g&&g.getAttribute("prst"); return pr?shapeIcon(pr,20,14):'<svg width="22" height="16" viewBox="0 0 22 16"><path d="M3 13L8 3L14 9L19 4V13Z" fill="#8aa9d6"/></svg>' }
+function setShapeText(sp,text){ const tx=txBodyOf(sp); if(!tx)return; const lines=text.split("\n"); let ps=shapeParas(sp);
+  if(!ps.length){ const pp=sp.ownerDocument.createElementNS(NS.a,"a:p"); tx.appendChild(pp); ps=[pp] }
+  while(ps.length<lines.length){ const c=ps[ps.length-1].cloneNode(true); setParaText(c,""); ps[ps.length-1].after(c); ps=shapeParas(sp) }
+  while(ps.length>lines.length){ ps[ps.length-1].remove(); ps=shapeParas(sp) }
+  lines.forEach((t,i)=>updateParaText(ps[i],t)) }
 function shpName(n){ const c=n.getElementsByTagNameNS(NS.p,"cNvPr")[0]; return c?(c.getAttribute("name")||""):"" }
 function hexOf(c){ if(!c)return null; let m=/^#([0-9a-f]{6})$/i.exec(c); if(m)return {hex:m[1],a:1}; m=/rgba\((\d+),(\d+),(\d+),([\d.]+)\)/.exec(c); if(m)return {hex:rgb2hex(+m[1],+m[2],+m[3]),a:+m[4]}; return null }
 function mkFill(doc,hex,alpha){ const f=doc.createElementNS(NS.a,"a:solidFill"), c=doc.createElementNS(NS.a,"a:srgbClr"); c.setAttribute("val",hex.toUpperCase()); if(alpha!=null&&alpha<1){const a=doc.createElementNS(NS.a,"a:alpha"); a.setAttribute("val",String(Math.round(alpha*100000))); c.appendChild(a)} f.appendChild(c); return f }
@@ -2562,40 +2632,60 @@ async function shpChange(fn,textToo){ const n=UI.mvNode, slide=S.slides[S.cur]; 
 function shapePosSync(){ const b=UI.mvBox, p=$("#pShape"); if(!b||!p)return; for(const [k,v] of [["x",b.style.left],["y",b.style.top],["w",b.style.width],["h",b.style.height]]){ const i=p.querySelector(`[data-pos="${k}"]`); if(i&&document.activeElement!==i)i.value=(parseFloat(v)*PT2CM).toFixed(2) } }
 function buildShapePane(){
   const pane=$("#pShape"); if(!pane||!S.slides||!S.slides.length)return; const slide=S.slides[S.cur]; const node=UI.mvNode;
-  if(pane.contains(document.activeElement)&&UI._shpNode===node&&/^(INPUT|SELECT)$/.test(document.activeElement.tagName))return;
+  if(pane.contains(document.activeElement)&&UI._shpNode===node&&/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName))return;
   UI._shpNode=node; pane.innerHTML="";
   const sec=(t)=>{const h=document.createElement("div"); h.className="shpH"; h.textContent=t; pane.appendChild(h); return h};
-  const row=(label,...els)=>{const r=document.createElement("div"); r.className="shpRow"; const l=document.createElement("span"); l.textContent=label; r.appendChild(l); const w=document.createElement("div"); w.className="shpVal"; els.forEach(e=>w.appendChild(e)); r.appendChild(w); pane.appendChild(r); return r};
+  const row=(label,...els)=>{const r=document.createElement("div"); r.className="shpRow"; const l=document.createElement("span"); l.textContent=label; r.appendChild(l); const w=document.createElement("div"); w.className="shpVal"; els.forEach(e=>w.appendChild(e)); r.appendChild(w); (tgt||pane).appendChild(r); return r}; let tgt=null;
   const sel=(opts,val,on)=>{const s2=document.createElement("select"); for(const [v,t] of opts){const o=document.createElement("option"); o.value=v; o.textContent=t; s2.appendChild(o)} s2.value=val; s2.onchange=()=>on(s2.value); return s2};
   const num=(val,on,step=0.1,min)=>{const i=document.createElement("input"); i.type="number"; i.step=step; if(min!=null)i.min=min; i.value=val; i.inputMode="decimal"; i.onchange=()=>{const v=parseFloat(i.value); if(!isNaN(v))on(v)}; return i};
   const col=(hex,on)=>{const i=document.createElement("input"); i.type="color"; i.value="#"+(hex||"000000"); i.onchange=()=>on(i.value.slice(1)); return i};
   const btn=(t,on)=>{const b=document.createElement("button"); b.textContent=t; b.onclick=on; return b};
   // 清單
-  sec("這一頁的圖形、線條、箭頭");
+  const lh=document.createElement("button"); lh.type="button"; lh.className="shpListH"; pane.appendChild(lh);
   const list=document.createElement("div"); list.className="shpList"; pane.appendChild(list);
   const tree=slide.doc.getElementsByTagNameNS(NS.p,"spTree")[0];
   const SHOW=new Set(["形狀","線條","群組"]); const hasShp=n=>[...n.children].some(c=>{const k=shpKind(c); return k&&SHOW.has(k)&&(k!=="群組"||hasShp(c))});
+  let cnt=0;
   const walk=(par,depth)=>{ for(const n of par.children){ const k=shpKind(n); if(!k||!SHOW.has(k))continue; if(k==="群組"&&!hasShp(n))continue;
     const it=document.createElement("div"); it.className="shpItem"+(n===node?" on":""); it.style.paddingLeft=(8+depth*16)+"px";
-    it.innerHTML=`<b></b><span></span>`; it.querySelector("b").textContent=k; it.querySelector("span").textContent=shpName(n);
+    it.innerHTML=`<i class="si">${shpIconOf(n)}</i><span></span><small></small>`; it.querySelector("span").textContent=k==="群組"?(isDefaultName(shpName(n))?"群組":shpName(n)):shpLabel(n); it.title=shpName(n); it.querySelector("small").textContent=k==="群組"?"":shpSub(n);
     if(k==="群組"){ it.classList.add("grp"); list.appendChild(it); walk(n,depth+1); continue }
-    it.onclick=()=>{ UI.mvNode=n; UI.mvOn=false; mvShow($("#preview .slide")); buildShapePane() }; list.appendChild(it) } };
+    cnt++; it.onclick=()=>{ UI.mvNode=n; UI.mvOn=false; mvShow($("#preview .slide")); buildShapePane() }; list.appendChild(it) } };
   if(tree)walk(tree,0);
+  { const sel0=!!(node&&node.parentNode&&["形狀","線條"].includes(shpKind(node))), open=!sel0||UI.shpListOpen; // 選了東西時清單收起來，屬性直接在上面
+    lh.innerHTML=`<span>這一頁的圖形、線條${cnt?`（${cnt}）`:""}</span><i>${open?"▴":"▾"}</i>`; list.hidden=!open;
+    lh.onclick=()=>{ UI.shpListOpen=list.hidden; buildShapePane() } }
   if(!list.children.length){const e=document.createElement("div"); e.className="hint"; e.textContent="這一頁沒有圖形或線條。可以按預覽下方的「＋」插入。"; list.appendChild(e)}
   if(!node||!node.parentNode){ const h=document.createElement("div"); h.className="hint"; h.style.margin="10px 8px"; h.textContent="在投影片上點一個元件，或從上面清單選一個，就可以調整它的位置、顏色和外框。"; pane.appendChild(h); return }
   const ln=node.localName, spPr=spPrOf(node), kind=shpKind(node);
   if(!["形狀","線條"].includes(kind)){ const h=document.createElement("div"); h.className="hint"; h.style.margin="10px 8px"; h.textContent=`目前選的是「${kind}」。這個分頁只調整圖形和線條；${kind==="文字方塊"?"文字方塊請到「投影片文字」分頁":kind==="表格"?"表格請到「表格」分頁":kind==="圖表"?"圖表請到「圖表」分頁":kind==="圖片"?"圖片請到「圖片」分頁":"它的內容請到對應的分頁"}修改，位置和大小可以用移動功能調整。`; pane.appendChild(h); return }
-  sec(kind+"："+shpName(node));
+  { const h=sec(kind+"・"+(geomName(node)||kind)); const t=shpLabel(node); if(t!==geomName(node)){const sm=document.createElement("small"); sm.textContent="　"+t; sm.style.cssText="color:var(--sub);font-weight:400"; h.appendChild(sm)} }
+  const geo=document.createElement("div"); geo.className="shpGeo";
+  // 形狀裡的文字（編號圓圈的數字也在這裡改）
+  if(ln==="sp"&&txBodyOf(node)){ const paras=shapeParas(node), val=paras.map(q=>paraText(q).replace(/↵/g," ")).join("\n");
+    const ta=document.createElement("textarea"); ta.className="shpTx"; ta.rows=Math.min(4,Math.max(1,paras.length)); ta.value=val; ta.placeholder="輸入文字";
+    let snap=false; ta.oninput=()=>{ if(!snap){histSnap([slide.path]); snap=true} setShapeText(node,ta.value); markDirty(slide.path); UI.textStale=true; debounce("shpTx",async()=>{snap=false; await mvRerender()},300) };
+    const els=[ta];
+    if(/^\d+$/.test(val.trim())){ const bump=d=>{ const v=Math.max(0,parseInt(ta.value||"0")+d); ta.value=String(v); shpChange(n=>setShapeText(n,String(v))) }; els.push(btn("−",()=>bump(-1)),btn("＋",()=>bump(1))) }
+    row("文字",...els);
+    const e=paras[0]?effOf(slide,node,paras[0],null):null, ch=e&&hexOf(e.color);
+    const tc=col(ch?ch.hex:"000000",h=>shpChange(n=>applyFmt(shapeParas(n),r=>setColorOn(r,{hex:h.toUpperCase()}))));
+    const ts=num(e?+e.sz.toFixed(1):18,v=>shpChange(n=>applyFmt(shapeParas(n),r=>r.setAttribute("sz",String(Math.round(Math.max(1,v)*100))))),1,1);
+    row("文字顏色／大小（pt）",tc,ts) }
+  tgt=geo;
   {const i=document.createElement("input"); i.type="text"; i.value=shpName(node); i.onchange=()=>shpChange(n=>{const c=n.getElementsByTagNameNS(NS.p,"cNvPr")[0]; if(c)c.setAttribute("name",i.value)}); row("名稱",i)}
   // 位置與大小
   const b=UI.mvBox&&UI.mvBox._node===node?UI.mvBox:null;
   if(b){ const cur=k=>parseFloat(b.style[{x:"left",y:"top",w:"width",h:"height"}[k]]);
     const mk=k=>{const i=num((cur(k)*PT2CM).toFixed(2),v=>{ const d=v/PT2CM-cur(k); mvApply(k==="x"?d:0,k==="y"?d:0,k==="w"?d:0,k==="h"?d:0) },0.1); i.dataset.pos=k; return i};
     row("位置 X／Y（公分）",mk("x"),mk("y")); row("寬／高（公分）",mk("w"),mk("h")) }
+  tgt=null;
   // 形狀種類
   const pg=spPr&&kid(spPr,NS.a,"prstGeom");
   if(ln==="sp"&&pg&&kind!=="文字方塊"){ const v=pg.getAttribute("prst"); const opts=GEOMS.some(g=>g[0]===v)?GEOMS:[[v,v],...GEOMS];
-    row("形狀",sel(opts,v,nv=>shpChange(n=>{const g=kid(spPrOf(n),NS.a,"prstGeom"); g.setAttribute("prst",nv); const av=kid(g,NS.a,"avLst"); if(av)while(av.firstChild)av.removeChild(av.firstChild)}))) }
+    const gb=document.createElement("button"); gb.type="button"; gb.className="geoBtn"; gb.innerHTML=`${shapeIcon(v,26,18)}<span>${(GEOMS.find(g=>g[0]===v)||[v,v])[1]}</span><i>▾</i>`;
+    gb.onclick=()=>shapePicker(gb,{current:v,onPick:nv=>shpChange(n=>{const g=kid(spPrOf(n),NS.a,"prstGeom"); g.setAttribute("prst",nv); const av=kid(g,NS.a,"avLst"); if(av)while(av.firstChild)av.removeChild(av.firstChild)})});
+    row("形狀",gb) }
   // 形狀調整（箭頭粗細、括號彎曲、標註尾巴、轉折位置……）
   { const g=spPr&&kid(spPr,NS.a,"prstGeom"), pr=g&&g.getAttribute("prst"), defs=pr&&ADJ_UI[pr];
     if(defs){ const av=adjVals(node);
@@ -2641,15 +2731,15 @@ function buildShapePane(){
         const hint=document.createElement("div"); hint.className="hint"; hint.style.margin="0 4px 4px"; hint.textContent="角度：0 = 向右、90 = 向上（逆時針）。起點固定，只動終點。也可以直接拖投影片上藍色（起點）和橘色（終點）的圓點；靠近水平、垂直、45° 會自動吸附，按住 Shift 以 15° 為單位。"; pane.appendChild(hint);
         row("快速調整",btn("水平",()=>lineEdit((a,b)=>[a,[a[0]+(b[0]>=a[0]?1:-1)*len,a[1]]])),btn("垂直",()=>lineEdit((a,b)=>[a,[a[0],a[1]+(b[1]>=a[1]?1:-1)*len]])),btn("⇄ 反轉方向",()=>lineEdit((a,b)=>[b,a]))) } } }
   // 旋轉、翻轉
+  tgt=geo;
   {const xf=spPr&&kid(spPr,NS.a,"xfrm");
    if(xf&&ln!=="cxnSp"){ const rot=+(xf.getAttribute("rot")||0)/60000;
      const setRot=v=>shpChange(n=>{ const x=kid(spPrOf(n),NS.a,"xfrm"); v=((v%360)+360)%360; if(v)x.setAttribute("rot",String(Math.round(v*60000))); else x.removeAttribute("rot") });
      row("旋轉（度）",num(+rot.toFixed(1),setRot,15),btn("↺ 90°",()=>setRot(rot-90)),btn("↻ 90°",()=>setRot(rot+90)));
      const flip=a=>shpChange(n=>{ const x=kid(spPrOf(n),NS.a,"xfrm"); if(x.getAttribute(a)==="1")x.removeAttribute(a); else x.setAttribute(a,"1") });
-     row("翻轉",btn("左右翻轉"+(xf.getAttribute("flipH")==="1"?" ✓":""),()=>flip("flipH")),btn("上下翻轉"+(xf.getAttribute("flipV")==="1"?" ✓":""),()=>flip("flipV"))) }}
-  // 圖層
-  row("圖層",btn("最上層",()=>mvLayer("top")),btn("上移",()=>mvLayer("up")),btn("下移",()=>mvLayer("down")),btn("最下層",()=>mvLayer("bottom")),btn("☰ 全部",()=>layerSheet()));
-  row("",btn("複製",()=>mvDup()),btn("刪除",()=>mvDel()));
+     const fb=(ic,t,a)=>{ const b=btn("",()=>flip(a)); b.innerHTML=ic; b.title=t; b.className="flipB"+(xf.getAttribute(a)==="1"?" on":""); return b };
+     row("翻轉",fb('<svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9h14M5 6L2 9l3 3M13 6l3 3-3 3"/></svg>',"左右翻轉","flipH"),fb('<svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v14M6 5l3-3 3 3M6 13l3 3 3-3"/></svg>',"上下翻轉","flipV")) }}
+  tgt=null; pane.appendChild(geo); // 圖層、複製、刪除在投影片下方那一列
 }
 
 /* ============ 顏色與主題 ============ */
@@ -4090,17 +4180,24 @@ async function goto(i){
     await renderSlide(i,$("#preview"),{collect,hi:true});
     fillNotesEditor();
     // 投影片先畫出來，下面的編輯面板等畫面更新完再建，換頁才不會卡
-    const tk=++UI._paneTk; requestAnimationFrame(()=>setTimeout(()=>{ if(tk!==UI._paneTk||UI.mode!=="edit")return; if($("#tText").classList.contains("on"))buildTextPane(); else UI.textStale=true; /* 文字分頁最重（每段一個輸入框），沒打開就先不建，切過去時才建 */ buildTablePane(); buildImagePane(); buildEqPane(); buildChartPane(); buildShapePane() },0));
+    const tk=++UI._paneTk; UI.textStale=true;
+    (async()=>{ // 面板一個一個建、每個之間讓瀏覽器喘口氣；連續換頁時中間那幾頁的面板直接跳過
+      await new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0)));
+      const jobs=[()=>{ if($("#tText").classList.contains("on")){UI.textStale=false; buildTextPane()} }, buildTablePane, buildImagePane, buildEqPane, buildChartPane]; /* 文字分頁最重（每段一個輸入框），沒打開就先不建，切過去時才建；形狀面板 renderSlide 已經會建 */
+      for(const f of jobs){ if(tk!==UI._paneTk||UI.mode!=="edit")return; if(performance.now()-lastAct<200)await new Promise(r=>setTimeout(r,200)); if(tk!==UI._paneTk||UI.mode!=="edit")return; f(); await new Promise(r=>setTimeout(r,0)) }
+    })();
   }else{
     const th=$("#thumbs").children[i], src=th&&th.querySelector(".slidebox"), m=$("#rMini"), rb=$("#rBody");
     rb.scrollTop=0; const mw=rMiniW(); // 先在畫面還沒改的時候讀尺寸（便宜），之後只改不讀，瀏覽器一格畫面只排版一次
-    if(src&&src._done&&src.firstElementChild&&!src._stale){ m.replaceChildren(src.firstElementChild.cloneNode(true)); hookImages(m,true); if(mw)fitW(m,mw) }
-    else { await renderSlide(i,m,{hi:true}); rLayout() }
-    renderReader(true);
+    let c=rcGet(i)||rcMake(i,mw);
+    if(c){ for(const x of [...m.children]){ const ri=+x.dataset.ri; if(x===c)x.style.visibility=""; else if(Math.abs(ri-i)>1||isNaN(ri))x.remove(); else x.style.visibility="hidden" } if(mw)fitW(m,mw) }
+    else { await renderSlide(i,m,{hi:true}); if(m.firstElementChild)m.firstElementChild.dataset.ri=i; rLayout() }
+    renderReader(true); rcPrefetch(i);
   }
   store.set("pptxnotes.cur."+S.name,String(i));
   if(UI.mode==="edit")histSnap([S.slides[i].path,S.slides[i].notesPath]);
   prefetchSlide(i+1); prefetchSlide(i-1);
+  if(UI.mode==="edit")idleGate().then(()=>{ if(UI.mode!=="edit"||S.cur!==i)return; for(const j of [i+1,i-1]){const sl=S.slides[j]; if(sl)histSnap([sl.path,sl.notesPath])} }); // 前後頁的「上一步」起點先在閒置時記好，翻過去時不用當下做
 }
 function fillNotesEditor(){
   const ta=$("#notesEdit"); ta.value=S.slides[S.cur].notes.join("\n");
@@ -4467,8 +4564,8 @@ function effOf(slide,sp,p,runEl){
 const IC_PLUS='<svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ><path d=\"M9 3v12M3 9h12\"/></svg>';
 const IC_TRASH='<svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ><path d=\"M3 5h12M7 5V3h4v2M5 5l1 10h6l1-10\"/></svg>';
 const IC_CHEV=['<svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ><path d=\"M4 11l5-5 5 5\"/></svg>','<svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ><path d=\"M4 7l5 5 5-5\"/></svg>'];
-let RIB_MIN=store.get("pptxnotes.rib",window.innerWidth<=700?"min":"full")==="min";
-function setRibMin(v){RIB_MIN=v;store.set("pptxnotes.rib",v?"min":"full");for(const r of [TR,TB]){r.el.classList.toggle("min",v)}syncRibTg()}
+let RIB_MIN=store.get("pptxnotes.rib2","min")==="min"; // 預設只留常用的一列
+function setRibMin(v){RIB_MIN=v;store.set("pptxnotes.rib2",v?"min":"full");for(const r of [TR,TB]){r.el.classList.toggle("min",v)}syncRibTg()}
 function syncRibTg(){[TR.el,TB.el].flatMap(e=>[...e.querySelectorAll(".tg")]).forEach(b=>{b.innerHTML=IC_CHEV[RIB_MIN?1:0];b.title=RIB_MIN?"展開工具列":"收合工具列"})}
 function makeRibbon(opts){
   const el=document.createElement("div"); el.className="ribbon off"+(RIB_MIN?" min":"");
@@ -4493,7 +4590,6 @@ function makeRibbon(opts){
   zh.onchange=()=>fmt(r=>setFontOn(r,"ea",zh.value)); en.onchange=()=>fmt(r=>{setFontOn(r,"latin",en.value)});
   sz.onchange=()=>fmt(r=>r.setAttribute("sz",String(Math.round(+sz.value*100))));
   const step=d=>{const e=eff();if(!e)return;const cur=e.sz;let n=d>0?SIZES.find(v=>v>cur):[...SIZES].reverse().find(v=>v<cur);if(n)fmt(r=>r.setAttribute("sz",String(n*100)))};
-  btn(r1,"A<small>▲</small>","放大字級",()=>step(1)); btn(r1,"A<small>▼</small>","縮小字級",()=>step(-1));
   // 第二列（折疊時仍顯示）：粗斜底線、顏色、對齊、折疊鈕
   const r2=row();
   const bB=btn(r2,"<b>B</b>","粗體",()=>{const e=eff();if(e)fmt(r=>r.setAttribute("b",e.b?"0":"1"))});
@@ -4504,7 +4600,8 @@ function makeRibbon(opts){
   const al={};
   const ico=d=>`<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="${d}"/></svg>`;
   for(const [v,t,ti] of [["l",ico("M2 4h14M2 8h9M2 12h14M2 16h9"),"靠左對齊"],["ctr",ico("M2 4h14M5 8h8M2 12h14M5 16h8"),"置中對齊"],["r",ico("M2 4h14M7 8h9M2 12h14M7 16h9"),"靠右對齊"]])al[v]=btn(r2,t,ti,()=>{const ps=st.getParas();ps.forEach(p=>setAlignOn(p,v));changed()});
-  const tg=btn(r2,"","展開／收合工具列",()=>setRibMin(!RIB_MIN)); tg.classList.add("tg");
+  sep(r2); btn(r2,"A<small>▲</small>","放大字級",()=>step(1)); btn(r2,"A<small>▼</small>","縮小字級",()=>step(-1));
+  const tg=btn(r2,"","更多格式：字型、項目符號、縮排、段落順序",()=>setRibMin(!RIB_MIN)); tg.classList.add("tg");
   // 第三列：符號、縮排、順序（僅文字框；折疊時隱藏）
   let listSel=null,wholeBtn=null;
   if(opts.structure){
@@ -4582,14 +4679,16 @@ function markerOf(slide,sp,p){
   if(b.k==="char")return dingbat(b.ch,b.font); if(b.k==="num")return "#"; return "";
 }
 function buildTextPane(){ UI.textStale=false;
-  const pane=$("#pText"); const top=pane.scrollTop; pane.innerHTML=""; pane.appendChild(TR.el); {const fh=document.createElement("div");fh.className="fhint";fh.textContent="先選取文字再按格式，只會改選取的部分；沒有選取時改整個段落。";pane.appendChild(fh)}
+  const pane=$("#pText"); const top=pane.scrollTop; pane.innerHTML=""; pane.appendChild(TR.el); TR.el.title="先選取文字再按格式，只會改選取的部分；沒有選取時改整個段落";
   const slide=S.slides[S.cur]; const boxes=UI.textBoxes.filter(sp=>shapeParas(sp).length);
   if(!boxes.length){const h=document.createElement("div");h.className="hint";h.textContent="這一頁沒有可編輯的文字框。";pane.appendChild(h);TR.setTarget({slide,sp:null,p:null,getParas:()=>[]});return}
-  let focusTa=null;
+  let focusTa=null, empties=[];
   boxes.forEach((sp,si)=>{
-    const info=phInfo(sp); const name={title:"標題",ctrTitle:"標題",subTitle:"副標題",body:"內文",obj:"內容"}[info?.type]||(info?"文字":"文字方塊");
-    const w=document.createElement("div"); w.className="shape";
-    const lab=document.createElement("label"); lab.textContent=`${name} ${si+1}`; w.appendChild(lab);
+    const info=phInfo(sp), k=shpKind(sp); const name={title:"標題",ctrTitle:"標題",subTitle:"副標題",body:"內文",obj:"內容",sldNum:"頁碼",ftr:"頁尾",dt:"日期"}[info?.type]||(info?"文字":k==="形狀"?"形狀・"+(geomName(sp)||"圖形"):k==="表格"?"表格":"文字方塊");
+    const w=document.createElement("div"); w.className="shape"+(sp===UI.mvNode?" cur":""); w._sp=sp;
+    const lab=document.createElement("label"); lab.innerHTML=k==="形狀"?`<i class="si">${shpIconOf(sp)}</i>`:""; lab.append(name); lab.title="點一下在投影片上選取";
+    lab.onclick=()=>{ if(!sp.parentNode)return; UI.mvNode=sp; UI.mvOn=false; mvShow($("#preview .slide")); pane.querySelectorAll(".shape.cur").forEach(x=>x.classList.remove("cur")); w.classList.add("cur") };
+    if(name==="文字方塊")lab.hidden=true; /* 一般文字方塊不用標題，畫面少一行 */ w.appendChild(lab); if(!shpText(sp)&&!(UI.pendingFocus&&UI.pendingFocus.si===si)){ w.hidden=!UI.showEmptyTx; empties.push(w) }
     const paras=shapeParas(sp);
     paras.forEach((p,pi)=>{
       const row=document.createElement("div"); row.className="prow2"; row.style.marginLeft=Math.min(paraLvl(p),5)*14+"px";
@@ -4620,6 +4719,8 @@ function buildTextPane(){ UI.textStale=false;
     });
     pane.appendChild(w);
   });
+  if(empties.length){ const b=document.createElement("button"); b.type="button"; b.className="txEmpty"; const upd=()=>{b.textContent=UI.showEmptyTx?`收起 ${empties.length} 個空白文字框`:`顯示 ${empties.length} 個空白文字框`}; upd();
+    b.onclick=()=>{ UI.showEmptyTx=!UI.showEmptyTx; empties.forEach(w=>{w.hidden=!UI.showEmptyTx}); upd(); refitAllTa() }; pane.appendChild(b) }
   pane.scrollTop=top;
   if(focusTa){UI.pendingFocus=null;focusTa.focus({preventScroll:true})}
   else if(TR.st.sp&&!boxes.includes(TR.st.sp)){TR.setTarget({sp:null,p:null,getParas:()=>[]})}
@@ -5291,23 +5392,35 @@ $("#preview").addEventListener("click",e=>{
   const chb=e.target.closest("[data-chart]");
   if(chb){ showTab("chart"); const ci=+chb.dataset.chart; setTimeout(()=>{const hs=$("#pChart").querySelectorAll("[data-ch]"); const w=hs[ci]; if(!w)return; w.scrollIntoView({block:"nearest"}); w.classList.add("hl"); setTimeout(()=>w.classList.remove("hl"),1200)},30) }
 });
-function renderReader(noScroll){
-  const body=$("#rBody"); if(!noScroll)body.scrollTop=0; body.innerHTML="";
-  const lines=S.slides[S.cur].notes;
-  const first=lines.filter(t=>t.trim());
-  if(!first.length){const d=document.createElement("div");d.className="none";d.textContent="這一頁沒有講稿。";body.appendChild(d)}
-  else for(const t of lines){const p=document.createElement("p");p.textContent=t.replace(/↵/g,"\n")||" ";body.appendChild(p)}
-  // 下一頁提示：縮圖＋講稿開頭
-  const ni=S.cur+1;
+/* 閱讀模式的講稿：每頁一個區塊疊在同一格；前後頁在閒置時先排好版藏起來（高度 0），翻頁時只切換顯示 */
+function rPage(i,lazyThumb){
+  const pg=document.createElement("div"); pg.className="rPg"; pg.dataset.ri=i;
+  const lines=S.slides[i].notes, first=lines.filter(t=>t.trim());
+  if(!first.length){const d=document.createElement("div");d.className="none";d.textContent="這一頁沒有講稿。";pg.appendChild(d)}
+  else for(const t of lines){const p=document.createElement("p");p.textContent=t.replace(/↵/g,"\n")||" ";pg.appendChild(p)}
+  const ni=i+1; // 下一頁提示：縮圖＋講稿開頭
   if(ni<S.slides.length){ const nx=document.createElement("div"); nx.className="rNext"; nx.title="點一下到下一頁";
-    const sb=document.createElement("div"); sb.className="slidebox"; const th=$("#thumbs").children[ni], src=th&&th.querySelector(".slidebox");
-    if(src&&src.firstElementChild){ sb.appendChild(src.firstElementChild.cloneNode(true)); requestAnimationFrame(()=>fit(sb)) } else renderSlide(ni,sb).catch(()=>{});
+    const sb=document.createElement("div"); sb.className="slidebox"; sb.style.aspectRatio=S.size.cx+"/"+S.size.cy;
+    const put=()=>{ const th=$("#thumbs").children[ni], src=th&&th.querySelector(".slidebox");
+      if(src&&src.firstElementChild){ sb.appendChild(src.firstElementChild.cloneNode(true)); if(sb.isConnected)fit(sb); else sb._fit=1 } else renderSlide(ni,sb).catch(()=>{}) };
+    if(lazyThumb)(async()=>{ await idleGate(); if(sb.isConnected&&!sb.firstElementChild)put() })(); else put(); // 當下翻到的頁：縮圖等停下來再放，翻頁當下少排一份投影片
     const tx=document.createElement("div"); const nl=S.slides[ni].notes.filter(t=>t.trim()); const est=estSec(ni);
     tx.innerHTML=`<b>下一頁（第 ${ni+1} 頁）${est?"・約 "+fmtDur(est):""}</b><div class="tx"></div>`; tx.querySelector(".tx").textContent=nl.length?nl.join(" ").replace(/↵/g," ").slice(0,120):"（沒有講稿）";
-    nx.append(sb,tx); nx.onclick=()=>goto(ni); body.appendChild(nx) }
-  else { const d=document.createElement("div"); d.className="rNext"; d.style.cursor="default"; d.textContent="這是最後一頁。"; body.appendChild(d) }
+    nx.append(sb,tx); nx.onclick=()=>goto(ni); pg.appendChild(nx) }
+  else { const d=document.createElement("div"); d.className="rNext"; d.style.cursor="default"; d.textContent="這是最後一頁。"; pg.appendChild(d) }
+  return pg }
+function rStack(){ const body=$("#rBody"); let st=body.firstElementChild; if(!st||!st.classList.contains("rStack")){ st=document.createElement("div"); st.className="rStack"; body.replaceChildren(st) } return st }
+function renderReader(noScroll){
+  const body=$("#rBody"), st=rStack(); if(!noScroll)body.scrollTop=0;
+  let pg=null; for(const x of st.children)if(+x.dataset.ri===S.cur)pg=x;
+  if(!pg){ pg=rPage(S.cur,true); st.appendChild(pg) }
+  for(const x of [...st.children]){ if(x===pg)x.classList.remove("rHid","rPre"); else if(Math.abs(+x.dataset.ri-S.cur)>1)x.remove(); else x.classList.add("rHid") }
+  for(const sb of pg.querySelectorAll(".slidebox"))if(sb._fit){sb._fit=0; fit(sb)}
   tmUpdate();
 }
+function rPagePrefetch(j){ if(j<0||j>=S.slides.length)return; const st=rStack(); for(const x of st.children)if(+x.dataset.ri===j)return;
+  const pg=rPage(j,false); pg.classList.add("rPre"); st.appendChild(pg); for(const sb of pg.querySelectorAll(".slidebox"))if(sb._fit){sb._fit=0; fit(sb)}
+  void pg.offsetHeight; requestAnimationFrame(()=>{ if(pg.classList.contains("rPre")){pg.classList.remove("rPre"); if(+pg.dataset.ri!==S.cur)pg.classList.add("rHid")} }) }
 /* 預估時間：中文每分鐘約 N 字（可調），英文約每分鐘 130 個字 */
 function estSec(i){ const t=(S.slides[i].notes||[]).join("\n"); const cjk=(t.match(/[\u3400-\u9fff\uf900-\ufaff\u3040-\u30ff\uac00-\ud7af]/g)||[]).length; const en=(t.replace(/[\u3400-\u9fff]/g," ").match(/[A-Za-z0-9][A-Za-z0-9'’.\-]*/g)||[]).length;
   return Math.round(cjk/(TM.rate/60)+en/(130/60)) }
@@ -5356,7 +5469,7 @@ $("#tmSet").onclick=()=>{
   m.querySelector("#fsR").oninput=e=>{ nsize=+e.target.value; applySize(); fsSync() };
   m.querySelector("[data-r]").onclick=()=>{ $("#tmReset").click(); m.remove() };
   // 目標時間、語速：改了就生效（不用再按「完成」）
-  const saveTm=()=>{ const t=+m.querySelector("#tmT").value||0, r=+m.querySelector("#tmR").value||220; TM.target=Math.max(0,t); TM.rate=Math.max(60,Math.min(600,r)); store.set("pptxnotes.tmTarget",String(TM.target)); store.set("pptxnotes.rate",String(TM.rate)); tmUpdate.k=null; tmUpdate() };
+  const saveTm=()=>{ const t=+m.querySelector("#tmT").value||0, r=+m.querySelector("#tmR").value||220; TM.target=Math.max(0,t); TM.rate=Math.max(60,Math.min(600,r)); $("#rBody").replaceChildren(); if(UI.mode==="read")renderReader(true); store.set("pptxnotes.tmTarget",String(TM.target)); store.set("pptxnotes.rate",String(TM.rate)); tmUpdate.k=null; tmUpdate() };
   m.querySelector("#tmT").onchange=saveTm; m.querySelector("#tmR").onchange=saveTm;
   placeMenu(m,$("#rOpt"));
 };
@@ -5364,6 +5477,7 @@ function setMode(m){
   UI.mode=m; document.body.classList.toggle("reading",m==="read");
   $("#mEdit").classList.toggle("on",m==="edit"); $("#mRead").classList.toggle("on",m==="read");
   if(m==="read")requestWake(); else releaseWake();
+  if(m==="read"){$("#rMini").replaceChildren(); $("#rBody").replaceChildren()} // 編輯過的頁面要重新複製
   goto(S.cur).then(()=>{fit($("#preview"));window.rApply&&rApply()});
 }
 let wake=null;
@@ -5513,7 +5627,7 @@ const wheelFlip=(()=>{ let acc=0,last=0,lastAbs=0,hold=0,holdT=0,tgt=null,raf=0;
 $("#rSlide").addEventListener("wheel",e=>{ if(UI.mode!=="read"||e.ctrlKey||e.metaKey||!S.slides||!S.slides.length)return; e.preventDefault(); wheelFlip(e) },{passive:false});
 /* 字級與深色 */
 let nsize=Math.max(14,Math.min(72,+store.get("pptxnotes.fs",14)||14)); // 預設最小（14）；之後記住上次選的
-function applySize(save=true){ if(!applySize.q)applySize.q=requestAnimationFrame(()=>{applySize.q=0; const rb=$("#rBody"); if(rb)rb.style.setProperty("--notes-size",nsize+"px")}); /* 只設在講稿區：設在整頁會讓所有縮圖一起重算樣式 */ if(save)debounce("fsSave",()=>store.set("pptxnotes.fs",nsize),400)}
+function applySize(save=true){ if(!applySize.q)applySize.q=requestAnimationFrame(()=>{applySize.q=0; let st=$("#nszRule"); if(!st){st=document.createElement("style"); st.id="nszRule"; document.head.appendChild(st)} document.querySelectorAll("#rBody .rPg.rHid,#rBody .rPg.rPre").forEach(x=>x.remove()); /* 先拿掉預先排好的前後頁，免得每調一次字級要重排三頁；停下來後會再補 */ st.textContent=`#rBody .rPg>p{font-size:${nsize}px}`; if(UI.mode==="read")rcPrefetch(S.cur)}); /* 用一條只對講稿段落的規則：改繼承的值會讓下一頁縮圖裡上百個元素一起重算樣式 */ /* 只設在講稿區：設在整頁會讓所有縮圖一起重算樣式 */ if(save)debounce("fsSave",()=>store.set("pptxnotes.fs",nsize),400)}
 $("#fMinus").onclick=()=>{nsize=Math.max(14,nsize-2);applySize()};
 $("#fPlus").onclick=()=>{nsize=Math.min(72,nsize+2);applySize()};
 applySize(false);
@@ -5556,11 +5670,25 @@ applyDark(store.get("pptxnotes.dark","0")==="1");
 function rMiniW(){ const sl=$("#rSlide"); if(!S.slides||!S.slides.length||!document.body.classList.contains("reading"))return 0;
   const ph=sl.clientHeight; if(sl.classList.contains("off")||ph<=0)return 0; const ar=S.size.cx/S.size.cy; return Math.max(40,Math.min(sl.clientWidth-16,(ph-8)*ar)) }
 /* 已知寬度時直接縮放，不再去讀畫面尺寸 */
-function fitW(host,bw){ const el=host.querySelector(".slide"); if(!el)return; const w=S.size.cx/EMU_PT,h=S.size.cy/EMU_PT, k=bw/w; host.style.width=bw+"px"; el._k=String(k); el.style.transform=`scale(${k})`; el.style.setProperty("--k",k); host.style.height=(h*k)+"px" }
+function fitW(host,bw){ const w=S.size.cx/EMU_PT,h=S.size.cy/EMU_PT, k=bw/w, ks=String(k); host.style.width=bw+"px"; host.style.height=(h*k)+"px";
+  for(const el of host.children){ if(!el.classList.contains("slide")||el._k===ks)continue; el._k=ks; el.style.transform=`scale(${k})`; el.style.setProperty("--k",k) } }
+/* 閱讀模式：前後頁先在背景排好版、藏起來，翻頁時只要切換顯示，不用當下重新排版 */
+function rcGet(i){ for(const x of $("#rMini").children)if(+x.dataset.ri===i)return x; return null }
+function rcMake(i,bw){ const th=$("#thumbs").children[i], src=th&&th.querySelector(".slidebox"); if(!(src&&src._done&&src.firstElementChild&&!src._stale))return null;
+  const c=src.firstElementChild.cloneNode(true); c.dataset.ri=i; c.style.visibility="hidden"; c._k="";
+  if(bw){ const k=bw/(S.size.cx/EMU_PT); c._k=String(k); c.style.transform=`scale(${k})`; c.style.setProperty("--k",k) }
+  $("#rMini").appendChild(c); hookImages(c,true); return c }
+function rcPrefetch(i){ const tk=rcPrefetch.tk=(rcPrefetch.tk||0)+1;
+  (async()=>{ for(const j of [i+1,i-1]){ if(j<0||j>=S.slides.length)continue; await idleGate(); if(tk!==rcPrefetch.tk||UI.mode!=="read")return;
+    if(!rcGet(j))rcMake(j,rMiniW()); await idleGate(); if(tk!==rcPrefetch.tk||UI.mode!=="read")return; rPagePrefetch(j) } })() }
 function rLayout(){ const w=rMiniW(); if(w)fitW($("#rMini"),w) }
 (function(){
   const sl=$("#rSlide"), dv=$("#rDiv"), rd=$("#reader"); let h=+store.get("pptxnotes.rPaneH","170"); if(!(h>=0))h=170;
-  const setH=v=>{ if(rd.clientHeight>0)v=Math.min(v,Math.max(120,rd.clientHeight*0.75)); v=Math.max(0,v); if(v<36)v=0; sl.classList.toggle("off",v===0); if(v>0)rd.style.setProperty("--rPaneH",v+"px"); h=v; return v };
+  const avail=()=>{ const top=(sl.classList.contains("off")?dv:sl).getBoundingClientRect().top; return rd.getBoundingClientRect().bottom-top-dv.offsetHeight }; // 投影片最多能多高（講稿完全收起）
+  const setH=v=>{ v=Math.max(0,v); if(v<36)v=0; let full=false;
+    if(rd.clientHeight>0){ const a=avail(); if(a>0&&v>a-48){full=true;v=a} }
+    else full=v>=99999;
+    sl.classList.toggle("off",v===0); rd.classList.toggle("nOff",full); sl.style.height=v>0&&!full?v+"px":""; /* 直接設高度：設在外層的變數會讓裡面所有投影片元素重算樣式 */ h=full?99999:v; return v };
   window.rApply=()=>{ setH(h); rLayout() }; setH(h);
   let y0=0,h0=0;
   dv.addEventListener("pointerdown",e=>{ e.preventDefault(); dv.setPointerCapture(e.pointerId); dv.classList.add("drag"); y0=e.clientY; h0=sl.classList.contains("off")?0:sl.clientHeight });
