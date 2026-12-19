@@ -361,7 +361,7 @@ body.fsOn #mvPad,body.fsOn #cornerNote{display:none}
   #side{max-width:none;border-left:0;border-top:1px solid var(--line);min-width:0}
   #stage{flex:none;padding:8px}
   #eDiv{width:auto;height:12px;cursor:row-resize;border-left:0;border-top:0;border-bottom:1px solid var(--line);position:relative}
-  #eDiv::before{content:"";position:absolute;left:0;right:0;top:-8px;bottom:-8px} /* 看起來細，但可按範圍比較大 */
+  #eDiv::before{content:"";position:absolute;left:0;right:0;top:-5px;bottom:-5px} /* 看起來細，但可按範圍比較大 */
   #stage{padding-bottom:1px!important} /* 翻頁按鈕的圖示下方本身有約 7px 空白，加上這 1px，看起來和投影片上方的 8px 一樣 */
   #eDiv i{width:44px;height:5px}
   body.sideW #side{flex:1;width:auto}
@@ -473,12 +473,6 @@ body.fsOn #mvPad,body.fsOn #cornerNote{display:none}
 #pText .shape.cur{border-left-color:var(--accent)}
 .txEmpty{display:block;width:100%;height:40px;margin:6px 0 12px;border:1px dashed var(--line);border-radius:10px;background:none;color:var(--sub);font-size:14px}
 
-.thumb.secStart{padding-top:22px} .thumb.secStart .no{top:26px} .thumb.secStart .has{top:28px}
-.thumb .secH{position:absolute;left:6px;right:6px;top:3px;font-size:12px;font-weight:600;color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:16px}
-@media (max-width:900px) and (orientation:portrait),(max-width:700px){
-  .thumb.secStart{padding-top:2px} .thumb.secStart .no{top:4px} .thumb.secStart .has{top:6px}
-  .thumb .secH{top:auto;bottom:6px;right:auto;max-width:calc(100% - 12px);z-index:2;background:var(--accent);color:#fff;border-radius:4px;padding:0 5px;font-size:10.5px;font-weight:500}
-}
 .rSec{font-size:13px;color:var(--sub);margin:0 0 10px;letter-spacing:.02em}
 .rSecN{font-size:12.5px;color:var(--accent);font-weight:600;margin-bottom:2px}
 
@@ -493,6 +487,43 @@ body.fsOn #mvPad,body.fsOn #cornerNote{display:none}
 .bgCus{position:relative;display:flex;align-items:center;justify-content:center;color:var(--sub);font-size:18px;cursor:pointer;overflow:hidden}
 .bgCus input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .bgMenu [data-rm]{color:var(--text)!important} .bgMenu .tip{font-size:12px;color:var(--sub);margin:6px 2px 0;line-height:1.5}
+
+/* 分節標題：灰色小標題列；折疊時變成一條圓角的列 */
+.thumb.secStart{padding-top:26px}
+.thumb .secH{position:absolute;z-index:2;white-space:nowrap;overflow:hidden;line-height:1.2;display:flex;align-items:center;gap:6px;cursor:pointer;top:2px;left:2px;right:2px;height:22px;padding:0 6px;border-radius:6px;color:var(--sub);font-weight:600;font-size:12px}
+.thumb .secH:hover{background:var(--bg)}
+.thumb .secH i{font-style:normal;display:flex;flex:none;transition:transform .15s;transform:rotate(90deg)}
+.thumb.secColl .secH i{transform:none}
+.thumb .secH span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.thumb .secH small{flex:none;font-weight:400;font-size:11px;color:var(--sub);opacity:.8}
+.thumb .secH.cur{color:var(--text)}
+#thumbs .thumb.secHide{display:none}
+.thumb.secColl{padding:0;margin-bottom:6px;border:0}
+.thumb.secColl>:not(.secH){display:none}
+.thumb.secColl .secH{position:static;height:28px;background:var(--bg);border:1px solid var(--line)}
+#thumbs .thumb.secColl{contain-intrinsic-size:auto 28px}
+.thumb.secStart.cur{border-color:transparent} .thumb.secStart.cur .slidebox{box-shadow:0 0 0 2px var(--accent)}
+.thumb.secStart .no{top:30px} .thumb.secStart .has{top:32px}
+@media (max-width:900px) and (orientation:portrait),(max-width:700px){
+  .thumb.secStart{padding-top:2px} .thumb.secStart .no{top:4px} .thumb.secStart .has{top:6px}
+  .thumb .secH{top:auto;bottom:5px;left:5px;right:auto;max-width:calc(100% - 10px);height:18px;padding:0 6px 0 4px;gap:3px;background:rgba(0,0,0,.62);color:#fff;font-size:10.5px;font-weight:500;border-radius:5px}
+  .thumb .secH small{display:none}
+  .thumb .secH.cur{color:#fff}
+  .thumb.secColl{width:76px;height:auto;align-self:stretch;margin:0}
+  .thumb.secColl .secH{position:absolute;inset:0;height:auto;max-width:none;flex-direction:column;justify-content:center;gap:2px;padding:4px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;text-align:center}
+  .thumb.secColl .secH span{flex:none;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:11.5px;line-height:1.25}
+  .thumb.secColl .secH small{display:block;color:var(--sub)}
+}
+.thumb.mLay{margin-left:14px}
+body.masterMode #mRead,body.masterMode #tNotes,body.masterMode #pNotes{display:none!important}
+#mBar{display:none;align-items:center;gap:10px;padding:6px 12px;background:#fff4d6;color:#6b4e00;font-size:14px;border-bottom:1px solid #f0d58a}
+#mBar span{flex:1;min-width:0}
+#mBar button{height:34px;padding:0 16px;border-radius:8px;border:0;background:var(--accent);color:#fff;font-size:14px;flex:none}
+body.masterMode #mBar{display:flex}
+html.dark #mBar,body.dark #mBar{background:#3a3220;color:#f3dc9b;border-color:#5a4a20}
+
+.slide .mPh{outline:calc(1.2px / var(--k,1)) dashed #9aa4b2;outline-offset:0}
+.slide .mPh::after{content:attr(data-phn);position:absolute;left:calc(4px / var(--k,1));top:calc(2px / var(--k,1));font:calc(11px / var(--k,1)) system-ui,sans-serif;color:#8a94a3;pointer-events:none;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -515,7 +546,7 @@ body.fsOn #mvPad,body.fsOn #cornerNote{display:none}
   <button id="btnPdf" class="ib" title="匯出 PDF"><b style="font-size:12px">PDF</b></button>
   <button id="btnInfo" class="ib" title="圖示說明"><b style="font-family:Georgia,serif;font-style:italic">i</b></button>
   <button id="btnMore" class="ib" title="更多"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ><circle cx="4" cy="9" r="1"/><circle cx="9" cy="9" r="1"/><circle cx="14" cy="9" r="1"/></svg></button>
-  <div id="moreMenu"><div class="mmH">匯出</div><button id="mmPdf"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2h7l3 3v11H4z"/><path d="M11 2v3h3"/><path d="M7 10h4M7 13h4"/></svg><span>匯出 PDF<small>這份簡報</small></span></button><button id="mmBatch"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h7l3 3v9H6z"/><path d="M3 7v10h9"/></svg><span>批量轉 PDF<small>一次選多個 .pptx</small></span></button><div class="mmH">編輯</div><button id="mmGF"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 15L7.5 3h1L13 15M5 11h6"/></svg><span>全域字型<small>整份簡報一起換字型</small></span></button><button id="mmPad" class="tg"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v14M2 9h14M9 2l-2 2M9 2l2 2M9 16l-2-2M9 16l2-2M2 9l2-2M2 9l2 2M16 9l-2-2M16 9l-2 2"/></svg><span>移動方向鍵<small>移動物件時顯示方向按鈕</small></span><b class="sw"></b></button><div class="mmH">顯示</div><button id="mmDark" class="tg"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 11.5A6 6 0 016.5 3.5a6 6 0 108 8z"/></svg><span>深色模式</span><b class="sw"></b></button><button id="mmCenter" class="tg"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="2" width="12" height="14" rx="1.5"/><rect x="5.5" y="6.5" width="7" height="5" rx=".5"/></svg><span>收起編輯區時置中<small>投影片放在畫面中間</small></span><b class="sw"></b></button><div class="mmSep"></div><button id="mmInfo"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="7"/><path d="M9 8v5M9 5.5v.1"/></svg><span>圖示說明<small>每個按鈕是做什麼的</small></span></button></div>
+  <div id="moreMenu"><div class="mmH">匯出</div><button id="mmPdf"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2h7l3 3v11H4z"/><path d="M11 2v3h3"/><path d="M7 10h4M7 13h4"/></svg><span>匯出 PDF<small>這份簡報</small></span></button><button id="mmBatch"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h7l3 3v9H6z"/><path d="M3 7v10h9"/></svg><span>批量轉 PDF<small>一次選多個 .pptx</small></span></button><div class="mmH">編輯</div><button id="mmMaster"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="3" width="13" height="10" rx="1.5"/><path d="M2.5 6h13M5 16h8"/></svg><span>母片設定<small>每一頁共用的背景、logo、頁尾</small></span></button><button id="mmGF"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 15L7.5 3h1L13 15M5 11h6"/></svg><span>全域字型<small>整份簡報一起換字型</small></span></button><button id="mmPad" class="tg"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v14M2 9h14M9 2l-2 2M9 2l2 2M9 16l-2-2M9 16l2-2M2 9l2-2M2 9l2 2M16 9l-2-2M16 9l-2 2"/></svg><span>移動方向鍵<small>移動物件時顯示方向按鈕</small></span><b class="sw"></b></button><div class="mmH">顯示</div><button id="mmDark" class="tg"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 11.5A6 6 0 016.5 3.5a6 6 0 108 8z"/></svg><span>深色模式</span><b class="sw"></b></button><button id="mmCenter" class="tg"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="2" width="12" height="14" rx="1.5"/><rect x="5.5" y="6.5" width="7" height="5" rx=".5"/></svg><span>收起編輯區時置中<small>投影片放在畫面中間</small></span><b class="sw"></b></button><div class="mmSep"></div><button id="mmInfo"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="7"/><path d="M9 8v5M9 5.5v.1"/></svg><span>圖示說明<small>每個按鈕是做什麼的</small></span></button></div>
   <div id="gf" hidden><div class="card">
   <h3>全域字型</h3>
   <p class="sub">一次改整份簡報所有投影片、版面、母片與佈景主題的字型。選「不變」就保留原本的字型。可以用上方「上一步」還原。</p>
@@ -543,6 +574,7 @@ body.fsOn #mvPad,body.fsOn #cornerNote{display:none}
 <input type="file" id="insImg" accept="image/*" hidden>
   <input type="file" id="file" accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation" hidden>
 </header>
+<div id="mBar"><span>母片設定中：這裡的改動會套用到所有使用這個母片或版面的頁面</span><button id="mDone">完成</button></div>
 
 <div id="empty">
   <div class="drop">
@@ -1848,7 +1880,8 @@ function setMasterCtx(mp){
   S.ctxPath=mp; S.masterPath=mp||""; S.master=m?m.doc:null; S.masterRels=m?m.rels:{}; S.theme=m?m.theme:null; S.themePath=m?m.themePath:null;
   S.clrMap=m?m.clrMap:{bg1:"lt1",tx1:"dk1",bg2:"lt2",tx2:"dk2"};
 }
-function setCtxForSlide(sl){const l=sl&&sl.layoutPath&&S.layouts[sl.layoutPath]; if(l)setMasterCtx(l.masterPath)}
+function setCtxForSlide(sl){ if(sl&&sl.masterPath){setMasterCtx(sl.masterPath);return} return setCtxForSlide0(sl) }
+function setCtxForSlide0(sl){const l=sl&&sl.layoutPath&&S.layouts[sl.layoutPath]; if(l)setMasterCtx(l.masterPath)}
 async function openPptx(buf,name,id,draft){
   const zip=await JSZip.loadAsync(buf);
   const origNames=new Set(Object.keys(zip.files));
@@ -2135,11 +2168,11 @@ function renameEl(el,name){ // endParaRPr → rPr 時改名
 }
 function insertBeforeEnd(p,node,endPr){ if(endPr&&endPr.parentNode===p)p.insertBefore(node,endPr); else p.appendChild(node) }
 
-function markDirty(path){S.dirty.add(path);S.changed=true;$("#dirty").style.display="inline";$("#btnSave").disabled=false; if(!H.lock)histLater(path); scheduleDraft()}
+function markDirty(path){S.dirty.add(path); if(/^ppt\/(slideMasters|slideLayouts)\//.test(path)&&S.deco&&S.deco.clear)S.deco.clear();S.changed=true;$("#dirty").style.display="inline";$("#btnSave").disabled=false; if(!H.lock)histLater(path); scheduleDraft()}
 /* ---- 上一步／下一步：每一步只存「被改的那個 XML 部件」的前後文字；步數與總容量都有上限 ---- */
 const H={undo:[],redo:[],bytes:0,max:50,maxBytes:30e6,lock:false,snap:new Map(),win:700,pend:new Set(),pt:0};
 const ser=d=>new XMLSerializer().serializeToString(d);
-const histTracked=p=>/^ppt\/(slides|notesSlides|charts)\/[^\/]+\.xml$/.test(p);
+const histTracked=p=>/^ppt\/(slides|notesSlides|charts|slideMasters|slideLayouts)\/[^\/]+\.xml$/.test(p);
 function histInit(){H.pend.clear();clearTimeout(H.pt);H.undo=[];H.redo=[];H.bytes=0;H.snap=new Map();updateUndoUI()}
 function histSnap(paths){for(const p of paths){if(p&&!H.snap.has(p)){const d=S.xml.get(p);if(d)H.snap.set(p,ser(d))}}}
 function histSize(e){return e.parts.reduce((n,x)=>n+x.before.length+x.after.length,0)}
@@ -2174,7 +2207,7 @@ async function histApply(e,useBefore){
       const nd=new DOMParser().parseFromString(str,"application/xml");
       doc.replaceChild(doc.importNode(nd.documentElement,true),doc.documentElement);
       H.snap.set(part.path,str); markDirty(part.path);
-      if(!histTracked(part.path))global=true;
+      if(!histTracked(part.path)||/slideMasters|slideLayouts/.test(part.path))global=true;
     }
   }finally{H.lock=false}
   let idx=-1;
@@ -2339,6 +2372,9 @@ function fixSections(){
   for(const sc of secs)if(!used.has(sc)){ const n=sc.cloneNode(false); n.appendChild(pres.createElementNS(P14,"p14:sldIdLst")); out.push(n) }
   while(sl.firstChild)sl.removeChild(sl.firstChild); for(const n of out)sl.appendChild(n);
 }
+/* 分節折疊：記在這台裝置上，每個檔案分開記 */
+function secCollSet(){ if(!S._secColl||S._secColl.f!==S.name){ let a=[]; try{a=JSON.parse(store.get("pptxnotes.secColl."+S.name,"[]"))||[]}catch(e){} S._secColl=new Set(a); S._secColl.f=S.name } return S._secColl }
+function secCollSave(){ store.set("pptxnotes.secColl."+S.name,JSON.stringify([...secCollSet()])) }
 /* 分節（只顯示）：每一頁屬於哪一節 */
 function sectionsInfo(){ const pres=presDoc(); const sl=pres&&[...pres.getElementsByTagNameNS(P14,"sectionLst")][0]; if(!sl||!S.slides)return null;
   const idOf=new Map(); S.slides.forEach((s,i)=>{ const e=sldIdOf(s); if(e)idOf.set(e.getAttribute("id"),i) });
@@ -2346,19 +2382,33 @@ function sectionsInfo(){ const pres=presDoc(); const sl=pres&&[...pres.getElemen
   for(const sc of sl.getElementsByTagNameNS(P14,"section")){ const idx=[...sc.getElementsByTagNameNS(P14,"sldId")].map(x=>idOf.get(x.getAttribute("id"))).filter(i=>i!=null).sort((a,b)=>a-b); if(!idx.length)continue;
     const o={name:sc.getAttribute("name")||"未命名的節",idx,no:secs.length+1}; secs.push(o); idx.forEach(i=>{per[i]=o}) }
   return secs.length?{secs,per}:null }
+/* 母片設定：暫時把頁面清單換成「母片＋用到的版面」，沿用一般的編輯功能；完成時換回來 */
+function layoutName(doc){ const c=path(doc.documentElement,"p:cSld"); return (c&&c.getAttribute("name"))||"版面" }
+async function enterMaster(){ if(UI.master||!S.slides||!S.slides.length)return; if(UI.mode==="read")setMode("edit"); histFlush();
+  const used=[...new Set(S.slides.map(x=>x.layoutPath).filter(l=>l&&S.layouts[l]))], cur=S.slides[S.cur], list=[];
+  for(const mp of [...new Set(used.map(l=>S.layouts[l].masterPath).filter(Boolean))]){ const m=S.masters[mp]; if(!m)continue;
+    list.push({kind:"master",path:mp,doc:m.doc,rels:m.rels,masterPath:mp,notes:[],notesPath:null,label:"母片"+(list.length?" "+(list.filter(x=>x.kind==="master").length+1):"")});
+    for(const lp of used.filter(l=>S.layouts[l].masterPath===mp)){ const L=S.layouts[lp]; const n=S.slides.filter(x=>x.layoutPath===lp).length; list.push({kind:"layout",path:lp,doc:L.doc,rels:L.rels,masterPath:mp,notes:[],notesPath:null,label:`${layoutName(L.doc)}（${n} 頁）`}) } }
+  if(!list.length){toast("這份簡報沒有可以編輯的母片");return}
+  UI.master={slides:S.slides,cur:S.cur}; S.slides=list; S.cur=Math.max(0,list.findIndex(x=>x.path===(S.layouts[cur.layoutPath]||{}).masterPath));
+  UI.mvNode=null; document.body.classList.add("masterMode"); if($("#tNotes").classList.contains("on"))showTab("shape");
+  for(const x of list)histSnap([x.path]);
+  buildThumbs(); await goto(S.cur); toastOnce("master","左邊選母片或版面。母片上的東西會出現在每一頁；版面上的只出現在用這個版面的頁面。",7000) }
+async function exitMaster(){ if(!UI.master)return; histFlush(); S.slides=UI.master.slides; S.cur=Math.min(UI.master.cur,S.slides.length-1); UI.master=null; UI.mvNode=null;
+  document.body.classList.remove("masterMode"); S.deco&&S.deco.clear&&S.deco.clear(); buildThumbs(); await goto(S.cur) }
 function pageDone(){ markDirty("ppt/presentation.xml"); fixSections(); S.deco&&S.deco.clear&&S.deco.clear() }
 function renumberThumbs(){ [...$("#thumbs").children].forEach((d,k)=>{d.dataset.i=k; d.querySelector(".no").textContent=k+1}); updateThumbBadges() }
 function thumbEl(i){ const box=$("#thumbs"); const d=document.createElement("div"); d.className="thumb";
   d.innerHTML=`<span class="no"></span><span class="has" style="display:none">稿</span><div class="slidebox"></div>`;
   d.onclick=()=>{ if(Date.now()-(UI._thDragEnd||0)<300)return; goto([...box.children].indexOf(d)) }; return d }
-async function moveSlide(from,to){
+async function moveSlide(from,to){ if(UI.master){toast("母片設定中不能增刪或移動頁面，請先按「完成」");return}
   if(from===to||to<0||to>=S.slides.length)return; const pres=presDoc(); const lst=path(pres.documentElement,"p:sldIdLst");
   const el=sldIdOf(S.slides[from]); if(!el)return; const [sl]=S.slides.splice(from,1); S.slides.splice(to,0,sl);
   lst.removeChild(el); const after=to+1<S.slides.length?sldIdOf(S.slides[to+1]):null; lst.insertBefore(el,after);
   const box=$("#thumbs"), d=box.children[from]; box.removeChild(d); box.insertBefore(d,box.children[to]||null);
   pageDone(); renumberThumbs(); await goto(to);
 }
-async function deleteSlide(i){
+async function deleteSlide(i){ if(UI.master){toast("母片設定中不能增刪或移動頁面，請先按「完成」");return}
   if(S.slides.length<=1){toast("至少要留一頁");return}
   const sl=S.slides[i], pres=presDoc(), el=sldIdOf(sl); if(!el)return;
   const rid=el.getAttributeNS(NS.r,"id"); el.remove();
@@ -2384,7 +2434,7 @@ async function insertSlideAfter(i,newSlide,newPath){
   const box=$("#thumbs"); const d=thumbEl(i+1); box.insertBefore(d,box.children[i+1]||null);
   pageDone(); renumberThumbs(); await goto(i+1); refreshThumb(i+1);
 }
-async function duplicateSlide(i){
+async function duplicateSlide(i){ if(UI.master){toast("母片設定中不能增刪或移動頁面，請先按「完成」");return}
   try{
     const src=S.slides[i]; const np=newPartName("ppt/slides/slide1.xml"); const SLT="application/vnd.openxmlformats-officedocument.presentationml.slide+xml";
     newXmlPart(np,ser(src.doc),SLT);
@@ -2406,7 +2456,7 @@ async function duplicateSlide(i){
     await insertSlideAfter(i,slide,np); toast("已複製這一頁",2000);
   }catch(e){console.error(e);toast("複製頁面失敗："+(e.message||e),4000)}
 }
-async function addBlankSlide(i){
+async function addBlankSlide(i){ if(UI.master){toast("母片設定中不能增刪或移動頁面，請先按「完成」");return}
   try{
     const src=S.slides[i]; const lp=src.layoutPath; const np=newPartName("ppt/slides/slide1.xml");
     let phs="", id=2; const L=lp&&S.layouts[lp];
@@ -2433,9 +2483,9 @@ function armClose(m,anchor){
 function pageMenu(anchor){
   document.querySelectorAll(".pgMenu").forEach(x=>x.remove()); if(!S.slides||!S.slides.length)return;
   const m=document.createElement("div"); m.className="pgMenu"; const i=S.cur, n=S.slides.length;
-  const items=[["🎨 背景…",()=>bgMenu(anchor)],["＋ 在後面新增空白頁",()=>addBlankSlide(i)],["⧉ 複製這一頁",()=>duplicateSlide(i)],["↑ 往前移一頁",()=>moveSlide(i,i-1),i===0],["↓ 往後移一頁",()=>moveSlide(i,i+1),i===n-1],["🗑 刪除這一頁",async()=>{ if(await uiConfirm(`確定刪除第 ${i+1} 頁？\n這個動作不能用「還原」復原。`,{ok:"刪除",danger:true}))deleteSlide(i) },n<=1]];
+  const items=UI.master?[["🎨 背景…",()=>bgMenu(anchor)]]:[["🎨 背景…",()=>bgMenu(anchor)],["＋ 在後面新增空白頁",()=>addBlankSlide(i)],["⧉ 複製這一頁",()=>duplicateSlide(i)],["↑ 往前移一頁",()=>moveSlide(i,i-1),i===0],["↓ 往後移一頁",()=>moveSlide(i,i+1),i===n-1],["🗑 刪除這一頁",async()=>{ if(await uiConfirm(`確定刪除第 ${i+1} 頁？\n這個動作不能用「還原」復原。`,{ok:"刪除",danger:true}))deleteSlide(i) },n<=1]];
   for(const [t,fn,dis] of items){ const b=document.createElement("button"); b.textContent=t; b.disabled=!!dis; b.onclick=()=>{m.remove(); fn()}; m.appendChild(b) }
-  const tip=document.createElement("div"); tip.className="tip"; tip.textContent="也可以長按左邊的縮圖拖動來調整順序"; m.appendChild(tip);
+  const tip=document.createElement("div"); tip.className="tip"; tip.textContent=UI.master?"母片設定中只能改背景":"也可以長按左邊的縮圖拖動來調整順序"; m.appendChild(tip);
   document.body.appendChild(m); const r=anchor.getBoundingClientRect(); const mw=m.offsetWidth, mh=m.offsetHeight;
   m.style.left=Math.max(8,Math.min(innerWidth-mw-8,r.left+r.width/2-mw/2))+"px"; m.style.top=(r.top-mh-6>8?r.top-mh-6:r.bottom+6)+"px";
   armClose(m,anchor);
@@ -2444,7 +2494,7 @@ $("#btnPage").onclick=e=>{e.stopPropagation(); pageMenu(e.currentTarget)};
 /* 縮圖拖動排序：滑鼠直接拖；觸控要先長按 */
 (function(){
   const box=$("#thumbs"); let st=null;
-  box.addEventListener("pointerdown",e=>{ const d=e.target.closest(".thumb"); if(!d||e.button>0||UI.mode!=="edit")return;
+  box.addEventListener("pointerdown",e=>{ const d=e.target.closest(".thumb"); if(!d||e.button>0||UI.mode!=="edit"||UI.master||e.target.closest(".secH")||box.querySelector(".secColl"))return;
     st={d,id:e.pointerId,x:e.clientX,y:e.clientY,on:false,touch:e.pointerType!=="mouse",t:null};
     if(st.touch)st.t=setTimeout(()=>{ if(st&&!st.on)begin(e) },380) });
   function begin(e){ st.on=true; st.d.classList.add("dragging"); try{box.setPointerCapture(st.id)}catch(_){} box.style.touchAction="none"; if(navigator.vibrate)navigator.vibrate(15) }
@@ -2536,7 +2586,7 @@ async function setSlidesBg(idxs,spec){ // spec：null＝回到版面預設；{he
   const parts=[]; H.lock=true;
   try{ for(const sl of sls){ const a=ser(sl.doc); if(a!==before.get(sl.path)){ parts.push({path:sl.path,before:before.get(sl.path),after:a}); H.snap.set(sl.path,a); markDirty(sl.path) } } }finally{H.lock=false}
   if(parts.length){ histPush({t:Date.now(),group:parts.length>1,parts}); H.redo=[]; updateUndoUI() }
-  await goto(S.cur); if(idxs.length>1)buildThumbs(); else await refreshThumb(idxs[0]);
+  await goto(S.cur); if(idxs.length>1||UI.master)buildThumbs(); else await refreshThumb(idxs[0]);
   return parts.length }
 function bgMenu(anchor){
   document.querySelectorAll(".pgMenu").forEach(x=>x.remove()); if(!S.slides||!S.slides.length)return;
@@ -2545,6 +2595,7 @@ function bgMenu(anchor){
   m.innerHTML=`<div class="bgT">背景</div><div class="bgSeg"><button data-sc="0" class="on">這一頁</button><button data-sc="1">全部頁面</button></div>
     <div class="bgC">純色</div><div class="bgSw">${sw.map(([h,t])=>`<button data-h="${h}" title="${t}" style="background:#${h}"></button>`).join("")}<label class="bgCus" title="自訂顏色"><input type="color" value="#ffffff">＋</label></div>
     <button data-img>🖼 選擇圖片…</button><button data-rm>↺ 還原成版面預設</button><div class="tip">設成「全部頁面」後新增的頁面不會自動套用。可以按上一步復原。</div>`;
+  if(UI.master){ m.querySelector(".bgSeg").remove(); m.querySelector(".bgT").textContent="背景："+S.slides[S.cur].label; if(S.slides[S.cur].kind==="master")m.querySelector("[data-rm]").remove(); else m.querySelector("[data-rm]").textContent="↺ 改回跟母片一樣"; m.querySelector(".tip").textContent=S.slides[S.cur].kind==="master"?"每一頁沒有自己設定背景時，都會用母片的背景。":"用這個版面、而且沒有自己設定背景的頁面都會改變。" }
   const idxs=()=>all?S.slides.map((_,k)=>k):[S.cur];
   const done=n=>toast(n?(all?`已套用到全部 ${S.slides.length} 頁`:"已套用到這一頁"):"沒有改動",2000);
   m.addEventListener("click",async e=>{ const sc=e.target.closest("[data-sc]"); if(sc){ all=sc.dataset.sc==="1"; m.querySelectorAll("[data-sc]").forEach(b=>b.classList.toggle("on",b===sc)); return }
@@ -2593,7 +2644,8 @@ const INS_SPECIAL=[
  ["圖片與表格",[["img","圖片",()=>$("#insImg").click(),`<svg width="44" height="32"><rect x="3" y="3" width="38" height="26" rx="3" fill="#eef3fb" stroke="#3b5f94" stroke-width="1.6"/><circle cx="14" cy="12" r="3.5" fill="#f2b84b"/><path d="M5,27 L17,16 L25,23 L31,18 L40,27 Z" fill="#7fa7d9"/></svg>`],
    ["tbl","表格",a=>tableAsk(a),`<svg width="44" height="32"><rect x="3" y="4" width="38" height="24" fill="#fff" stroke="#3b5f94" stroke-width="1.6"/><rect x="3" y="4" width="38" height="7" fill="#d9d9d9" stroke="#3b5f94" stroke-width="1.6"/><path d="M16,4 V28 M29,4 V28 M3,19.5 H41" stroke="#3b5f94" stroke-width="1.2"/></svg>`]]]];
 /* 更多形狀：分組的圖示格，點一下插入（手機上也好按：每格 56px 以上） */
-function shapeIcon(prst,W=40,H=28){
+const _sic=new Map(); function shapeIcon(prst,W=40,H=28){ const k=prst+"|"+W+"|"+H; let v=_sic.get(k); if(v===undefined){v=shapeIcon0(prst,W,H); _sic.set(k,v)} return v }
+function shapeIcon0(prst,W=40,H=28){
   const r=presetPaths(prst,W,H,{}); if(!r)return ""; const ps=r.multi||[{d:r.d,line:r.line,evenodd:r.evenodd}], line=ps.every(q=>q.line);
   return `<svg width="${W+4}" height="${H+4}" viewBox="-2 -2 ${W+4} ${H+4}" style="overflow:visible">`+ps.map(q=>`<path d="${q.d}" fill="${q.line?"none":(q.shade>1?"#b9cde8":q.shade<1?"#5b7fb5":"#8aa9d6")}" ${q.evenodd?'fill-rule="evenodd"':""} stroke="#3b5f94" stroke-width="1.4" stroke-linejoin="round"/>`).join("")+`</svg>`;
 }
@@ -2650,16 +2702,20 @@ function shpKind(n){ const ln=n.localName;
   if(ln==="cxnSp")return "線條"; if(ln==="pic")return "圖片"; if(ln==="grpSp")return "群組";
   if(ln==="graphicFrame"){ if(n.getElementsByTagNameNS(NS.a,"tbl").length)return "表格"; if(n.getElementsByTagNameNS(CNS,"chart").length)return "圖表"; return "物件" }
   if(ln==="AlternateContent")return "物件"; return null }
-function shpText(n){ const tx=txBodyOf(n); return tx?kids(tx,NS.a,"p").map(paraText).join(" ").replace(/↵/g," ").replace(/\s+/g," ").trim():"" }
+function shpText(n){ if(LBL&&LBL.txt.has(n))return LBL.txt.get(n); const v=shpText0(n); if(LBL)LBL.txt.set(n,v); return v }
+function shpText0(n){ const tx=txBodyOf(n); return tx?kids(tx,NS.a,"p").map(paraText).join(" ").replace(/↵/g," ").replace(/\s+/g," ").trim():"" }
 const CXN_NAMES={line:"直線",straightConnector1:"直線",bentConnector2:"肘形線",bentConnector3:"肘形線",bentConnector4:"肘形線",bentConnector5:"肘形線",curvedConnector2:"曲線",curvedConnector3:"曲線",curvedConnector4:"曲線",curvedConnector5:"曲線"};
 function geomName(n){ const g=geomOf(n), pr=g&&g.getAttribute("prst"); if(!pr)return kid(spPrOf(n)||n,NS.a,"custGeom")?"自訂圖形":""; const f=GEOMS.find(x=>x[0]===pr); return f?f[1]:(CXN_NAMES[pr]||pr) }
 function lnEnds(n){ const sp=spPrOf(n), L=sp&&kid(sp,NS.a,"ln"), t=x=>{const e=L&&kid(L,NS.a,x); const v=e&&e.getAttribute("type"); return !!v&&v!=="none"}; return [t("headEnd"),t("tailEnd")] }
 function shpById(doc,id){ for(const c of doc.getElementsByTagNameNS(NS.p,"cNvPr"))if(c.getAttribute("id")===id){ let e=c.parentNode; while(e&&!["sp","cxnSp","pic","grpSp","graphicFrame"].includes(e.localName))e=e.parentNode; return e } return null }
 /* 清單上顯示的名字：形狀用裡面（或疊在上面）的文字，線條用兩端碰到的形狀，都沒有才用形狀種類 */
-function boxOf(n){ if(!n.parentNode||n.parentNode.localName!=="spTree")return null; const x=n.localName==="graphicFrame"?kid(n,NS.p,"xfrm"):(spPrOf(n)&&kid(spPrOf(n),NS.a,"xfrm")); const o=x&&kid(x,NS.a,"off"), e=x&&kid(x,NS.a,"ext"); if(!o||!e)return null;
+function boxOf(n){ if(LBL&&LBL.box.has(n))return LBL.box.get(n); const v=boxOf0(n); if(LBL)LBL.box.set(n,v); return v }
+function boxOf0(n){ if(!n.parentNode||n.parentNode.localName!=="spTree")return null; const x=n.localName==="graphicFrame"?kid(n,NS.p,"xfrm"):(spPrOf(n)&&kid(spPrOf(n),NS.a,"xfrm")); const o=x&&kid(x,NS.a,"off"), e=x&&kid(x,NS.a,"ext"); if(!o||!e)return null;
   return {x:+o.getAttribute("x"),y:+o.getAttribute("y"),w:+e.getAttribute("cx"),h:+e.getAttribute("cy"),fh:x.getAttribute("flipH")==="1",fv:x.getAttribute("flipV")==="1"} }
-function topShapes(doc){ const t=doc.getElementsByTagNameNS(NS.p,"spTree")[0]; return t?[...t.children].filter(c=>["sp","pic","graphicFrame","grpSp"].includes(c.localName)):[] }
-function innerText(n){ const t=shpText(n); if(t)return t; const b=boxOf(n); if(!b)return "";
+function topShapes(doc){ if(LBL&&LBL.top.has(doc))return LBL.top.get(doc); const v=topShapes0(doc); if(LBL)LBL.top.set(doc,v); return v }
+function topShapes0(doc){ const t=doc.getElementsByTagNameNS(NS.p,"spTree")[0]; return t?[...t.children].filter(c=>["sp","pic","graphicFrame","grpSp"].includes(c.localName)):[] }
+function innerText(n){ if(LBL&&LBL.inner.has(n))return LBL.inner.get(n); const v=innerText0(n); if(LBL)LBL.inner.set(n,v); return v }
+function innerText0(n){ const t=shpText(n); if(t)return t; const b=boxOf(n); if(!b)return "";
   let best=null; for(const c of topShapes(n.ownerDocument)){ if(c===n||c.localName!=="sp")continue; const ct=shpText(c); if(!ct)continue; const cb=boxOf(c); if(!cb)continue;
     const cx=cb.x+cb.w/2, cy=cb.y+cb.h/2; if(cx<b.x||cx>b.x+b.w||cy<b.y||cy>b.y+b.h||cb.w*cb.h>b.w*b.h*1.05)continue; if(!best||cb.y<best[0])best=[cb.y,ct] }
   return best?best[1]:"" }
@@ -2667,7 +2723,7 @@ function nearShape(doc,px,py,self){ let best=null; const tol=S.size.cx*0.03;
   for(const c of topShapes(doc)){ if(c===self||(c.localName==="sp"&&LINE_GEOMS.has((geomOf(c)||{getAttribute:()=>""}).getAttribute("prst"))))continue; const b=boxOf(c); if(!b)continue;
     const dx=Math.max(b.x-px,0,px-b.x-b.w), dy=Math.max(b.y-py,0,py-b.y-b.h), tb=shpKind(c)==="文字方塊"?tol*2:0, d=Math.hypot(dx,dy)+tb; if(d-tb>tol)continue; if(!best||d<best[0]||(d===best[0]&&b.w*b.h<best[2]))best=[d,c,b.w*b.h] } // 文字方塊排在圖形後面考慮
   return best&&best[1] }
-function isDefaultName(nm){ return !nm||/\s\d+$/.test(nm.trim()) }
+function isDefaultName(nm){ nm=(nm||"").trim(); return !nm||/\s\d+$/.test(nm)||/^Google Shape;/i.test(nm)||/^[\w ]+;\d+;p\d+$/.test(nm) }
 function shpLabel(n){ const own=shpName(n); if(!isDefaultName(own))return own.length>26?own.slice(0,26)+"…":own; return shpAuto(n) }
 function shpAuto(n){ const cut=(t,k=22)=>t.length>k?t.slice(0,k)+"…":t, nm=e=>e?cut(isDefaultName(shpName(e))?(innerText(e)||geomName(e)||shpName(e)):shpName(e),12):"…";
   if(n.localName==="cxnSp"){ const st=n.getElementsByTagNameNS(NS.a,"stCxn")[0], en=n.getElementsByTagNameNS(NS.a,"endCxn")[0]; let A=st&&shpById(n.ownerDocument,st.getAttribute("id")), Z=en&&shpById(n.ownerDocument,en.getAttribute("id"));
@@ -2698,7 +2754,11 @@ function lnInsert(ln,el,beforeNames){ let ref=null; for(const c of ln.children)i
 async function shpChange(fn,textToo){ const n=UI.mvNode, slide=S.slides[S.cur]; if(!n||!slide)return; histSnap([slide.path]); fn(n); markDirty(slide.path); await mvRerender(); if(textToo&&typeof buildTextPane==="function")buildTextPane() }
 function shapePosSync(){ const b=UI.mvBox, p=$("#pShape"); if(!b||!p)return; for(const [k,v] of [["x",b.style.left],["y",b.style.top],["w",b.style.width],["h",b.style.height]]){ const i=p.querySelector(`[data-pos="${k}"]`); if(i&&document.activeElement!==i)i.value=(parseFloat(v)*PT2CM).toFixed(2) } }
 function buildShapePane(){
-  const pane=$("#pShape"); if(!pane||!S.slides||!S.slides.length)return; const slide=S.slides[S.cur]; const node=UI.mvNode;
+  const pane=$("#pShape"); if(!pane||!S.slides||!S.slides.length)return;
+  if(!$("#tShape").classList.contains("on")){UI.shapeStale=true; return} UI.shapeStale=false; // 分頁沒打開就先不建（形狀很多的頁面，算清單名稱要花時間）
+  LBL={box:new Map(),txt:new Map(),inner:new Map(),top:new Map()}; try{ buildShapePane0(pane) }finally{ LBL=null } }
+let LBL=null;
+function buildShapePane0(pane){ const slide=S.slides[S.cur]; const node=UI.mvNode;
   if(pane.contains(document.activeElement)&&UI._shpNode===node&&/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName))return;
   UI._shpNode=node; pane.innerHTML="";
   const sec=(t)=>{const h=document.createElement("div"); h.className="shpH"; h.textContent=t; pane.appendChild(h); return h};
@@ -3111,6 +3171,8 @@ function findPh(doc,info){
 }
 function inherit(slideObj,sp){ // 回傳 {layoutSp, masterSp}
   const info=phInfo(sp); if(!info)return {};
+  if(slideObj.kind==="master")return {layoutSp:null,masterSp:null,info}; // 母片設定：母片本身
+  if(slideObj.kind==="layout")return {layoutSp:null,masterSp:S.master?findPh(S.master,info):null,info}; // 母片設定：版面
   const lay=slideObj.layoutPath?S.layouts[slideObj.layoutPath]:null;
   const layoutSp=lay?findPh(lay.doc,info):null;
   const masterSp=S.master?findPh(S.master,layoutSp?phInfo(layoutSp):info):null;
@@ -3164,8 +3226,9 @@ function fillCss(spPr){
 /* 圖片載入：解壓與縮圖都排隊，一次只做一張；目前頁面的圖先做（hi），前後頁其次（mid），縮圖最後（lo） */
 const IQ={hi:[],mid:[],lo:[],busy:false},IMG_MAX=2000,IMG_BIG=700*1024;
 /* 背景工作讓路：最近 0.35 秒內有觸控、滑鼠、鍵盤、捲動，就先等使用者停手再做（開檔後畫縮圖、轉公式圖片時，操作不會卡） */
-let lastAct=0; for(const ev of ["pointerdown","pointermove","keydown","wheel","touchmove","input"])addEventListener(ev,()=>{lastAct=performance.now()},{capture:true,passive:true});
-async function idleGate(){ for(let k=0;k<40;k++){ const q=performance.now()-lastAct; if(q>=350&&!(typeof UI!=="undefined"&&UI.mvDrag))break; await new Promise(r=>setTimeout(r,Math.max(60,350-q))) }
+/* 背景工作（縮圖、高解析圖片、預先排好前後頁）只在「剛翻頁」和「正在捲動」時讓路：這兩個時候畫面最需要順。打字、拖曳、點按鈕都很輕，不用停 */
+let lastAct=0; for(const ev of ["wheel","touchmove"])addEventListener(ev,()=>{lastAct=performance.now()},{capture:true,passive:true});
+async function idleGate(){ for(let k=0;k<40;k++){ const q=performance.now()-lastAct; if(q>=350)break; await new Promise(r=>setTimeout(r,Math.max(60,350-q))) }
   if(window.requestIdleCallback)await new Promise(r=>requestIdleCallback(r,{timeout:200})); }
 async function iqPump(){
   if(IQ.busy)return; IQ.busy=true;
@@ -3919,6 +3982,7 @@ async function renderSp(parent,sp,slideObj,grp,collect){
   const tx=kid(sp,NS.p,"txBody");
   if(!b)return;
   const box=document.createElement("div"); placeBox(box,b,grp); if(slideObj.path){box._node=sp;box._b=b;box._grp=grp}
+  if(slideObj.kind){ const pi=phInfo(sp); if(pi){ box.classList.add("mPh"); box.dataset.phn=({title:"標題",ctrTitle:"標題",subTitle:"副標題",body:"內文",obj:"內容",dt:"日期",ftr:"頁尾",sldNum:"頁碼",pic:"圖片",tbl:"表格",chart:"圖表"}[pi.type]||"內容")+"預留位置" } } // 母片設定：預留位置畫虛線框
   box.style.display="flex";box.style.flexDirection="column";box.style.overflow="visible";
   // 填色、框線、形狀
   let fill=fillCss(spPr);
@@ -4106,6 +4170,7 @@ async function _renderSlide(idx,host,opts={}){
     el.appendChild(holder.cloneNode(true));
   };
   const lay=S.layouts[slide.layoutPath];
+  if(slide.kind==="layout"&&S.master&&slide.doc.documentElement.getAttribute("showMasterSp")!=="0")await decor("#master:"+S.masterPath,S.master,{layoutPath:null,rels:S.masterRels,doc:S.master}); // 版面底下的母片圖形
   if(lay){
     const showMaster=!(lay.doc.documentElement.getAttribute("showMasterSp")==="0");
     if(showMaster&&S.master)await decor("#master:"+S.masterPath,S.master,{layoutPath:null,rels:S.masterRels,doc:S.master});
@@ -4165,8 +4230,14 @@ async function buildThumbs(){
 function updateThumbBadges(){
   S.sec=sectionsInfo();
   [...$("#thumbs").children].forEach((d,i)=>{const has=S.slides[i].notes.some(t=>t.trim());d.querySelector(".has").style.display=has?"":"none";
-    const o=S.sec&&S.sec.per[i], start=!!o&&o.idx[0]===i; let h=d.querySelector(".secH"); d.classList.toggle("secStart",start);
-    if(start){ if(!h){h=document.createElement("div"); h.className="secH"; d.prepend(h)} h.textContent=o.name; h.title=`第 ${o.no} 節：${o.name}（${o.idx.length} 頁）` } else if(h)h.remove() });
+    if(UI.master){ const sl=S.slides[i]; let h=d.querySelector(".secH"); if(!h){h=document.createElement("div"); h.className="secH"; d.prepend(h)} h.textContent=sl.label; h.title=sl.label; d.classList.add("secStart"); d.classList.toggle("mLay",sl.kind==="layout"); d.classList.remove("secColl","secHide"); return }
+    d.classList.remove("mLay");
+    const o=S.sec&&S.sec.per[i], start=!!o&&o.idx[0]===i, coll=!!o&&secCollSet().has(o.name+"#"+o.no); let h=d.querySelector(".secH"); d.classList.toggle("secStart",start);
+    d.classList.toggle("secColl",start&&coll); d.classList.toggle("secHide",!start&&coll);
+    if(start){ if(!h){h=document.createElement("div"); h.className="secH"; d.prepend(h);
+        h.addEventListener("click",ev=>{ ev.stopPropagation(); const ii=[...$("#thumbs").children].indexOf(d), oo=S.sec&&S.sec.per[ii]; if(!oo)return; const k=oo.name+"#"+oo.no, set=secCollSet(); set.has(k)?set.delete(k):set.add(k); secCollSave(); updateThumbBadges() }) }
+      h.innerHTML=`<i><svg viewBox="0 0 10 10" width="10" height="10"><path d="M3 2l4 3-4 3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></i><span></span><small>${o.idx.length} 頁</small>`; h.querySelector("span").textContent=o.name; h.title=`第 ${o.no} 節：${o.name}（${o.idx.length} 頁）・點一下${coll?"展開":"折疊"}`;
+      h.classList.toggle("cur",o.idx.includes(S.cur)) } else if(h)h.remove() });
 }
 async function refreshThumb(i){
   const host=$("#thumbs").children[i]?.querySelector(".slidebox"); if(host)await renderSlide(i,host);
@@ -4239,9 +4310,10 @@ function zApply(){
   window.addEventListener("resize",()=>zApply());
 })();
 async function goto(i){
-  if(i<0||i>=S.slides.length)return;
+  if(i<0||i>=S.slides.length)return; lastAct=performance.now(); // 翻頁：背景工作先讓路
   S.cur=i; setCtxForSlide(S.slides[i]);
   [...$("#thumbs").children].forEach((d,k)=>d.classList.toggle("cur",k===i));
+  if(S.sec&&!UI.master)for(const h of $("#thumbs").querySelectorAll(".secH")){ const ii=[...$("#thumbs").children].indexOf(h.parentNode), o=S.sec.per[ii]; h.classList.toggle("cur",!!o&&o.idx.includes(i)) }
   const cur=$("#thumbs").children[i]; if(cur&&UI.mode==="edit")cur.scrollIntoView({block:"nearest",inline:"nearest"});
   $("#pos").textContent=`${i+1} / ${S.slides.length}`; $("#rPos").textContent=`${i+1} / ${S.slides.length}`;
   $("#prev").disabled=$("#rPrev").disabled=i===0; $("#next").disabled=$("#rNext").disabled=i===S.slides.length-1;
@@ -4264,7 +4336,7 @@ async function goto(i){
     else { await renderSlide(i,m,{hi:true}); if(m.firstElementChild)m.firstElementChild.dataset.ri=i; rLayout() }
     renderReader(true); rcPrefetch(i);
   }
-  store.set("pptxnotes.cur."+S.name,String(i));
+  if(!UI.master)store.set("pptxnotes.cur."+S.name,String(i));
   if(UI.mode==="edit")histSnap([S.slides[i].path,S.slides[i].notesPath]);
   prefetchSlide(i+1); prefetchSlide(i-1);
   if(UI.mode==="edit")idleGate().then(()=>{ if(UI.mode!=="edit"||S.cur!==i)return; for(const j of [i+1,i-1]){const sl=S.slides[j]; if(sl)histSnap([sl.path,sl.notesPath])} }); // 前後頁的「上一步」起點先在閒置時記好，翻過去時不用當下做
@@ -5136,7 +5208,7 @@ $("#ihClose").onclick=()=>{$("#ihelp").hidden=true};
 $("#ihelp").addEventListener("click",e=>{if(e.target.id==="ihelp")$("#ihelp").hidden=true});
 /* ---- 匯出 PDF：把每頁畫進隱藏區，再用瀏覽器的列印（存成 PDF）；文字保持可選取 ---- */
 const isImgPath=pth=>/\.(png|jpe?g|gif|bmp|webp|svg|wmf)$/i.test(pth||"");
-async function exportPdf(mode){
+async function exportPdf(mode){ if(UI.master)await exitMaster();
   document.getElementById("printRoot")?.remove(); document.getElementById("printStyle")?.remove();
   const W=S.size.cx/EMU_PT,Hh=S.size.cy/EMU_PT, A4W=700;
   const root=document.createElement("div"); root.id="printRoot"; document.body.appendChild(root);
@@ -5340,6 +5412,8 @@ $("#pdfDlg").addEventListener("click",e=>{if(e.target.id==="pdfDlg")$("#pdfDlg")
 $("#pdfOk").onclick=()=>{const m=(document.querySelector('input[name=pdfm]:checked')||{}).value||"file";$("#pdfDlg").hidden=true;m==="file"?exportPdfFile():exportPdf(m)};
 $("#btnMore").onclick=e=>{e.stopPropagation();$("#moreMenu").classList.toggle("open")};
 document.addEventListener("click",e=>{if(!e.target.closest("#moreMenu"))$("#moreMenu").classList.remove("open")});
+$("#mmMaster").onclick=()=>{$("#moreMenu").classList.remove("open"); enterMaster()};
+$("#mDone").onclick=()=>exitMaster();
 $("#mmGF").onclick=()=>{$("#moreMenu").classList.remove("open");$("#btnGF").click()};
 $("#mmDark").onclick=e=>{e.stopPropagation();applyDark(!document.body.classList.contains("dark"))};
 function applyCenter(on){ document.body.classList.toggle("pvCenter",on); $("#mmCenter").classList.toggle("on",on); store.set("pptxnotes.pvCenter",on?"1":"0"); requestAnimationFrame(()=>fit($("#preview"))) }
@@ -5546,7 +5620,7 @@ $("#tmSet").onclick=()=>{
   m.querySelector("#tmT").onchange=saveTm; m.querySelector("#tmR").onchange=saveTm;
   placeMenu(m,$("#rOpt"));
 };
-function setMode(m){
+function setMode(m){ if(m==="read"&&UI.master){ exitMaster().then(()=>setMode("read")); return }
   UI.mode=m; document.body.classList.toggle("reading",m==="read");
   $("#mEdit").classList.toggle("on",m==="edit"); $("#mRead").classList.toggle("on",m==="read");
   if(m==="read")requestWake(); else releaseWake();
@@ -5647,7 +5721,7 @@ $("#prev").onclick=$("#rPrev").onclick=()=>goto(S.cur-1);
 $("#next").onclick=$("#rNext").onclick=()=>goto(S.cur+1);
 $("#mEdit").onclick=()=>setMode("edit"); $("#mRead").onclick=()=>setMode("read");
 function setTabLabel(id,name,n){const b=$(id);b.querySelector("span").textContent=n?`${name} (${n})`:name;b.title=n?`${name}（${n}）`:name;b.classList.toggle("has",n>0)}
-function showTab(n){ if(n==="text"&&UI.textStale&&S.slides&&S.slides.length){UI.textStale=false; buildTextPane()} setTimeout(refitAllTa,0);for(const [k,b,pn] of [["notes","#tNotes","#pNotes"],["text","#tText","#pText"],["table","#tTable","#pTable"],["image","#tImage","#pImage"],["eq","#tEq","#pEq"],["chart","#tChart","#pChart"],["shape","#tShape","#pShape"]]){$(b).classList.toggle("on",n===k);$(pn).classList.toggle("on",n===k)}}
+function showTab(n){ if(n==="text"&&UI.textStale&&S.slides&&S.slides.length){UI.textStale=false; buildTextPane()} if(n==="shape"&&UI.shapeStale)setTimeout(()=>buildShapePane(),0); setTimeout(refitAllTa,0);for(const [k,b,pn] of [["notes","#tNotes","#pNotes"],["text","#tText","#pText"],["table","#tTable","#pTable"],["image","#tImage","#pImage"],["eq","#tEq","#pEq"],["chart","#tChart","#pChart"],["shape","#tShape","#pShape"]]){$(b).classList.toggle("on",n===k);$(pn).classList.toggle("on",n===k)}}
 $("#tNotes").onclick=()=>showTab("notes"); $("#tText").onclick=()=>showTab("text"); $("#tTable").onclick=()=>showTab("table"); $("#tImage").onclick=()=>showTab("image"); $("#tEq").onclick=()=>showTab("eq"); $("#tChart").onclick=()=>showTab("chart"); $("#tShape").onclick=()=>showTab("shape");
 $("#notesEdit").addEventListener("input",()=>{
   const idx=S.cur,val=$("#notesEdit").value;
@@ -5731,11 +5805,18 @@ applyDark(store.get("pptxnotes.dark","0")==="1");
     const iw=st.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight); return Math.ceil(iw/ar+(nv?nv.offsetHeight:32)+parseFloat(cs.rowGap||cs.gap||8)+parseFloat(cs.paddingTop)+parseFloat(cs.paddingBottom)+2) };
   function apply(){ if(mq.matches&&stH>0){ const mx=stMax(); if(stH>mx)stH=mx } B.classList.toggle("sideW",sideW>0); B.classList.toggle("stH",stH>0); if(sideW>0)R.style.setProperty("--sideW",sideW+"px"); if(stH>0)R.style.setProperty("--stH",stH+"px"); refit() }
   apply(); mq.addEventListener&&mq.addEventListener("change",apply); addEventListener("resize",()=>{ if(mq.matches&&stH>0)apply() }); window.stApply=apply;
-  dv.addEventListener("pointerdown",e=>{ e.preventDefault(); dv.setPointerCapture(e.pointerId); dv.classList.add("drag") });
-  let dq=0, dx0=0, dy0=0; dv.addEventListener("pointermove",e=>{ if(!dv.hasPointerCapture(e.pointerId))return; dx0=e.clientX; dy0=e.clientY; if(dq)return; dq=requestAnimationFrame(()=>{ dq=0; const r=main.getBoundingClientRect();
+  /* 按下後要移動超過 6px 才開始拖；沒移動就放開，當成點到底下的按鈕（平板上翻頁鈕就在分隔線旁邊，手指常常按到邊上） */
+  let st0=null;
+  dv.addEventListener("pointerdown",e=>{ e.preventDefault(); dv.setPointerCapture(e.pointerId); st0={x:e.clientX,y:e.clientY,on:false} });
+  let dq=0, dx0=0, dy0=0; dv.addEventListener("pointermove",e=>{ if(!dv.hasPointerCapture(e.pointerId)||!st0)return;
+    if(!st0.on){ if(Math.hypot(e.clientX-st0.x,e.clientY-st0.y)<6)return; st0.on=true; dv.classList.add("drag") }
+    dx0=e.clientX; dy0=e.clientY; if(dq)return; dq=requestAnimationFrame(()=>{ dq=0; const r=main.getBoundingClientRect();
     if(mq.matches){ stH=Math.round(Math.max(140,Math.min(r.height-140,dy0-r.top))) } else { sideW=Math.round(Math.max(260,Math.min(r.width-260,r.right-dx0))) }
     apply() }) });
-  const end=()=>{ if(!dv.classList.contains("drag"))return; dv.classList.remove("drag"); store.set("pptxnotes.sideW",String(sideW)); store.set("pptxnotes.stH",String(stH)) };
+  const end=e=>{ const s0=st0; st0=null;
+    if(s0&&!s0.on&&e.type==="pointerup"){ let b=null; for(const dy of [0,-5,5,-10,10,-14,14]){ const under=document.elementsFromPoint(e.clientX,e.clientY+dy).find(n=>n!==dv&&!dv.contains(n)); b=under&&under.closest("button,.tab,[data-tab]"); if(b)break } // 手指按在分隔線邊上：找上下最近的按鈕
+      if(b&&!b.disabled&&!b.hidden)b.click(); return }
+    if(!dv.classList.contains("drag"))return; dv.classList.remove("drag"); store.set("pptxnotes.sideW",String(sideW)); store.set("pptxnotes.stH",String(stH)) };
   dv.addEventListener("pointerup",end); dv.addEventListener("pointercancel",end);
   dv.addEventListener("dblclick",()=>{ if(mq.matches)stH=0; else sideW=0; B.classList.remove(mq.matches?"stH":"sideW"); store.set("pptxnotes.sideW",String(sideW)); store.set("pptxnotes.stH",String(stH)); refit() });
 })();
