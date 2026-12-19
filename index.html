@@ -47,6 +47,13 @@ header .spacer{flex:1}
 .ib b{font-size:14px}
 .seg .ib:first-child{border-radius:9px 0 0 9px}.seg .ib:last-child{border-radius:0 9px 9px 0;border-left:0}
 #btnMore{display:none}
+/* 精簡畫面：頂欄只留常用的（開檔、編輯／閱讀、縮圖、上一步、下一步、下載），其餘收進 ⋯；圖示按鈕不畫外框 */
+#btnGF,#btnDark,#btnPdf,#btnInfo,body.loaded:not(.reading) #btnPadT{display:none!important}
+#btnMore{display:inline-flex!important}
+#btnThumbs,#btnUndo,#btnRedo,#btnSave,#btnMore,#nav .ib,#selX{border-color:transparent;background:transparent}
+#btnThumbs:not(:disabled):active,#btnUndo:not(:disabled):active,#btnRedo:not(:disabled):active,#btnSave:not(:disabled):active,#btnMore:active,#nav .ib:not(:disabled):active{background:var(--line)}
+@media (hover:hover){#btnThumbs:hover,#btnUndo:not(:disabled):hover,#btnRedo:not(:disabled):hover,#btnSave:not(:disabled):hover,#btnMore:hover,#nav .ib:not(:disabled):hover{background:var(--line)}}
+#btnThumbs.on,#btnThumbs.act{background:var(--line)}
 #btnPadT{display:none}
 body.loaded:not(.reading) #btnPadT{display:inline-flex}
 #btnPadT:not(.act){opacity:.45}
@@ -71,9 +78,20 @@ body.loaded:not(.reading) #btnPadT{display:inline-flex}
 .ppage .ptitle{color:#555;font-size:10pt;margin:0 0 4px}
 #moreMenu{position:absolute;right:8px;top:100%;margin-top:4px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.25);padding:6px;display:none;flex-direction:column;gap:4px;z-index:40;min-width:140px}
 #moreMenu.open{display:flex}
-#moreMenu button{text-align:left;min-height:38px}
+#moreMenu{min-width:240px;padding:6px 6px 8px}
+#moreMenu .mmH{font-size:12px;color:var(--sub);padding:8px 10px 2px}
+#moreMenu .mmSep{height:1px;background:var(--line);margin:6px 4px}
+#moreMenu button{display:flex;align-items:center;gap:10px;text-align:left;min-height:44px;border:none;background:none;border-radius:8px;padding:6px 10px;width:100%}
+#moreMenu button:active{background:var(--line)} @media (hover:hover){#moreMenu button:hover{background:var(--line)}}
+#moreMenu button .ic{flex:none;opacity:.8}
+#moreMenu button span{flex:1;display:flex;flex-direction:column;line-height:1.3}
+#moreMenu button small{font-size:11.5px;color:var(--sub)}
+#moreMenu .sw{flex:none;width:36px;height:20px;border-radius:10px;background:var(--line);position:relative;transition:background .15s}
+#moreMenu .sw::after{content:"";position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.3);transition:left .15s}
+#moreMenu .tg.on{background:none;border-color:transparent;color:inherit} /* 開關打開時文字顏色不變，只有右邊的開關變色 */
+#moreMenu .tg.on .sw{background:var(--accent)} #moreMenu .tg.on .sw::after{left:18px}
 #tabs button{display:flex;align-items:center;justify-content:center;gap:5px;min-height:38px}
-#nav .ib{width:44px}
+#nav .ib{width:38px;height:32px;min-height:32px}
 body.nopv #preview{display:none}
 .ribbon .tg{margin-left:auto}
 
@@ -92,18 +110,24 @@ body.loaded #empty{display:none}
 .thumb{position:relative;margin-bottom:8px;border:2px solid transparent;border-radius:8px;padding:2px;cursor:pointer}
 .thumb.cur{border-color:var(--accent)}
 .thumb .no{position:absolute;left:6px;top:4px;z-index:2;background:rgba(0,0,0,.6);color:#fff;border-radius:6px;font-size:12px;padding:0 6px}
-.thumb .has{position:absolute;right:6px;top:4px;z-index:2;background:var(--accent);color:#fff;border-radius:6px;font-size:11px;padding:0 5px}
+.thumb .has{position:absolute;right:6px;top:6px;z-index:2;background:var(--accent);width:8px;height:8px;border-radius:50%;font-size:0;padding:0;box-shadow:0 0 0 2px var(--panel)} /* 有講稿：小藍點 */
 .slidebox{position:relative;overflow:hidden;background:#fff;border-radius:3px;box-shadow:0 0 0 1px rgba(0,0,0,.12)}
 .slidebox .slide{position:absolute;left:0;top:0;transform-origin:0 0}
 
 #main{flex:1;display:flex;min-width:0;min-height:0}
-#stage{flex:1.2;min-width:0;display:flex;flex-direction:column;padding:12px;gap:10px;overflow-y:auto}
+#stage{flex:1.2;min-width:0;display:flex;flex-direction:column;padding:12px 12px 6px;gap:8px;overflow-y:auto}
 #preview{width:100%}
 #pvWrap{width:min(100%,calc((100vh - 150px)*var(--ar,1.7778)));margin:0 auto;position:relative;overflow:hidden;border-radius:3px;touch-action:none;flex:none}
 #pvZ{position:absolute;right:8px;top:8px;z-index:5;padding:4px 10px;border-radius:14px;border:1px solid rgba(0,0,0,.25);background:rgba(255,255,255,.92);color:#222;font:13px system-ui;cursor:pointer}
 html,body{touch-action:pan-x pan-y}
-#nav{display:flex;align-items:center;gap:8px;justify-content:center}
-#nav .pos{min-width:70px;text-align:center;color:var(--sub)}
+#nav{display:flex;align-items:center;gap:2px;justify-content:center;margin-top:-4px} /* 緊湊：翻頁列不要佔太多高度 */
+#nav .pos{min-width:58px;text-align:center;color:var(--sub);font-size:14px}
+/* 選到物件時：頁碼列右邊的 👁 ＋ ⋯ 換成 複製／圖層／刪除（不再浮在投影片上擋住內容） */
+#selBar{display:none;gap:6px;align-items:center}
+#selBar .sb{height:32px;min-height:32px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel);font-size:14px;white-space:nowrap}
+#selBar .sb.del{color:#c62828}
+body.hasSel #selBar{display:flex} body.hasSel #btnPv,body.hasSel #btnIns,body.hasSel #btnPage{display:none}
+@media (max-width:420px){#selBar .sb{padding:0 9px}#nav .pos{min-width:52px}}
 .pos{cursor:pointer}.pos input{width:3.2em;font:inherit;text-align:center;color:var(--text);background:var(--bg);border:1px solid var(--sub);border-radius:6px;padding:2px 0}
 #side{flex:1;min-width:300px;max-width:560px;display:flex;flex-direction:column;background:var(--panel);border-left:1px solid var(--line);min-height:0}
 #eDiv{flex:none;width:16px;cursor:col-resize;touch-action:none;display:flex;align-items:center;justify-content:center;background:var(--panel);border-left:1px solid var(--line);user-select:none}
@@ -212,10 +236,25 @@ body.loaded #btnThumbs{display:inline-flex}
 body.reading #reader{display:flex}
 body.reading.rFocus header{display:none}
 body.reading.rFocus #rTop{padding:5px 10px}
-#rFocus{height:36px;min-width:40px;border:1px solid var(--line);border-radius:18px;background:none;color:var(--sub);font-size:15px}
+#rFocus{height:40px;min-width:40px;padding:0;border:none;border-radius:10px;background:none;color:var(--sub);display:inline-flex;align-items:center;justify-content:center}
+#rFocus:active{background:var(--line)}
+.tmMenu{width:min(340px,calc(100vw - 16px))}
+#rPrev,#rNext,#rOpt{border-color:transparent;background:transparent} #rPrev:not(:disabled):active,#rNext:not(:disabled):active,#rOpt:active{background:var(--line)}
+.tmMenu .rmS{padding:10px 2px;border-bottom:1px solid var(--line)} .tmMenu .rmS:last-child{border-bottom:none}
+.tmMenu .rmH{display:flex;align-items:center;font-weight:600;margin-bottom:8px} .tmMenu .rmH span{flex:1} .tmMenu .rmH b{font-weight:400;color:var(--sub)}
+.tmMenu .rmFs{display:flex;align-items:center;gap:8px} .tmMenu .rmFs input{flex:1;min-width:0;height:40px}
+.tmMenu .rmFs button{height:44px;min-width:50px;padding:0;text-align:center;font-size:16px;border:none;background:var(--bg);border-radius:10px}
+.tmMenu .rmLink{min-height:32px;padding:0 10px;border:none;background:none;color:var(--accent)}
+.tmMenu .rmBig{font-size:20px;font-variant-numeric:tabular-nums;margin-bottom:2px} .tmMenu .rmBig i{font-style:normal;color:var(--sub);margin:0 4px}
+.tmMenu .rmSub{font-size:12.5px;color:var(--sub);line-height:1.5;margin-top:4px}
+.tmMenu .rmIn{display:flex;gap:14px;margin-top:10px} .tmMenu .rmIn label{display:flex;align-items:center;gap:6px;font-size:14px}
+.tmMenu .rmIn input{width:64px;height:38px;font-size:16px;text-align:center;padding:0 4px}
+.tmMenu summary{font-weight:600;cursor:pointer;padding:2px 0;list-style:revert}
+.tmMenu .rmT{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;margin-top:8px} .tmMenu .rmT td{padding:3px 2px} .tmMenu .rmT td:not(:first-child){text-align:right}
+.tmMenu .rmT tr:first-child{color:var(--sub)} .tmMenu .rmT tr.sum{border-top:1px solid var(--line);font-weight:600}
 #rTop{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:nowrap;min-width:0}
 #rTop>*{flex:none}#rTop>.spacer{flex:1 1 0;min-width:0}
-@media (max-width:520px){#rFocus{display:none}#rTop{gap:5px;padding:6px 8px}#rTop .pos{min-width:46px}.rTimer{padding:0 8px 0 7px;gap:4px}#rTop #rPrev,#rTop #rNext{min-width:40px;padding:0 8px}}
+@media (max-width:520px){#rTop{gap:5px;padding:6px 8px}#rTop .pos{min-width:46px}.rTimer{padding:0 8px 0 7px;gap:4px}#rTop #rPrev,#rTop #rNext{min-width:40px;padding:0 8px}}
 #rTop .pos{color:var(--sub);min-width:64px;text-align:center}
 #rSlide{height:var(--rPaneH,170px);flex:none;display:flex;align-items:center;justify-content:center;overflow:hidden;background:var(--bg);padding:0 8px}
 #rSlide.off{display:none}
@@ -259,6 +298,8 @@ body.fsOn #mvPad,body.fsOn #cornerNote{display:none}
 .mvSel .mvBar button:last-child{color:#b91c1c}
 .mvSel .rz{display:none;position:absolute;width:calc(12px / var(--k,1));height:calc(12px / var(--k,1));background:#fff;border:calc(2px / var(--k,1)) solid #f59e0b;border-radius:30%;box-sizing:border-box;pointer-events:auto;touch-action:none;z-index:2}
 .mvSel.on .rz{display:block}
+.mvSel .adjH{position:absolute;width:calc(16px / var(--k,1));height:calc(16px / var(--k,1));transform:translate(-50%,-50%) rotate(45deg);background:#facc15;border:calc(2px / var(--k,1)) solid #a16207;box-sizing:border-box;pointer-events:auto;touch-action:none;z-index:52;cursor:pointer}
+.mvSel .adjH::after{content:"";position:absolute;inset:calc(-12px / var(--k,1))} /* 手指好按：實際可點範圍比看到的大 */
 .mvSel.line{border:0}
 .mvSel.line .rz,.mvSel.line.on .rz{display:none}
 .mvSel .ep{position:absolute;width:calc(18px / var(--k,1));height:calc(18px / var(--k,1));transform:translate(-50%,-50%);border-radius:50%;background:rgba(255,255,255,.2);border:calc(3px / var(--k,1)) solid #2563eb;box-sizing:border-box;pointer-events:auto;touch-action:none;cursor:crosshair;z-index:4;box-shadow:0 1px 4px #0006}
@@ -267,7 +308,7 @@ body.fsOn #mvPad,body.fsOn #cornerNote{display:none}
 .rz-nw{left:0;top:0;transform:translate(-50%,-50%);cursor:nwse-resize}.rz-ne{right:0;top:0;transform:translate(50%,-50%);cursor:nesw-resize}.rz-se{right:0;bottom:0;transform:translate(50%,50%);cursor:nwse-resize}.rz-sw{left:0;bottom:0;transform:translate(-50%,50%);cursor:nesw-resize}
 .rz-n{left:50%;top:0;transform:translate(-50%,-50%);cursor:ns-resize}.rz-s{left:50%;bottom:0;transform:translate(-50%,50%);cursor:ns-resize}.rz-w{left:0;top:50%;transform:translate(-50%,-50%);cursor:ew-resize}.rz-e{right:0;top:50%;transform:translate(50%,-50%);cursor:ew-resize}
 #cornerNote{position:fixed;left:12px;bottom:12px;z-index:75;max-width:min(340px,calc(100vw - 230px));font-size:13px;line-height:1.5;font-weight:600;color:#7c2d12;background:#fef3c7;border:2px solid #f59e0b;border-radius:10px;padding:8px 12px;box-shadow:0 4px 14px #0004;pointer-events:none;opacity:0;transform:translateY(8px);transition:opacity .2s,transform .2s}
-#cornerNote.show{opacity:1;transform:none}
+#cornerNote.show{opacity:1;transform:none;pointer-events:auto;cursor:pointer}
 #mvPad{position:fixed;right:12px;bottom:12px;z-index:70;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px;box-shadow:0 4px 16px #0005;user-select:none;touch-action:manipulation}
 #mvPad[hidden]{display:none}
 #mvPad .g{display:grid;grid-template-columns:repeat(3,46px);grid-auto-rows:46px;gap:4px}
@@ -316,11 +357,13 @@ body.fsOn #mvPad,body.fsOn #cornerNote{display:none}
   #main{flex-direction:column}
   #side{max-width:none;border-left:0;border-top:1px solid var(--line);min-width:0}
   #stage{flex:none;padding:8px}
-  #eDiv{width:auto;height:18px;cursor:row-resize;border-left:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  #eDiv{width:auto;height:12px;cursor:row-resize;border-left:0;border-top:0;border-bottom:1px solid var(--line);position:relative}
+  #eDiv::before{content:"";position:absolute;left:0;right:0;top:-8px;bottom:-8px} /* 看起來細，但可按範圍比較大 */
+  #stage{padding-bottom:1px!important} /* 翻頁按鈕的圖示下方本身有約 7px 空白，加上這 1px，看起來和投影片上方的 8px 一樣 */
   #eDiv i{width:44px;height:5px}
   body.sideW #side{flex:1;width:auto}
   body.stH #stage{height:var(--stH);overflow-y:auto}
-  body.stH #pvWrap{width:min(100%,calc((var(--stH) - 84px)*var(--ar,1.7778)))}
+  body.stH #pvWrap{width:100%}
   header .title{max-width:100%}
 }
 /* 寬螢幕：工具列各組連著排（必須放在最後，才不會被前面的預設值蓋掉）*/
@@ -422,7 +465,7 @@ body.fsOn #mvPad,body.fsOn #cornerNote{display:none}
   <button id="btnPdf" class="ib" title="匯出 PDF"><b style="font-size:12px">PDF</b></button>
   <button id="btnInfo" class="ib" title="圖示說明"><b style="font-family:Georgia,serif;font-style:italic">i</b></button>
   <button id="btnMore" class="ib" title="更多"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ><circle cx="4" cy="9" r="1"/><circle cx="9" cy="9" r="1"/><circle cx="14" cy="9" r="1"/></svg></button>
-  <div id="moreMenu"><button id="mmPdf">匯出 PDF</button><button id="mmBatch">批量轉 PDF</button><button id="mmGF">全域字型</button><button id="mmDark">深色模式</button><button id="mmPad">移動方向鍵：顯示</button></div>
+  <div id="moreMenu"><div class="mmH">匯出</div><button id="mmPdf"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2h7l3 3v11H4z"/><path d="M11 2v3h3"/><path d="M7 10h4M7 13h4"/></svg><span>匯出 PDF<small>這份簡報</small></span></button><button id="mmBatch"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h7l3 3v9H6z"/><path d="M3 7v10h9"/></svg><span>批量轉 PDF<small>一次選多個 .pptx</small></span></button><div class="mmH">編輯</div><button id="mmGF"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 15L7.5 3h1L13 15M5 11h6"/></svg><span>全域字型<small>整份簡報一起換字型</small></span></button><button id="mmPad" class="tg"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v14M2 9h14M9 2l-2 2M9 2l2 2M9 16l-2-2M9 16l2-2M2 9l2-2M2 9l2 2M16 9l-2-2M16 9l-2 2"/></svg><span>移動方向鍵<small>移動物件時顯示方向按鈕</small></span><b class="sw"></b></button><div class="mmH">顯示</div><button id="mmDark" class="tg"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 11.5A6 6 0 016.5 3.5a6 6 0 108 8z"/></svg><span>深色模式</span><b class="sw"></b></button><div class="mmSep"></div><button id="mmInfo"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="7"/><path d="M9 8v5M9 5.5v.1"/></svg><span>圖示說明<small>每個按鈕是做什麼的</small></span></button></div>
   <div id="gf" hidden><div class="card">
   <h3>全域字型</h3>
   <p class="sub">一次改整份簡報所有投影片、版面、母片與佈景主題的字型。選「不變」就保留原本的字型。可以用上方「上一步」還原。</p>
@@ -468,14 +511,14 @@ body.fsOn #mvPad,body.fsOn #cornerNote{display:none}
   <div id="thumbs"></div>
   <div id="main">
     <div id="stage">
-      <div id="cornerNote">⚠ 提醒：本工具可能有不支援的字體或元件，移動後匯出的版面可能跑掉。匯出後請記得檢查，發現跑版請通知我。</div>
+      <div id="cornerNote" title="點一下關閉" onclick="this.classList.remove('show')">⚠ 提醒：本工具可能有不支援的字體或元件，移動後匯出的版面可能跑掉。匯出後請記得檢查，發現跑版請通知我。</div>
       <div id="fsView" hidden><div class="slidebox" id="fsHost"></div><button id="fsX" title="離開全螢幕（Esc）">✕</button><div id="fsLab"></div></div>
       <div id="mvPad" hidden><div class="g"><span></span><button data-d="u">↑</button><span></span><button data-d="l">←</button><button data-d="x" title="關閉">✕</button><button data-d="r">→</button><span></span><button data-d="d">↓</button><span></span></div><div class="r"><button data-z="w+">寬＋</button><button data-z="w-">寬－</button><button data-z="h+">高＋</button><button data-z="h-">高－</button></div><div class="r"><button data-st="1">細</button><button data-st="5">中</button><button data-st="20">粗</button></div></div>
 <div id="pvWrap"><div class="slidebox" id="preview"></div><button id="pvZ" hidden title="還原大小">1×</button></div>
       <div id="nav">
         <button id="prev" class="ib" title="上一頁"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ><path d="M11 3L5 9l6 6"/></svg></button>
         <span class="pos" id="pos"></span>
-        <button id="next" class="ib" title="下一頁"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ><path d="M7 3l6 6-6 6"/></svg></button><button id="btnPv" class="ib" title="全螢幕檢視投影片"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ><path d="M1 9s3-5 8-5 8 5 8 5-3 5-8 5-8-5-8-5z"/><circle cx="9" cy="9" r="2"/></svg></button><button id="btnIns" class="ib" title="插入：文字方塊、形狀、圖片、表格"><b style="font-size:20px;line-height:1">＋</b></button><button id="btnPage" class="ib" title="頁面：新增、複製、刪除、移動"><b style="font-size:18px;line-height:1">⋯</b></button>
+        <button id="next" class="ib" title="下一頁"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ><path d="M7 3l6 6-6 6"/></svg></button><button id="btnPv" class="ib" title="全螢幕檢視投影片"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ><path d="M1 9s3-5 8-5 8 5 8 5-3 5-8 5-8-5-8-5z"/><circle cx="9" cy="9" r="2"/></svg></button><button id="btnIns" class="ib" title="插入：文字方塊、形狀、圖片、表格"><b style="font-size:20px;line-height:1">＋</b></button><button id="btnPage" class="ib" title="頁面：新增、複製、刪除、移動"><b style="font-size:18px;line-height:1">⋯</b></button><span id="selBar"><button id="selDup" class="sb" title="複製這個物件">複製</button><button id="selLay" class="sb" title="調整前後順序">圖層</button><button id="selDel" class="sb del" title="刪除這個物件">刪除</button><button id="selX" class="ib" title="取消選取">✕</button></span>
       </div>
     </div>
     <div id="eDiv" title="拖動調整預覽與編輯區的比例"><i></i></div>
@@ -511,7 +554,7 @@ body.fsOn #mvPad,body.fsOn #cornerNote{display:none}
       <span class="spacer" style="flex:1"></span>
       <button class="rTimer" id="rTimer" title="點一下開始／暫停計時"><span id="tmGo">▶</span><span id="tmTxt">00:00</span></button>
       <button id="rOpt" title="字體大小、計時設定、各頁時間">⋯</button>
-      <button id="rFocus" title="隱藏／顯示上方工具列（分割畫面時可多出空間）">▲</button>
+      <button id="rFocus" title="隱藏上方工具列（多一點空間）"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V3h4M11 3h4v4M15 11v4h-4M7 15H3v-4"/></svg></button>
       <span hidden><span id="rEst"></span><button id="tmReset"></button><button id="tmSet"></button><button id="fMinus"></button><button id="fPlus"></button></span>
     </div>
     <div id="rSlide"><div class="slidebox" id="rMini"></div></div>
@@ -1714,9 +1757,13 @@ const NS = {
 const REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/";
 const EMU_PT = 12700;
 const store = {get(k,d){try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+/* 教學性質的提示：同一次開啟只出現第一次 */
+const _once=new Set(); function toastOnce(key,msg,ms){ if(_once.has(key))return; _once.add(key); toast(msg,ms) }
+/* 版面提醒（可能跑版）：每份檔案只在第一次移動／調整物件時出現一次 */
+function cornerOnce(){ const k="cn:"+(S.name||""); if(_once.has(k))return; _once.add(k); const cn=$("#cornerNote"); cn.classList.add("show"); clearTimeout(cornerOnce._t); cornerOnce._t=setTimeout(()=>cn.classList.remove("show"),6000) }
 function toast(msg,ms=2200){const t=$("#toast");t.textContent=msg;t.classList.add("show");clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove("show"),ms)}
-function kids(el,ns,name){const out=[];if(!el)return out;for(const c of el.children){if(c.localName===name&&(!ns||c.namespaceURI===ns))out.push(c)}return out}
-function kid(el,ns,name){return kids(el,ns,name)[0]||null}
+function kids(el,ns,name){const out=[];if(!el)return out;for(let c=el.firstElementChild;c;c=c.nextElementSibling){if(c.localName===name&&(!ns||c.namespaceURI===ns))out.push(c)}return out}
+function kid(el,ns,name){if(!el)return null;for(let c=el.firstElementChild;c;c=c.nextElementSibling){if(c.localName===name&&(!ns||c.namespaceURI===ns))return c}return null} // 找到第一個就回傳（畫投影片時呼叫非常多次）
 function path(el,...names){let cur=el;for(const n of names){if(!cur)return null;const [ns,ln]=n.split(":");cur=kid(cur,NS[ns],ln)}return cur}
 function attr(el,n){return el?el.getAttribute(n):null}
 function dirname(p){const i=p.lastIndexOf("/");return i<0?"":p.slice(0,i)}
@@ -2038,18 +2085,21 @@ function renameEl(el,name){ // endParaRPr → rPr 時改名
 }
 function insertBeforeEnd(p,node,endPr){ if(endPr&&endPr.parentNode===p)p.insertBefore(node,endPr); else p.appendChild(node) }
 
-function markDirty(path){S.dirty.add(path);S.changed=true;$("#dirty").style.display="inline";$("#btnSave").disabled=false; if(!H.lock)histCommit(path); scheduleDraft()}
+function markDirty(path){S.dirty.add(path);S.changed=true;$("#dirty").style.display="inline";$("#btnSave").disabled=false; if(!H.lock)histLater(path); scheduleDraft()}
 /* ---- 上一步／下一步：每一步只存「被改的那個 XML 部件」的前後文字；步數與總容量都有上限 ---- */
-const H={undo:[],redo:[],bytes:0,max:50,maxBytes:30e6,lock:false,snap:new Map(),win:700};
+const H={undo:[],redo:[],bytes:0,max:50,maxBytes:30e6,lock:false,snap:new Map(),win:700,pend:new Set(),pt:0};
 const ser=d=>new XMLSerializer().serializeToString(d);
 const histTracked=p=>/^ppt\/(slides|notesSlides|charts)\/[^\/]+\.xml$/.test(p);
-function histInit(){H.undo=[];H.redo=[];H.bytes=0;H.snap=new Map();updateUndoUI()}
+function histInit(){H.pend.clear();clearTimeout(H.pt);H.undo=[];H.redo=[];H.bytes=0;H.snap=new Map();updateUndoUI()}
 function histSnap(paths){for(const p of paths){if(p&&!H.snap.has(p)){const d=S.xml.get(p);if(d)H.snap.set(p,ser(d))}}}
 function histSize(e){return e.parts.reduce((n,x)=>n+x.before.length+x.after.length,0)}
-function histPush(e){
+function histPush(e){ if(H.pend.size&&!e._f){ const pp=[...H.pend]; H.pend.clear(); clearTimeout(H.pt); for(const q of pp)histCommit(q) }
   H.undo.push(e); H.bytes+=histSize(e);
   while(H.undo.length>1&&(H.undo.length>H.max||H.bytes>H.maxBytes)){H.bytes-=histSize(H.undo.shift())}
 }
+/* 連續操作（拖曳、打字）時先記下「哪一頁改過」，停下來 0.3 秒（拖曳中 0.6 秒）後才真正比對存檔；按上一步或做其他大動作前會先補上 */
+function histLater(path){ if(!histTracked(path))return; H.pend.add(path); clearTimeout(H.pt); H.pt=setTimeout(histFlush,UI.mvDrag?600:300); const u=$("#btnUndo"); if(u)u.disabled=false }
+function histFlush(){ clearTimeout(H.pt); const ps=[...H.pend]; H.pend.clear(); for(const p of ps)histCommit(p) }
 function histCommit(path){
   if(!histTracked(path))return; const d=S.xml.get(path); if(!d)return;
   const after=ser(d), before=H.snap.get(path); H.snap.set(path,after);
@@ -2059,10 +2109,10 @@ function histCommit(path){
   else histPush({t:now,parts:[{path,before,after}]});
   H.redo=[]; updateUndoUI();
 }
-function histClear(){H.undo=[];H.redo=[];H.bytes=0;H.snap=new Map();const s=S.slides[S.cur];if(s)histSnap([s.path,s.notesPath]);updateUndoUI()}
+function histClear(){H.pend.clear();clearTimeout(H.pt);H.undo=[];H.redo=[];H.bytes=0;H.snap=new Map();const s=S.slides[S.cur];if(s)histSnap([s.path,s.notesPath]);updateUndoUI()}
 function updateUndoUI(){
   const u=$("#btnUndo"),r=$("#btnRedo"); if(!u)return;
-  u.disabled=!H.undo.length; r.disabled=!H.redo.length;
+  u.disabled=!H.undo.length&&!H.pend.size; r.disabled=!H.redo.length;
   u.title=H.undo.length?`上一步（還可退 ${H.undo.length} 步，最多保留 ${H.max} 步）`:"沒有可以還原的步驟";
   r.title=H.redo.length?`下一步（還可重做 ${H.redo.length} 步）`:"沒有可以重做的步驟";
 }
@@ -2086,15 +2136,15 @@ async function histApply(e,useBefore){
   if(global||e.group)buildThumbs(); else refreshThumb(idx);
   updateUndoUI();
 }
-async function undo(){const e=H.undo.pop(); if(!e){toast("沒有可以還原的步驟");return} H.bytes-=histSize(e); H.redo.push(e); await histApply(e,true); toast("已還原上一步")}
-async function redo(){const e=H.redo.pop(); if(!e){toast("沒有可以重做的步驟");return} H.undo.push(e); H.bytes+=histSize(e); await histApply(e,false); toast("已重做")}
+async function undo(){histFlush(); const e=H.undo.pop(); if(!e){toast("沒有可以還原的步驟");return} H.bytes-=histSize(e); H.redo.push(e); await histApply(e,true)}
+async function redo(){histFlush(); const e=H.redo.pop(); if(!e){toast("沒有可以重做的步驟");return} H.undo.push(e); H.bytes+=histSize(e); await histApply(e,false)}
 /* ---- 全域字型 ---- */
 function applyGlobalFont(zhFace,enFace){
   const docs=[]; const skip=f=>/wingdings|symbol|webdings/i.test(f||"");
   S.slides.forEach(sl=>docs.push([sl.path,sl.doc,"slide"]));
   Object.entries(S.layouts).forEach(([pth,l])=>docs.push([pth,l.doc,"lm"]));
   Object.values(S.masters||{}).forEach(m=>{if(m.doc)docs.push([m.path,m.doc,"lm"]); if(m.theme&&m.themePath)docs.push([m.themePath,m.theme,"theme"])});
-  const before=new Map(docs.map(([pth,d])=>[pth,ser(d)]));
+  histFlush(); const before=new Map(docs.map(([pth,d])=>[pth,ser(d)]));
   for(const [pth,d,k] of docs){
     if(k==="slide"){
       for(const tag of ["rPr","endParaRPr","defRPr"])for(const r of [...d.getElementsByTagNameNS(NS.a,tag)]){
@@ -2366,7 +2416,7 @@ async function insertXml(xml,label){
   if(wrap.getElementsByTagName("parsererror").length){toast("插入失敗");return}
   histSnap([slide.path]); const node=slide.doc.importNode(wrap.documentElement.firstElementChild,true);
   const ext=kids(tree,NS.p,"extLst")[0]; tree.insertBefore(node,ext||null); markDirty(slide.path);
-  await goto(S.cur); refreshThumb(S.cur); UI.mvNode=node; UI.mvOn=true; mvShow($("#preview .slide")); toast("已插入"+label+"，可以拖動或調整大小",2500);
+  await goto(S.cur); refreshThumb(S.cur); UI.mvNode=node; UI.mvOn=true; mvShow($("#preview .slide")); toastOnce("ins","已插入"+label+"，可以拖動或調整大小",2500);
 }
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 function xfrmXml(x,y,w,h,tag="a:xfrm"){ return `<${tag}><a:off x="${x}" y="${y}"/><a:ext cx="${w}" cy="${h}"/></${tag}>` }
@@ -2374,11 +2424,39 @@ async function insTextBox(){
   const doc=S.slides[S.cur].doc, id=nextShapeId(doc), w=Math.round(S.size.cx*0.4), h=457200, {x,y}=insPos(w,h);
   await insertXml(`<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="文字方塊 ${id}"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr>${xfrmXml(x,y,w,h)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr><p:txBody><a:bodyPr wrap="square" rtlCol="0"><a:spAutoFit/></a:bodyPr><a:lstStyle/><a:p><a:r><a:rPr lang="zh-TW" altLang="en-US" sz="1800" dirty="0"/><a:t>新文字方塊</a:t></a:r></a:p></p:txBody></p:sp>`,"文字方塊");
 }
+/* 線條類：直線、箭頭、雙向箭頭、虛線、肘形／曲線箭頭（都是 cxnSp，可以拖兩端） */
+async function insLine(kind){
+  const doc=S.slides[S.cur].doc, id=nextShapeId(doc), bent=kind==="elbow"||kind==="curve";
+  const w=Math.round(S.size.cx*0.3), h=bent?Math.round(S.size.cy*0.18):0, {x,y}=insPos(w,h);
+  const prst=kind==="elbow"?"bentConnector3":kind==="curve"?"curvedConnector3":"line", nm={line:"直線",arrow:"箭頭",darrow:"雙向箭頭",dash:"虛線",elbow:"肘形箭頭",curve:"曲線箭頭"}[kind];
+  const ends=(kind==="darrow"?'<a:headEnd type="triangle"/>':"")+(kind==="line"||kind==="dash"?"":'<a:tailEnd type="triangle"/>');
+  return insertXml(`<p:cxnSp><p:nvCxnSpPr><p:cNvPr id="${id}" name="${nm} ${id}"/><p:cNvCxnSpPr/><p:nvPr/></p:nvCxnSpPr><p:spPr>${xfrmXml(x,y,w,h)}<a:prstGeom prst="${prst}"><a:avLst/></a:prstGeom><a:ln w="${kind==="dash"?19050:28575}"><a:solidFill><a:schemeClr val="accent1"/></a:solidFill>${kind==="dash"?'<a:prstDash val="dash"/>':""}${ends}</a:ln></p:spPr></p:cxnSp>`,nm);
+}
+/* 帶文字的常用物件：編號圓圈（自動接續號碼）、重點橫幅、說明標註 */
+const txXml=(t,sz,col,b)=>`<p:txBody><a:bodyPr rtlCol="0" anchor="ctr" lIns="45720" rIns="45720" tIns="0" bIns="0"><a:normAutofit/></a:bodyPr><a:lstStyle/><a:p><a:pPr algn="ctr"/><a:r><a:rPr lang="zh-TW" altLang="en-US" sz="${sz}"${b?' b="1"':""} dirty="0"><a:solidFill>${col}</a:solidFill></a:rPr><a:t>${esc(t)}</a:t></a:r></a:p></p:txBody>`;
+async function insNumCircle(){
+  const doc=S.slides[S.cur].doc, id=nextShapeId(doc); let n=0;
+  for(const c of doc.getElementsByTagNameNS(NS.p,"cNvPr")){const m=/^編號 (\d+)$/.exec(c.getAttribute("descr")||""); if(m)n=Math.max(n,+m[1])}
+  const d=Math.round(S.size.cx*0.045), {x,y}=insPos(d,d);
+  return insertXml(`<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="編號圓圈 ${id}" descr="編號 ${n+1}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr>${xfrmXml(x,y,d,d)}<a:prstGeom prst="ellipse"><a:avLst/></a:prstGeom><a:solidFill><a:schemeClr val="accent1"/></a:solidFill><a:ln><a:noFill/></a:ln></p:spPr>${txXml(String(n+1),1600,'<a:srgbClr val="FFFFFF"/>',true)}</p:sp>`,"編號 "+(n+1));
+}
+async function insBanner(){
+  const doc=S.slides[S.cur].doc, id=nextShapeId(doc), w=Math.round(S.size.cx*0.8), h=Math.round(S.size.cy*0.09), {x,y}=insPos(w,h);
+  return insertXml(`<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="重點橫幅 ${id}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr>${xfrmXml(x,y,w,h)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:solidFill><a:schemeClr val="accent1"><a:lumMod val="20000"/><a:lumOff val="80000"/></a:schemeClr></a:solidFill><a:ln><a:noFill/></a:ln></p:spPr>${txXml("重點文字",2000,'<a:schemeClr val="accent1"><a:lumMod val="75000"/></a:schemeClr>',true)}</p:sp>`,"重點橫幅");
+}
+async function insCallout(){
+  const doc=S.slides[S.cur].doc, id=nextShapeId(doc), w=Math.round(S.size.cx*0.22), h=Math.round(S.size.cy*0.12), {x,y}=insPos(w,h);
+  return insertXml(`<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="說明標註 ${id}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr>${xfrmXml(x,y,w,h)}<a:prstGeom prst="wedgeRoundRectCallout"><a:avLst/></a:prstGeom><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill><a:ln w="19050"><a:solidFill><a:schemeClr val="accent1"/></a:solidFill></a:ln></p:spPr>${txXml("說明文字",1400,'<a:srgbClr val="000000"/>',false)}</p:sp>`,"說明標註");
+}
 async function insShape(kind){
   const doc=S.slides[S.cur].doc, id=nextShapeId(doc);
-  if(kind==="line"||kind==="arrow"){ const w=Math.round(S.size.cx*0.3), {x,y}=insPos(w,0);
+  if(kind==="line"||kind==="arrow")return insLine(kind);
+  if(false){ const w=Math.round(S.size.cx*0.3), {x,y}=insPos(w,0);
     return insertXml(`<p:cxnSp><p:nvCxnSpPr><p:cNvPr id="${id}" name="${kind==="arrow"?"箭頭":"直線"} ${id}"/><p:cNvCxnSpPr/><p:nvPr/></p:nvCxnSpPr><p:spPr>${xfrmXml(x,y,w,0)}<a:prstGeom prst="line"><a:avLst/></a:prstGeom><a:ln w="28575"><a:solidFill><a:schemeClr val="accent1"/></a:solidFill>${kind==="arrow"?'<a:tailEnd type="triangle"/>':""}</a:ln></p:spPr></p:cxnSp>`,kind==="arrow"?"箭頭":"直線") }
-  const prst=kind==="ellipse"?"ellipse":(kind==="round"?"roundRect":"rect"); const w=Math.round(S.size.cx*0.2), h=Math.round(w*0.6), {x,y}=insPos(w,h);
+  const prst=kind==="ellipse"?"ellipse":(kind==="round"?"roundRect":(kind==="rect"?"rect":kind)); const sq=/^(ellipse|star|heart|smiley|donut|pie|chord|blockArc|moon|cube|can|teardrop|lightning|quadArrow|flowChartConnector|plus)/.test(prst)&&prst!=="ellipse";
+  const tall=/^(left|right)(Bracket|Brace)$/.test(prst), w=Math.round(S.size.cx*(tall?0.04:0.2)), h=Math.round(tall?S.size.cx*0.2:(sq?w:w*0.6)), {x,y}=insPos(w,h);
+  if(LINE_GEOMS.has(prst)){ const nm=(GEOMS.find(g=>g[0]===prst)||[0,"圖形"])[1];
+    return insertXml(`<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${nm} ${id}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr>${xfrmXml(x,y,w,h)}<a:prstGeom prst="${prst}"><a:avLst/></a:prstGeom><a:noFill/><a:ln w="28575"><a:solidFill><a:schemeClr val="accent1"/></a:solidFill></a:ln></p:spPr><p:txBody><a:bodyPr rtlCol="0" anchor="ctr"/><a:lstStyle/><a:p><a:endParaRPr lang="zh-TW" altLang="en-US" dirty="0"/></a:p></p:txBody></p:sp>`) }
   await insertXml(`<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="圖形 ${id}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr>${xfrmXml(x,y,w,h)}<a:prstGeom prst="${prst}"><a:avLst/></a:prstGeom><a:solidFill><a:schemeClr val="accent1"/></a:solidFill><a:ln w="12700"><a:solidFill><a:schemeClr val="accent1"><a:shade val="50000"/></a:schemeClr></a:solidFill></a:ln></p:spPr><p:txBody><a:bodyPr rtlCol="0" anchor="ctr"/><a:lstStyle/><a:p><a:pPr algn="ctr"/><a:endParaRPr lang="zh-TW" altLang="en-US" sz="1800" dirty="0"><a:solidFill><a:schemeClr val="lt1"/></a:solidFill></a:endParaRPr></a:p></p:txBody></p:sp>`,"形狀");
 }
 async function insPicture(file){
@@ -2403,12 +2481,39 @@ async function insTable(rows,cols){
     trs+=`<a:tr h="${rh}">${tcs}</a:tr>` }
   await insertXml(`<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="${id}" name="表格 ${id}"/><p:cNvGraphicFramePr><a:graphicFrameLocks noGrp="1"/></p:cNvGraphicFramePr><p:nvPr/></p:nvGraphicFramePr>${xfrmXml(x,y,cw*cols,h,"p:xfrm")}<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/table"><a:tbl><a:tblPr firstRow="1" bandRow="1"/><a:tblGrid>${('<a:gridCol w="'+cw+'"/>').repeat(cols)}</a:tblGrid>${trs}</a:tbl></a:graphicData></a:graphic></p:graphicFrame>`,"表格");
 }
+/* 插入：一個分類面板（文字／線條與箭頭／圖片與表格／各類形狀），每格附圖示，手機上也好按 */
 function insMenu(anchor){
   document.querySelectorAll(".pgMenu").forEach(x=>x.remove()); if(!S.slides||!S.slides.length)return;
-  const m=document.createElement("div"); m.className="pgMenu insMenu";
-  const items=[["T 文字方塊",insTextBox],["▭ 長方形",()=>insShape("rect")],["▢ 圓角長方形",()=>insShape("round")],["◯ 橢圓",()=>insShape("ellipse")],["╱ 直線",()=>insShape("line")],["→ 箭頭",()=>insShape("arrow")],["🖼 圖片",()=>$("#insImg").click()],["▦ 表格",()=>tableAsk(anchor)]];
-  for(const [t,fn] of items){ const b=document.createElement("button"); b.textContent=t; b.onclick=()=>{m.remove(); fn()}; m.appendChild(b) }
-  placeMenu(m,anchor);
+  shapePicker(anchor);
+}
+const LINE_ICON=(d,dash,h1,t1)=>`<svg width="44" height="32" viewBox="0 0 44 32"><defs><marker id="ia" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 Z" fill="#3b5f94"/></marker></defs><path d="${d}" fill="none" stroke="#3b5f94" stroke-width="2.4"${dash?' stroke-dasharray="5 3"':""}${h1?' marker-start="url(#ia)"':""}${t1?' marker-end="url(#ia)"':""}/></svg>`;
+const INS_SPECIAL=[
+ ["文字",[["T","文字方塊",()=>insTextBox(),`<svg width="44" height="32"><rect x="3" y="5" width="38" height="22" fill="none" stroke="#3b5f94" stroke-dasharray="3 2"/><text x="22" y="22" text-anchor="middle" font-size="15" font-weight="bold" fill="#3b5f94">T</text></svg>`],
+   ["num","編號圓圈",()=>insNumCircle(),`<svg width="44" height="32"><circle cx="22" cy="16" r="12" fill="#4472c4"/><text x="22" y="21" text-anchor="middle" font-size="14" font-weight="bold" fill="#fff">1</text></svg>`],
+   ["ban","重點橫幅",()=>insBanner(),`<svg width="44" height="32"><rect x="1" y="9" width="42" height="14" fill="#dae3f3"/><rect x="9" y="14" width="26" height="4" fill="#2f5597"/></svg>`],
+   ["cal","說明標註",()=>insCallout(),`<svg width="44" height="32"><path d="M4,3 H40 V21 H18 L11,29 L12,21 H4 Z" fill="#fff" stroke="#4472c4" stroke-width="1.6"/></svg>`]]],
+ ["線條與箭頭",[["l","直線",()=>insLine("line"),LINE_ICON("M5,26 L39,6")],["a","箭頭",()=>insLine("arrow"),LINE_ICON("M5,26 L37,7",0,0,1)],["da","雙向箭頭",()=>insLine("darrow"),LINE_ICON("M7,25 L37,7",0,1,1)],
+   ["ds","虛線",()=>insLine("dash"),LINE_ICON("M5,26 L39,6",1)],["el","肘形箭頭",()=>insLine("elbow"),LINE_ICON("M4,6 H22 V26 H38",0,0,1)],["cv","曲線箭頭",()=>insLine("curve"),LINE_ICON("M4,6 C22,6 22,26 38,26",0,0,1)]]],
+ ["圖片與表格",[["img","圖片",()=>$("#insImg").click(),`<svg width="44" height="32"><rect x="3" y="3" width="38" height="26" rx="3" fill="#eef3fb" stroke="#3b5f94" stroke-width="1.6"/><circle cx="14" cy="12" r="3.5" fill="#f2b84b"/><path d="M5,27 L17,16 L25,23 L31,18 L40,27 Z" fill="#7fa7d9"/></svg>`],
+   ["tbl","表格",a=>tableAsk(a),`<svg width="44" height="32"><rect x="3" y="4" width="38" height="24" fill="#fff" stroke="#3b5f94" stroke-width="1.6"/><rect x="3" y="4" width="38" height="7" fill="#d9d9d9" stroke="#3b5f94" stroke-width="1.6"/><path d="M16,4 V28 M29,4 V28 M3,19.5 H41" stroke="#3b5f94" stroke-width="1.2"/></svg>`]]]];
+/* 更多形狀：分組的圖示格，點一下插入（手機上也好按：每格 56px 以上） */
+function shapeIcon(prst,W=40,H=28){
+  const r=presetPaths(prst,W,H,{}); if(!r)return ""; const ps=r.multi||[{d:r.d,line:r.line,evenodd:r.evenodd}], line=ps.every(q=>q.line);
+  return `<svg width="${W+4}" height="${H+4}" viewBox="-2 -2 ${W+4} ${H+4}" style="overflow:visible">`+ps.map(q=>`<path d="${q.d}" fill="${q.line?"none":(q.shade>1?"#b9cde8":q.shade<1?"#5b7fb5":"#8aa9d6")}" ${q.evenodd?'fill-rule="evenodd"':""} stroke="#3b5f94" stroke-width="1.4" stroke-linejoin="round"/>`).join("")+`</svg>`;
+}
+function shapePicker(anchor){
+  document.querySelector(".shpPick")?.remove();
+  const ov=document.createElement("div"); ov.className="shpPick";
+  ov.style.cssText="position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:center";
+  const pn=document.createElement("div"); pn.style.cssText="background:var(--panel);color:var(--fg,inherit);width:min(560px,100%);max-height:min(78vh,640px);overflow:auto;border-radius:14px 14px 0 0;padding:10px 12px 18px;box-shadow:0 -4px 20px rgba(0,0,0,.25)";
+  pn.innerHTML=`<div style="display:flex;align-items:center;margin-bottom:6px"><b style="flex:1;font-size:16px">插入</b><button data-x style="height:40px;min-width:48px;border:1px solid var(--line);border-radius:8px;background:none;font-size:18px">✕</button></div>`+
+    INS_SPECIAL.map(([g,list],gi)=>`<div style="font-size:13px;color:var(--sub);margin:10px 2px 4px">${g}</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px">`+
+      list.map(([k,n,fn,ic],ii)=>`<button data-s="${gi}.${ii}" title="${n}" style="height:64px;border:1px solid var(--line);border-radius:8px;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:2px"><span>${ic}</span><span style="font-size:10.5px;color:var(--sub);white-space:nowrap">${n}</span></button>`).join("")+`</div>`).join("")+
+    GEOM_GROUPS.map(([g,list])=>`<div style="font-size:13px;color:var(--sub);margin:10px 2px 4px">${g}</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px">`+
+      list.map(([k,n])=>`<button data-p="${k}" title="${n}" style="height:64px;border:1px solid var(--line);border-radius:8px;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:2px"><span>${shapeIcon(k)}</span><span style="font-size:10.5px;color:var(--sub);white-space:nowrap;overflow:hidden;max-width:100%">${n}</span></button>`).join("")+`</div>`).join("");
+  ov.appendChild(pn); document.body.appendChild(ov);
+  ov.addEventListener("click",e=>{ if(e.target===ov||e.target.closest("[data-x]")){ov.remove();return} const b=e.target.closest("[data-p]"); if(b){ov.remove(); insShape(b.dataset.p)}
+    const sb=e.target.closest("[data-s]"); if(sb){ const [gi,ii]=sb.dataset.s.split(".").map(Number); ov.remove(); INS_SPECIAL[gi][1][ii][2](anchor||document.body) } });
 }
 function tableAsk(anchor){
   const m=document.createElement("div"); m.className="pgMenu"; m.style.padding="12px";
@@ -2428,7 +2533,15 @@ $("#insImg").onchange=e=>{ const f=e.target.files[0]; e.target.value=""; if(f)in
 /* ============ 元件分頁：清單、位置大小、填滿、框線、形狀、文字、圖層 ============ */
 const CM=360000, PT2CM=12700/CM;
 const FILLS=["noFill","solidFill","gradFill","blipFill","pattFill","grpFill"];
-const GEOMS=[["rect","長方形"],["roundRect","圓角長方形"],["ellipse","橢圓"],["triangle","三角形"],["rtTriangle","直角三角形"],["diamond","菱形"],["parallelogram","平行四邊形"],["trapezoid","梯形"],["pentagon","五邊形"],["hexagon","六邊形"],["octagon","八邊形"],["star5","星形"],["rightArrow","右箭頭"],["leftArrow","左箭頭"],["upArrow","上箭頭"],["downArrow","下箭頭"],["chevron","V 形箭號"],["homePlate","五邊形箭號"],["heart","愛心"],["cloud","雲朵"],["donut","圓環"],["plus","十字"],["can","圓柱"],["cube","立方體"],["wedgeRectCallout","對話框"]];
+/* 形狀清單：分組，順序大致照常用程度；插入選單的「更多形狀」和元件分頁的「形狀種類」共用 */
+const GEOM_GROUPS=[
+ ["基本形狀",[["rect","長方形"],["roundRect","圓角長方形"],["ellipse","橢圓"],["triangle","三角形"],["diamond","菱形"],["parallelogram","平行四邊形"],["trapezoid","梯形"]]],
+ ["區塊箭頭",[["rightArrow","右箭頭"],["leftArrow","左箭頭"],["upArrow","上箭頭"],["downArrow","下箭頭"],["leftRightArrow","左右箭頭"],["upDownArrow","上下箭頭"],["quadArrow","十字箭頭"],["notchedRightArrow","燕尾箭頭"],["bentArrow","彎箭頭"],["chevron","V 形箭號"],["homePlate","五邊形箭號"]]],
+ ["標註",[["wedgeRectCallout","矩形標註"],["wedgeRoundRectCallout","圓角標註"],["wedgeEllipseCallout","橢圓標註"]]],
+ ["括號",[["leftBracket","左中括號"],["rightBracket","右中括號"],["bracketPair","雙中括號"],["leftBrace","左大括號"],["rightBrace","右大括號"],["bracePair","雙大括號"],["arc","弧線"]]],
+ ["流程圖",[["flowChartProcess","處理"],["flowChartAlternateProcess","替代處理"],["flowChartDecision","決策"],["flowChartData","資料"],["flowChartPredefinedProcess","預設處理"],["flowChartDocument","文件"],["flowChartTerminator","開始／結束"],["flowChartPreparation","準備"],["flowChartManualInput","手動輸入"],["flowChartConnector","接點"],["flowChartOffpageConnector","跨頁接點"],["flowChartMagneticDisk","資料庫"],["flowChartDelay","延遲"]]]];
+const GEOMS=GEOM_GROUPS.flatMap(g=>g[1]);
+const LINE_GEOMS=new Set(["leftBracket","rightBracket","bracketPair","leftBrace","rightBrace","bracePair","arc"]); // 只有線、不填色的形狀
 function shpKind(n){ const ln=n.localName;
   if(ln==="sp"){ if(n.getElementsByTagNameNS(NS.p,"ph").length)return "預留位置"; const c=n.getElementsByTagNameNS(NS.p,"cNvSpPr")[0]; return c&&c.getAttribute("txBox")==="1"?"文字方塊":"形狀" }
   if(ln==="cxnSp")return "線條"; if(ln==="pic")return "圖片"; if(ln==="grpSp")return "群組";
@@ -2481,6 +2594,15 @@ function buildShapePane(){
   const pg=spPr&&kid(spPr,NS.a,"prstGeom");
   if(ln==="sp"&&pg&&kind!=="文字方塊"){ const v=pg.getAttribute("prst"); const opts=GEOMS.some(g=>g[0]===v)?GEOMS:[[v,v],...GEOMS];
     row("形狀",sel(opts,v,nv=>shpChange(n=>{const g=kid(spPrOf(n),NS.a,"prstGeom"); g.setAttribute("prst",nv); const av=kid(g,NS.a,"avLst"); if(av)while(av.firstChild)av.removeChild(av.firstChild)}))) }
+  // 形狀調整（箭頭粗細、括號彎曲、標註尾巴、轉折位置……）
+  { const g=spPr&&kid(spPr,NS.a,"prstGeom"), pr=g&&g.getAttribute("prst"), defs=pr&&ADJ_UI[pr];
+    if(defs){ const av=adjVals(node);
+      for(const [k,lab,mn,mx,dv] of defs){ const r=document.createElement("input"); r.type="range"; r.min=mn; r.max=mx; r.step=500; r.value=k in av?av[k]:dv; r.style.cssText="flex:1;min-width:0;height:36px";
+        const out=document.createElement("small"); out.style.cssText="min-width:3.2em;text-align:right;color:var(--sub)"; const show=()=>{out.textContent=Math.round(r.value/1000)+"%"}; show();
+        let snap=false; r.oninput=()=>{ show(); if(!snap){histSnap([slide.path]); snap=true} setAdj(node,{[k]:+r.value}); const bx=UI.mvBox; if(bx&&bx._node===node&&!r._q)r._q=requestAnimationFrame(()=>{ r._q=0; bx.querySelectorAll(":scope>svg").forEach(x=>x.remove()); drawGeom(bx,node,spPrOf(node),parseFloat(bx.style.width)||0,parseFloat(bx.style.height)||0) }) };
+        r.onchange=async()=>{ snap=false; markDirty(slide.path); await mvRerender() };
+        row(lab,r,out) }
+      const hint=document.createElement("div"); hint.className="hint"; hint.style.margin="0 4px 6px"; hint.textContent="也可以直接拖投影片上的黃色菱形點。"; pane.appendChild(hint) } }
   // 填滿
   if(ln==="sp"&&spPr){ const f=[...spPr.children].find(c=>FILLS.includes(c.localName)); let mode=f?(f.localName==="noFill"?"none":f.localName==="solidFill"?"solid":"other"):"def";
     const c=mode==="solid"?hexOf(colorOf(f)):null; const hex=c?c.hex:"4472C4", al=c?c.a:1;
@@ -2524,7 +2646,7 @@ function buildShapePane(){
      const flip=a=>shpChange(n=>{ const x=kid(spPrOf(n),NS.a,"xfrm"); if(x.getAttribute(a)==="1")x.removeAttribute(a); else x.setAttribute(a,"1") });
      row("翻轉",btn("左右翻轉"+(xf.getAttribute("flipH")==="1"?" ✓":""),()=>flip("flipH")),btn("上下翻轉"+(xf.getAttribute("flipV")==="1"?" ✓":""),()=>flip("flipV"))) }}
   // 圖層
-  row("圖層",btn("最上層",()=>mvLayer("top")),btn("上移",()=>mvLayer("up")),btn("下移",()=>mvLayer("down")),btn("最下層",()=>mvLayer("bottom")));
+  row("圖層",btn("最上層",()=>mvLayer("top")),btn("上移",()=>mvLayer("up")),btn("下移",()=>mvLayer("down")),btn("最下層",()=>mvLayer("bottom")),btn("☰ 全部",()=>layerSheet()));
   row("",btn("複製",()=>mvDup()),btn("刪除",()=>mvDel()));
 }
 
@@ -2882,11 +3004,15 @@ function fillCss(spPr){
 }
 /* 圖片載入：解壓與縮圖都排隊，一次只做一張；目前頁面的圖先做（hi），前後頁其次（mid），縮圖最後（lo） */
 const IQ={hi:[],mid:[],lo:[],busy:false},IMG_MAX=2000,IMG_BIG=700*1024;
+/* 背景工作讓路：最近 0.35 秒內有觸控、滑鼠、鍵盤、捲動，就先等使用者停手再做（開檔後畫縮圖、轉公式圖片時，操作不會卡） */
+let lastAct=0; for(const ev of ["pointerdown","pointermove","keydown","wheel","touchmove","input"])addEventListener(ev,()=>{lastAct=performance.now()},{capture:true,passive:true});
+async function idleGate(){ for(let k=0;k<40;k++){ const q=performance.now()-lastAct; if(q>=350&&!(typeof UI!=="undefined"&&UI.mvDrag))break; await new Promise(r=>setTimeout(r,Math.max(60,350-q))) }
+  if(window.requestIdleCallback)await new Promise(r=>requestIdleCallback(r,{timeout:200})); }
 async function iqPump(){
   if(IQ.busy)return; IQ.busy=true;
   try{
     for(;;){
-      const t=IQ.hi.shift()||IQ.mid.shift()||IQ.lo.shift(); if(!t)break;
+      let t=IQ.hi.shift()||IQ.mid.shift(); if(!t&&IQ.lo.length){ await idleGate(); t=IQ.hi.shift()||IQ.mid.shift()||IQ.lo.shift() } if(!t)break;
       try{t.res(await t.job())}catch(e){t.rej(e)}
       await new Promise(r=>setTimeout(r,0)); // 讓畫面有機會處理操作
     }
@@ -3012,7 +3138,7 @@ function imageUrl(path,level){ // level: "hi" | "mid" | 預設 lo
 }
 function prefetchSlide(k){
   const sl=S.slides[k]; if(!sl)return;
-  Object.values(sl.rels||{}).forEach(r=>{if(r&&r.path&&/\.(png|jpe?g|gif|bmp|webp|svg)$/i.test(r.path))imageUrl(r.path,"mid")});
+  Object.values(sl.rels||{}).forEach(r=>{if(r&&r.path&&/\.(png|jpe?g|gif|bmp|webp|svg)$/i.test(r.path))imageUrl(r.path,"mid"); else if(r&&r.path&&/\.(wmf|tiff?)$/i.test(r.path))imageUrl(r.path)}); // 公式圖（WMF）等要轉檔的，空閒時才先轉
 }
 /* 把還沒載入的圖片接上網址；hi 為目前顯示的頁面 */
 function hookImages(el,hi){
@@ -3047,7 +3173,8 @@ function presetPaths(prst,w,h,av){
     case "bentConnector5":{const x1=w*A("adj1",50000),y2=h*A("adj2",50000),x3=w*A("adj3",50000);return {d:`M0,0 L${f(x1)},0 L${f(x1)},${f(y2)} L${f(x3)},${f(y2)} L${f(x3)},${f(h)} L${f(w)},${f(h)}`,line:true}}
     case "curvedConnector2":return {d:`M0,0 C${f(w/2)},0 ${f(w)},${f(h/2)} ${f(w)},${f(h)}`,line:true};
     case "curvedConnector3":{const x2=w*A("adj1",50000),x1=x2/2,x3=(w+x2)/2;return {d:`M0,0 C${f(x1)},0 ${f(x2)},${f(h/4)} ${f(x2)},${f(h/2)} C${f(x2)},${f(h*3/4)} ${f(x3)},${f(h)} ${f(w)},${f(h)}`,line:true}}
-    case "rect":case "flowChartProcess":case "flowChartPredefinedProcess":return {d:`M0,0 L${f(w)},0 L${f(w)},${f(h)} L0,${f(h)} Z`};
+    case "flowChartPredefinedProcess":return {multi:[{d:`M0,0 L${f(w)},0 L${f(w)},${f(h)} L0,${f(h)} Z`},{d:`M${f(w/8)},0 L${f(w/8)},${f(h)} M${f(w*7/8)},0 L${f(w*7/8)},${f(h)}`,line:true}]};
+    case "rect":case "flowChartProcess":return {d:`M0,0 L${f(w)},0 L${f(w)},${f(h)} L0,${f(h)} Z`};
     case "triangle":return {d:`M0,${f(h)} L${f(w*A("adj",50000))},0 L${f(w)},${f(h)} Z`};
     case "rtTriangle":return {d:`M0,${f(h)} L0,0 L${f(w)},${f(h)} Z`};
     case "diamond":case "flowChartDecision":return {d:`M0,${f(h/2)} L${f(w/2)},0 L${f(w)},${f(h/2)} L${f(w/2)},${f(h)} Z`};
@@ -3069,10 +3196,78 @@ function presetPaths(prst,w,h,av){
     case "flowChartTerminator":{const r=h/2;return {d:`M${f(r)},0 L${f(w-r)},0 A${f(r)},${f(r)} 0 0 1 ${f(w-r)},${f(h)} L${f(r)},${f(h)} A${f(r)},${f(r)} 0 0 1 ${f(r)},0 Z`}}
     case "flowChartConnector":case "ellipse":return {d:`M0,${f(h/2)} A${f(w/2)},${f(h/2)} 0 1 1 ${f(w)},${f(h/2)} A${f(w/2)},${f(h/2)} 0 1 1 0,${f(h/2)} Z`};
     case "roundRect":case "flowChartAlternateProcess":{const r=Math.min(ss*A("adj",16667),w/2,h/2);return {d:`M${f(r)},0 L${f(w-r)},0 A${f(r)},${f(r)} 0 0 1 ${f(w)},${f(r)} L${f(w)},${f(h-r)} A${f(r)},${f(r)} 0 0 1 ${f(w-r)},${f(h)} L${f(r)},${f(h)} A${f(r)},${f(r)} 0 0 1 0,${f(h-r)} L0,${f(r)} A${f(r)},${f(r)} 0 0 1 ${f(r)},0 Z`}}
-    case "leftBracket":return {d:`M${f(w)},0 L0,0 L0,${f(h)} L${f(w)},${f(h)}`,line:true};
-    case "rightBracket":return {d:`M0,0 L${f(w)},0 L${f(w)},${f(h)} L0,${f(h)}`,line:true};
-    case "leftBrace":return {d:`M${f(w)},0 Q${f(w/2)},0 ${f(w/2)},${f(h*.25)} L${f(w/2)},${f(h*.4)} Q${f(w/2)},${f(h/2)} 0,${f(h/2)} Q${f(w/2)},${f(h/2)} ${f(w/2)},${f(h*.6)} L${f(w/2)},${f(h*.75)} Q${f(w/2)},${f(h)} ${f(w)},${f(h)}`,line:true};
-    case "rightBrace":return {d:`M0,0 Q${f(w/2)},0 ${f(w/2)},${f(h*.25)} L${f(w/2)},${f(h*.4)} Q${f(w/2)},${f(h/2)} ${f(w)},${f(h/2)} Q${f(w/2)},${f(h/2)} ${f(w/2)},${f(h*.6)} L${f(w/2)},${f(h*.75)} Q${f(w/2)},${f(h)} 0,${f(h)}`,line:true};
+    case "leftBracket":{const r=Math.min(ss*A("adj",8333),h/2);return {d:`M${f(w)},${f(h)} A${f(w)},${f(r)} 0 0 1 0,${f(h-r)} L0,${f(r)} A${f(w)},${f(r)} 0 0 1 ${f(w)},0`,line:true}} // 轉角是圓弧（PowerPoint 預設 adj 8333）
+    case "rightBracket":{const r=Math.min(ss*A("adj",8333),h/2);return {d:`M0,0 A${f(w)},${f(r)} 0 0 1 ${f(w)},${f(r)} L${f(w)},${f(h-r)} A${f(w)},${f(r)} 0 0 1 0,${f(h)}`,line:true}}
+    case "leftBrace":case "rightBrace":{ const y3=h*Math.max(0,Math.min(100000,A("adj2",50000)*100000))/100000, y1=Math.min(ss*A("adj1",8333),y3,h-y3), hw=w/2, L=prst==="leftBrace";
+      const X=x=>f(L?x:w-x), sw=k=>L?k:1-k; // 右大括號＝左右鏡像，弧線方向相反
+      return {d:`M${X(w)},${f(h)} A${f(hw)},${f(y1)} 0 0 ${sw(1)} ${X(hw)},${f(h-y1)} L${X(hw)},${f(y3+y1)} A${f(hw)},${f(y1)} 0 0 ${sw(0)} ${X(0)},${f(y3)} A${f(hw)},${f(y1)} 0 0 ${sw(0)} ${X(hw)},${f(y3-y1)} L${X(hw)},${f(y1)} A${f(hw)},${f(y1)} 0 0 ${sw(1)} ${X(w)},0`,line:true}}
+    // ===== 常用形狀補充：對話框、雲朵、愛心、圓環、圓柱、立方體、星形、缺角／圓角矩形、更多箭頭、扇形、弧形、流程圖等 =====
+    case "wedgeRectCallout":case "wedgeRoundRectCallout":{ // 對話框：尾巴尖端位置 = 中心 + (adj1×寬, adj2×高)
+      const tx=w/2+w*A("adj1",-20833), ty=h/2+h*A("adj2",62500), r=prst==="wedgeRoundRectCallout"?Math.min(ss*A("adj3",16667),w/2,h/2):0;
+      const dx=(tx-w/2)/w, dy=(ty-h/2)/h, inside=tx>=0&&tx<=w&&ty>=0&&ty<=h; let seg=null;
+      if(!inside){ if(Math.abs(dy)>=Math.abs(dx)){ const a=tx<w/2?[w*0.25,w*5/12]:[w*7/12,w*0.75]; seg=ty>h/2?{side:"b",a}:{side:"t",a} } else { const a=ty<h/2?[h*0.25,h*5/12]:[h*7/12,h*0.75]; seg=tx>w/2?{side:"r",a}:{side:"l",a} } }
+      const T=`${f(tx)},${f(ty)}`, arc=(x,y)=>r?`A${f(r)},${f(r)} 0 0 1 ${f(x)},${f(y)} `:"";
+      let d=`M${f(r)},0 `; if(seg&&seg.side==="t")d+=`L${f(seg.a[0])},0 L${T} L${f(seg.a[1])},0 `; d+=`L${f(w-r)},0 `+arc(w,r);
+      if(seg&&seg.side==="r")d+=`L${f(w)},${f(seg.a[0])} L${T} L${f(w)},${f(seg.a[1])} `; d+=`L${f(w)},${f(h-r)} `+arc(w-r,h);
+      if(seg&&seg.side==="b")d+=`L${f(seg.a[1])},${f(h)} L${T} L${f(seg.a[0])},${f(h)} `; d+=`L${f(r)},${f(h)} `+arc(0,h-r);
+      if(seg&&seg.side==="l")d+=`L0,${f(seg.a[1])} L${T} L0,${f(seg.a[0])} `; d+=`L0,${f(r)} `+arc(r,0)+"Z"; return {d}}
+    case "wedgeEllipseCallout":{ const tx=w/2+w*A("adj1",-20833), ty=h/2+h*A("adj2",62500), rx=w/2, ry=h/2;
+      const ang=Math.atan2((ty-ry)/ry,(tx-rx)/rx), e=0.18, p=t=>`${f(rx+rx*Math.cos(t))},${f(ry+ry*Math.sin(t))}`;
+      return {d:`M${p(ang+e)} A${f(rx)},${f(ry)} 0 1 1 ${p(ang-e)} L${f(tx)},${f(ty)} Z`}}
+    case "cloud":case "cloudCallout":{ const n=10, pts=[]; for(let i=0;i<n;i++){const t=-Math.PI/2+i*2*Math.PI/n+(i%2?0.12:0); pts.push([w/2+w*0.40*Math.cos(t),h/2+h*0.36*Math.sin(t)])}
+      let d=`M${f(pts[0][0])},${f(pts[0][1])} `; for(let i=0;i<n;i++){const a=pts[i],b=pts[(i+1)%n],c=Math.hypot(b[0]-a[0],b[1]-a[1])*0.62; d+=`A${f(c)},${f(c)} 0 0 1 ${f(b[0])},${f(b[1])} `} return {d:d+"Z"}}
+    case "heart":{ const x1=w/2-w*49/48, x2=w/2-w*10/48, x3=w/2+w*10/48, x4=w/2+w*49/48, y1=-h/3;
+      return {d:`M${f(w/2)},${f(h/4)} C${f(x3)},${f(y1)} ${f(x4)},${f(h/4)} ${f(w/2)},${f(h)} C${f(x1)},${f(h/4)} ${f(x2)},${f(y1)} ${f(w/2)},${f(h/4)} Z`}}
+    case "donut":{ const t=Math.min(ss*A("adj",25000),w/2,h/2), el=(x0,y0,rx,ry)=>`M${f(x0)},${f(y0+ry)} A${f(rx)},${f(ry)} 0 1 1 ${f(x0+2*rx)},${f(y0+ry)} A${f(rx)},${f(ry)} 0 1 1 ${f(x0)},${f(y0+ry)} Z `;
+      return {d:el(0,0,w/2,h/2)+el(t,t,w/2-t,h/2-t),evenodd:true}}
+    case "frame":{ const t=Math.min(ss*A("adj1",12500),w/2,h/2); return {d:`M0,0 L${f(w)},0 L${f(w)},${f(h)} L0,${f(h)} Z M${f(t)},${f(t)} L${f(t)},${f(h-t)} L${f(w-t)},${f(h-t)} L${f(w-t)},${f(t)} Z`,evenodd:true}}
+    case "can":case "flowChartMagneticDisk":{ const y1=prst==="can"?Math.min(ss*A("adj",25000)/2,h/2):h/6, rx=w/2;
+      const body=`M0,${f(y1)} L0,${f(h-y1)} A${f(rx)},${f(y1)} 0 0 0 ${f(w)},${f(h-y1)} L${f(w)},${f(y1)} A${f(rx)},${f(y1)} 0 0 1 0,${f(y1)} Z`, top=`M0,${f(y1)} A${f(rx)},${f(y1)} 0 1 1 ${f(w)},${f(y1)} A${f(rx)},${f(y1)} 0 1 1 0,${f(y1)} Z`;
+      return {multi:[{d:body},{d:top,shade:prst==="can"?1.25:1}]}}
+    case "cube":{ const d=Math.min(ss*A("adj",25000),w,h);
+      return {multi:[{d:`M0,${f(d)} L${f(w-d)},${f(d)} L${f(w-d)},${f(h)} L0,${f(h)} Z`},{d:`M0,${f(d)} L${f(d)},0 L${f(w)},0 L${f(w-d)},${f(d)} Z`,shade:1.25},{d:`M${f(w-d)},${f(d)} L${f(w)},0 L${f(w)},${f(h-d)} L${f(w-d)},${f(h)} Z`,shade:0.75}]}}
+    case "bevel":{ const t=Math.min(ss*A("adj",12500),w/2,h/2);
+      return {multi:[{d:`M${f(t)},${f(t)} L${f(w-t)},${f(t)} L${f(w-t)},${f(h-t)} L${f(t)},${f(h-t)} Z`},{d:`M0,0 L${f(w)},0 L${f(w-t)},${f(t)} L${f(t)},${f(t)} Z`,shade:1.25},{d:`M0,0 L${f(t)},${f(t)} L${f(t)},${f(h-t)} L0,${f(h)} Z`,shade:1.1},{d:`M${f(w)},0 L${f(w)},${f(h)} L${f(w-t)},${f(h-t)} L${f(w-t)},${f(t)} Z`,shade:0.8},{d:`M0,${f(h)} L${f(t)},${f(h-t)} L${f(w-t)},${f(h-t)} L${f(w)},${f(h)} Z`,shade:0.7}]}}
+    case "star4":case "star6":case "star7":case "star8":case "star10":case "star12":case "star16":case "star24":{ const n=+prst.slice(4), dr={4:12500,6:28868,7:34601,8:38250,10:42533,12:37500,16:37500,24:37500}[n], r=A("adj",dr)*2;
+      const pts=[]; for(let i=0;i<2*n;i++){const a=-Math.PI/2+i*Math.PI/n, q=i%2?r:1; pts.push(`${f(w/2+w/2*q*Math.cos(a))},${f(h/2+h/2*q*Math.sin(a))}`)} return {d:"M"+pts.join(" L")+" Z"}}
+    case "snip1Rect":{const d=Math.min(ss*A("adj",16667),w,h);return {d:`M0,0 L${f(w-d)},0 L${f(w)},${f(d)} L${f(w)},${f(h)} L0,${f(h)} Z`}}
+    case "snip2SameRect":{const d=Math.min(ss*A("adj1",16667),w/2,h);return {d:`M${f(d)},0 L${f(w-d)},0 L${f(w)},${f(d)} L${f(w)},${f(h)} L0,${f(h)} L0,${f(d)} Z`}}
+    case "round1Rect":{const r=Math.min(ss*A("adj",16667),w,h);return {d:`M0,0 L${f(w-r)},0 A${f(r)},${f(r)} 0 0 1 ${f(w)},${f(r)} L${f(w)},${f(h)} L0,${f(h)} Z`}}
+    case "round2SameRect":{const r=Math.min(ss*A("adj1",16667),w/2,h);return {d:`M${f(r)},0 L${f(w-r)},0 A${f(r)},${f(r)} 0 0 1 ${f(w)},${f(r)} L${f(w)},${f(h)} L0,${f(h)} L0,${f(r)} A${f(r)},${f(r)} 0 0 1 ${f(r)},0 Z`}}
+    case "plaque":{const d=Math.min(ss*A("adj",16667),w/2,h/2);return {d:`M0,${f(d)} A${f(d)},${f(d)} 0 0 0 ${f(d)},0 L${f(w-d)},0 A${f(d)},${f(d)} 0 0 0 ${f(w)},${f(d)} L${f(w)},${f(h-d)} A${f(d)},${f(d)} 0 0 0 ${f(w-d)},${f(h)} L${f(d)},${f(h)} A${f(d)},${f(d)} 0 0 0 0,${f(h-d)} Z`}}
+    case "foldedCorner":{const d=Math.min(ss*A("adj",16667),w,h);return {multi:[{d:`M0,0 L${f(w)},0 L${f(w)},${f(h-d)} L${f(w-d)},${f(h)} L0,${f(h)} Z`},{d:`M${f(w-d)},${f(h)} L${f(w-d*0.8)},${f(h-d*0.8)} L${f(w)},${f(h-d)} Z`,shade:0.8}]}}
+    case "teardrop":{const a=Math.min(A("adj",100000),2), px=w/2+w/2*a, py=h/2-h/2*a;return {d:`M0,${f(h/2)} A${f(w/2)},${f(h/2)} 0 0 1 ${f(w/2)},0 Q${f(w/2+(px-w/2)*0.55)},${f(h/2-(h/2-py)*0.95)} ${f(px)},${f(py)} Q${f(w/2+(px-w/2)*0.95)},${f(h/2-(h/2-py)*0.55)} ${f(w)},${f(h/2)} A${f(w/2)},${f(h/2)} 0 0 1 ${f(w/2)},${f(h)} A${f(w/2)},${f(h/2)} 0 0 1 0,${f(h/2)} Z`}}
+    case "moon":{const g=w*A("adj",50000);return {d:`M${f(w)},0 A${f(w)},${f(h/2)} 0 0 0 ${f(w)},${f(h)} A${f(Math.max(w-g,0.01))},${f(h/2)} 0 0 1 ${f(w)},0 Z`}}
+    case "lightningBolt":{const P2=[[8472,0],[12720,5943],[11331,6366],[16970,11979],[15527,12530],[21600,21600],[10611,14117],[12079,13493],[5953,9085],[7458,8334],[0,3089]];return {d:"M"+P2.map(q=>`${f(q[0]*w/21600)},${f(q[1]*h/21600)}`).join(" L")+" Z"}}
+    case "smileyFace":{const ex=w*0.07,ey=h*0.07, eye=(cx,cy)=>`M${f(cx-ex)},${f(cy)} A${f(ex)},${f(ey)} 0 1 1 ${f(cx+ex)},${f(cy)} A${f(ex)},${f(ey)} 0 1 1 ${f(cx-ex)},${f(cy)} Z`, sm=A("adj",4653)*h*4;
+      return {multi:[{d:`M0,${f(h/2)} A${f(w/2)},${f(h/2)} 0 1 1 ${f(w)},${f(h/2)} A${f(w/2)},${f(h/2)} 0 1 1 0,${f(h/2)} Z`},{d:eye(w*0.34,h*0.37)+eye(w*0.66,h*0.37),shade:0.8},{d:`M${f(w*0.27)},${f(h*0.68)} Q${f(w/2)},${f(h*0.68+sm*2)} ${f(w*0.73)},${f(h*0.68)}`,line:true}]}}
+    case "pie":case "chord":case "arc":case "blockArc":{ // 角度：60000 分之一度，從 3 點鐘方向順時針
+      const dg={pie:[0,16200000],chord:[2700000,16200000],arc:[16200000,0],blockArc:[10800000,0]}[prst], a1=A("adj1",dg[0])*100000/60000*Math.PI/180, a2=A("adj2",dg[1])*100000/60000*Math.PI/180;
+      let sw=a2-a1; while(sw<=0)sw+=2*Math.PI; const rx=w/2,ry=h/2, pt=(t,kx=rx,ky=ry)=>`${f(w/2+kx*Math.cos(t))},${f(h/2+ky*Math.sin(t))}`, big=sw>Math.PI?1:0;
+      if(prst==="arc")return {d:`M${pt(a1)} A${f(rx)},${f(ry)} 0 ${big} 1 ${pt(a2)}`,line:true};
+      if(prst==="chord")return {d:`M${pt(a1)} A${f(rx)},${f(ry)} 0 ${big} 1 ${pt(a2)} Z`};
+      if(prst==="pie")return {d:`M${f(w/2)},${f(h/2)} L${pt(a1)} A${f(rx)},${f(ry)} 0 ${big} 1 ${pt(a2)} Z`};
+      const t=Math.min(ss*A("adj3",25000),rx,ry), ix=rx-t, iy=ry-t; return {d:`M${pt(a1)} A${f(rx)},${f(ry)} 0 ${big} 1 ${pt(a2)} L${pt(a2,ix,iy)} A${f(ix)},${f(iy)} 0 ${big} 0 ${pt(a1,ix,iy)} Z`}}
+    case "notchedRightArrow":case "stripedRightArrow":{ const t=A("adj1",50000),dx=ss*A("adj2",50000),y1=h*(1-t)/2,y2=h-y1, x0=prst==="stripedRightArrow"?ss*5/32:0, nx=prst==="notchedRightArrow"?dx*(h/2-y1)/(h/2):0;
+      const main=`M${f(x0)},${f(y1)} L${f(w-dx)},${f(y1)} L${f(w-dx)},0 L${f(w)},${f(h/2)} L${f(w-dx)},${f(h)} L${f(w-dx)},${f(y2)} L${f(x0)},${f(y2)} `+(nx?`L${f(nx)},${f(h/2)} `:"")+"Z";
+      if(!x0)return {d:main}; const r=(a,b)=>`M${f(a)},${f(y1)} L${f(b)},${f(y1)} L${f(b)},${f(y2)} L${f(a)},${f(y2)} Z `; return {d:main+" "+r(0,ss/32)+r(ss/16,ss/8)}}
+    case "bentArrow":{ const th=ss*A("adj1",25000), aw2=ss*A("adj2",25000), dh=ss*A("adj3",25000), ro=Math.min(ss*A("adj4",43750),w-dh,h), ri=Math.max(ro-th,0), t2=th/2, yt=aw2-t2, yb=aw2+t2;
+      return {d:`M0,${f(h)} L0,${f(yt+ro)} A${f(ro)},${f(ro)} 0 0 1 ${f(ro)},${f(yt)} L${f(w-dh)},${f(yt)} L${f(w-dh)},0 L${f(w)},${f(aw2)} L${f(w-dh)},${f(2*aw2)} L${f(w-dh)},${f(yb)} L${f(th+ri)},${f(yb)} `+(ri?`A${f(ri)},${f(ri)} 0 0 0 ${f(th)},${f(yb+ri)} `:"")+`L${f(th)},${f(h)} Z`}}
+    case "quadArrow":{ const t2=ss*A("adj1",22500)/2, a=ss*A("adj2",22500), dh=ss*A("adj3",22500), hc=w/2, vc=h/2;
+      const q=[[0,vc],[dh,vc-a],[dh,vc-t2],[hc-t2,vc-t2],[hc-t2,dh],[hc-a,dh],[hc,0],[hc+a,dh],[hc+t2,dh],[hc+t2,vc-t2],[w-dh,vc-t2],[w-dh,vc-a],[w,vc],[w-dh,vc+a],[w-dh,vc+t2],[hc+t2,vc+t2],[hc+t2,h-dh],[hc+a,h-dh],[hc,h],[hc-a,h-dh],[hc-t2,h-dh],[hc-t2,vc+t2],[dh,vc+t2],[dh,vc+a]];
+      return {d:"M"+q.map(p=>`${f(p[0])},${f(p[1])}`).join(" L")+" Z"}}
+    case "wave":{ const a=h*A("adj1",12500); return {d:`M0,${f(a)} C${f(w/3)},${f(-a)} ${f(w*2/3)},${f(3*a)} ${f(w)},${f(a)} L${f(w)},${f(h-a)} C${f(w*2/3)},${f(h-3*a)} ${f(w/3)},${f(h+a)} 0,${f(h-a)} Z`}}
+    case "bracketPair":{const r=Math.min(ss*A("adj",16667),w/2,h/2);return {d:`M${f(r)},${f(h)} A${f(r)},${f(r)} 0 0 1 0,${f(h-r)} L0,${f(r)} A${f(r)},${f(r)} 0 0 1 ${f(r)},0 M${f(w-r)},0 A${f(r)},${f(r)} 0 0 1 ${f(w)},${f(r)} L${f(w)},${f(h-r)} A${f(r)},${f(r)} 0 0 1 ${f(w-r)},${f(h)}`,line:true}}
+    case "bracePair":{const r=Math.min(ss*A("adj",8333),w/4,h/4),m=h/2;return {d:`M${f(2*r)},${f(h)} Q${f(r)},${f(h)} ${f(r)},${f(h-r)} L${f(r)},${f(m+r)} Q${f(r)},${f(m)} 0,${f(m)} Q${f(r)},${f(m)} ${f(r)},${f(m-r)} L${f(r)},${f(r)} Q${f(r)},0 ${f(2*r)},0 M${f(w-2*r)},0 Q${f(w-r)},0 ${f(w-r)},${f(r)} L${f(w-r)},${f(m-r)} Q${f(w-r)},${f(m)} ${f(w)},${f(m)} Q${f(w-r)},${f(m)} ${f(w-r)},${f(m+r)} L${f(w-r)},${f(h-r)} Q${f(w-r)},${f(h)} ${f(w-2*r)},${f(h)}`,line:true}}
+    case "flowChartDocument":return {d:`M0,0 L${f(w)},0 L${f(w)},${f(h*17322/21600)} C${f(w/2)},${f(h*17322/21600)} ${f(w/2)},${f(h*23922/21600)} 0,${f(h*20172/21600)} Z`};
+    case "flowChartManualInput":return {d:`M0,${f(h/5)} L${f(w)},0 L${f(w)},${f(h)} L0,${f(h)} Z`};
+    case "flowChartPreparation":return {d:`M0,${f(h/2)} L${f(w/5)},0 L${f(w*4/5)},0 L${f(w)},${f(h/2)} L${f(w*4/5)},${f(h)} L${f(w/5)},${f(h)} Z`};
+    case "flowChartOffpageConnector":return {d:`M0,0 L${f(w)},0 L${f(w)},${f(h*0.8)} L${f(w/2)},${f(h)} L0,${f(h*0.8)} Z`};
+    case "flowChartManualOperation":return {d:`M0,0 L${f(w)},0 L${f(w*0.8)},${f(h)} L${f(w*0.2)},${f(h)} Z`};
+    case "flowChartDelay":return {d:`M0,0 L${f(w/2)},0 A${f(w/2)},${f(h/2)} 0 0 1 ${f(w/2)},${f(h)} L0,${f(h)} Z`};
+    case "flowChartPunchedCard":return {d:`M0,${f(h/5)} L${f(w/5)},0 L${f(w)},0 L${f(w)},${f(h)} L0,${f(h)} Z`};
+    case "flowChartInternalStorage":return {multi:[{d:`M0,0 L${f(w)},0 L${f(w)},${f(h)} L0,${f(h)} Z`},{d:`M${f(w/10)},0 L${f(w/10)},${f(h)} M0,${f(h/10)} L${f(w)},${f(h/10)}`,line:true}]};
+
   }
   return null;
 }
@@ -3120,6 +3315,8 @@ function svgGrad(svg,gf,id){
   let defs=svg.querySelector("defs"); if(!defs){defs=document.createElementNS(SVGNS,"defs");svg.insertBefore(defs,svg.firstChild)} defs.appendChild(g); return `url(#${id})`;
 }
 let _geoId=0;
+/* 立體形狀的亮面／暗面：k>1 變亮（往白色靠），k<1 變暗 */
+function shadeHex(hex,k){ const m=/^#?([0-9a-f]{6})/i.exec(hex); if(!m)return hex; const n=parseInt(m[1],16), c=[n>>16,(n>>8)&255,n&255].map(v=>Math.round(k>=1?v+(255-v)*(k-1)*2:v*k)); return "#"+c.map(v=>Math.max(0,Math.min(255,v)).toString(16).padStart(2,"0")).join("") }
 /* 有箭頭的那一端，線要縮短到箭頭底部，否則粗線的兩角會從尖端旁邊露出來（PowerPoint 也是這樣處理） */
 function arrowTrim(spec,which,lw){
   const e=which==="head"?spec.head:spec.tail; const ty=e&&e.getAttribute("type"); if(!e||!ty||ty==="none")return 0;
@@ -3156,10 +3353,10 @@ function drawGeom(box,shape,spPr,w,h){
   let paths=null;
   if(cg)paths=custPaths(cg,w,h);
   else if(prst){const av={}; const gd=spPr&&kid(spPr,NS.a,"prstGeom"); const lst=gd&&kid(gd,NS.a,"avLst"); if(lst)for(const g of kids(lst,NS.a,"gd")){const m=/^val\s+(-?\d+)/.exec(g.getAttribute("fmla")||""); if(m)av[g.getAttribute("name")]=+m[1]}
-    const r=presetPaths(prst,w,h,av); if(r)paths=[{d:r.d,fill:!r.line,stroke:true,line:r.line}]}
+    const r=presetPaths(prst,w,h,av); if(r)paths=r.multi?r.multi.map(q=>({d:q.d,fill:!q.line,stroke:true,line:q.line,shade:q.shade,evenodd:q.evenodd})):[{d:r.d,fill:!r.line,stroke:true,line:r.line,evenodd:r.evenodd}]}
   if(!paths||!paths.length)return false;
   const ls=lineSpec(shape,spPr);
-  const svg=document.createElementNS(SVGNS,"svg"); svg.setAttribute("width",Math.max(w,1)); svg.setAttribute("height",Math.max(h,1)); svg.style.cssText="position:absolute;left:0;top:0;overflow:visible;pointer-events:none";
+  const svg=document.createElementNS(SVGNS,"svg"); svg.setAttribute("width",Math.max(w,1)); svg.setAttribute("height",Math.max(h,1)); svg.style.cssText="position:absolute;left:0;top:0;overflow:visible;pointer-events:none;z-index:-1"; box.style.isolation="isolate"; // 形狀畫在文字下面（否則箭頭、標註、流程圖裡的字會被蓋住）
   // 填色：明寫的 > 漸層 > p:style 的 fillRef；線條類不填
   let fill=null; const gf=spPr&&kid(spPr,NS.a,"gradFill");
   if(spPr&&kid(spPr,NS.a,"noFill"))fill="none"; else if(spPr&&kid(spPr,NS.a,"solidFill"))fill=colorOf(kid(spPr,NS.a,"solidFill")); else if(gf)fill=svgGrad(svg,gf,"gr"+(++_geoId));
@@ -3167,7 +3364,7 @@ function drawGeom(box,shape,spPr,w,h){
   const mh=ls.none?null:arrowMarker(svg,ls,"head",ls.color,ls.w), mt=ls.none?null:arrowMarker(svg,ls,"tail",ls.color,ls.w);
   for(const p of paths){
     const e=document.createElementNS(SVGNS,"path"); e.setAttribute("d",(mh||mt)&&!ls.none&&p.stroke!==false?trimPath(p.d,mh?arrowTrim(ls,"head",ls.w):0,mt?arrowTrim(ls,"tail",ls.w):0):p.d);
-    e.setAttribute("fill",p.line||!p.fill?"none":(fill||"none"));
+    e.setAttribute("fill",p.line||!p.fill?"none":(p.shade&&fill&&fill[0]==="#"?shadeHex(fill,p.shade):(fill||"none"))); if(p.evenodd)e.setAttribute("fill-rule","evenodd");
     if(!ls.none&&p.stroke!==false){e.setAttribute("stroke",ls.grad?(ls._g||(ls._g=svgGrad(svg,ls.grad,"lg"+(++_geoId)))):ls.color);e.setAttribute("stroke-width",ls.w);e.setAttribute("stroke-linejoin","miter"); if(ls.dash)e.setAttribute("stroke-dasharray",ls.dash.split(" ").map(n=>n*Math.max(ls.w,1)).join(" ")); if(ls.cap==="rnd")e.setAttribute("stroke-linecap","round");
       if(mh||mt){ const mk=document.createElementNS(SVGNS,"path"); mk.setAttribute("d",p.d); mk.setAttribute("fill","none"); mk.setAttribute("stroke","none"); if(mh)mk.setAttribute("marker-start",mh); if(mt)mk.setAttribute("marker-end",mt); svg.appendChild(e); svg.appendChild(mk); continue } // 箭頭掛在原本的端點上，線本身縮短
     } else e.setAttribute("stroke","none");
@@ -3769,11 +3966,20 @@ async function _renderSlide(idx,host,opts={}){
   if(host.id==="preview"){mvShow(el); if(UI.mode==="edit")debounce("shpPane",()=>buildShapePane(),60)}
   return el;
 }
+/* 上下排且拉過分隔線時：投影片寬度＝「預覽區實際剩下的高度 × 比例」，不超過可用寬度（實際量翻頁列和留白，不用估計值） */
+const PV_MQ=matchMedia("(max-width:900px) and (orientation:portrait),(max-width:700px)");
+function pvSize(){ const pw=$("#pvWrap"), st=$("#stage"), nv=$("#nav"); if(!pw||!st)return;
+  if(!(document.body.classList.contains("stH")&&PV_MQ.matches)){ if(pw.style.width)pw.style.width=""; if(pw.style.marginTop)pw.style.marginTop=""; return }
+  const cs=getComputedStyle(st), ar=S.size?S.size.cx/S.size.cy:16/9, iw=st.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
+  const ah=st.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-(nv&&nv.offsetParent?nv.offsetHeight+parseFloat(getComputedStyle(nv).marginTop)+parseFloat(getComputedStyle(nv).marginBottom):0)-(parseFloat(cs.rowGap)||0);
+  const w=Math.max(80,Math.min(iw,Math.floor(ah*ar*10)/10)); const v=w.toFixed(1)+"px"; if(pw.style.width!==v)pw.style.width=v;
+  const left=Math.max(0,ah-w/ar), mt=(left/2).toFixed(1)+"px"; if(pw.style.marginTop!==mt)pw.style.marginTop=mt } /* 剩下的高度上下平分，投影片上方和翻頁列下方的空白一樣寬 */
 function fit(host){
-  const el=host.querySelector(".slide"); if(!el)return;
+  const el=host.querySelector(".slide"); if(!el)return; if(host.id==="preview")pvSize();
   const w=S.size.cx/EMU_PT,h=S.size.cy/EMU_PT;
-  document.documentElement.style.setProperty('--ar',(w/h).toFixed(4)); const bw=host.clientWidth||host.parentElement.clientWidth; const k=bw/w;
-  el.style.transform=`scale(${k})`; el.style.setProperty("--k",k); host.style.height=(h*k)+"px";
+  const ar=(w/h).toFixed(4); if(fit._ar!==ar){fit._ar=ar; document.documentElement.style.setProperty('--ar',ar)} // 只在比例改變時設定：每次都設會逼整頁重算樣式
+  const bw=host.clientWidth||host.parentElement.clientWidth; const k=bw/w; const ks=String(k);
+  if(el._k!==ks){el._k=ks; el.style.transform=`scale(${k})`; el.style.setProperty("--k",k)} const hh=(h*k)+"px"; if(host.style.height!==hh)host.style.height=hh;
 }
 
 /* ============ UI ============ */
@@ -3792,8 +3998,9 @@ async function buildThumbs(){
   // 分批渲染縮圖，避免卡住畫面
   for(let i=0;i<S.slides.length;i++){
     const host=box.children[i]?.querySelector(".slidebox"); if(!host)return;
-    try{await renderSlide(i,host)}catch(e){console.warn("縮圖失敗",i,e)}
-    if(i%4===3)await new Promise(r=>setTimeout(r,0));
+    if(host.firstElementChild&&host._done)continue;
+    await idleGate(); if(!host.isConnected)return;
+    try{await renderSlide(i,host); host._done=1}catch(e){console.warn("縮圖失敗",i,e)}
   }
 }
 function updateThumbBadges(){
@@ -3885,18 +4092,21 @@ async function goto(i){
     await renderSlide(i,$("#preview"),{collect,hi:true});
     fillNotesEditor();
     // 投影片先畫出來，下面的編輯面板等畫面更新完再建，換頁才不會卡
-    const tk=++UI._paneTk; requestAnimationFrame(()=>setTimeout(()=>{ if(tk!==UI._paneTk||UI.mode!=="edit")return; buildTextPane(); buildTablePane(); buildImagePane(); buildEqPane(); buildChartPane(); buildShapePane() },0));
+    const tk=++UI._paneTk; requestAnimationFrame(()=>setTimeout(()=>{ if(tk!==UI._paneTk||UI.mode!=="edit")return; if($("#tText").classList.contains("on"))buildTextPane(); else UI.textStale=true; /* 文字分頁最重（每段一個輸入框），沒打開就先不建，切過去時才建 */ buildTablePane(); buildImagePane(); buildEqPane(); buildChartPane(); buildShapePane() },0));
   }else{
-    await renderSlide(i,$("#rMini"),{hi:true}); rLayout();
-    renderReader();
+    const th=$("#thumbs").children[i], src=th&&th.querySelector(".slidebox"), m=$("#rMini"), rb=$("#rBody");
+    rb.scrollTop=0; const mw=rMiniW(); // 先在畫面還沒改的時候讀尺寸（便宜），之後只改不讀，瀏覽器一格畫面只排版一次
+    if(src&&src._done&&src.firstElementChild&&!src._stale){ m.replaceChildren(src.firstElementChild.cloneNode(true)); hookImages(m,true); if(mw)fitW(m,mw) }
+    else { await renderSlide(i,m,{hi:true}); rLayout() }
+    renderReader(true);
   }
   store.set("pptxnotes.cur."+S.name,String(i));
-  histSnap([S.slides[i].path,S.slides[i].notesPath]);
+  if(UI.mode==="edit")histSnap([S.slides[i].path,S.slides[i].notesPath]);
   prefetchSlide(i+1); prefetchSlide(i-1);
 }
 function fillNotesEditor(){
   const ta=$("#notesEdit"); ta.value=S.slides[S.cur].notes.join("\n");
-  $("#notesHint").textContent=(!S.slides[S.cur].notesPath&&!S.hasNotesMaster)?"這份簡報沒有講稿母片，無法新增講稿；已有講稿的頁面仍可修改。":"每一行會成為一個段落。修改後記得按右上方的下載圖示（↓）。";
+  {const hn=$("#notesHint"), warn=!S.slides[S.cur].notesPath&&!S.hasNotesMaster; hn.textContent=warn?"這份簡報沒有講稿母片，無法新增講稿；已有講稿的頁面仍可修改。":""; hn.hidden=!warn} // 平常不顯示提示，畫面少一行字
   ta.disabled=!S.slides[S.cur].notesPath&&!S.hasNotesMaster;
 }
 /* ---- 投影片文字：段落面板（每個段落一張卡：文字、層級、符號類型、上下移、新增、刪除）---- */
@@ -3944,6 +4154,60 @@ async function redrawCurrent(keepScroll){
   if(keepScroll){buildTextPane();pane.scrollTop=top}
   refreshThumb(cur);
 }
+/* ===== 形狀調整：箭頭粗細／箭頭長度、括號彎曲、大括號尖端、標註尾巴、肘形線轉折、圓角大小等 =====
+   pos：黃色調整點在框內的位置；drag：把手拖到 (x,y) 時要設定的 adj 值。單位：adj 都是 1/100000 */
+const ADJ_UI={
+  rightArrow:[["adj1","箭身粗細",0,100000,50000],["adj2","箭頭長度",0,200000,50000]], leftArrow:[["adj1","箭身粗細",0,100000,50000],["adj2","箭頭長度",0,200000,50000]],
+  upArrow:[["adj1","箭身粗細",0,100000,50000],["adj2","箭頭長度",0,200000,50000]], downArrow:[["adj1","箭身粗細",0,100000,50000],["adj2","箭頭長度",0,200000,50000]],
+  leftRightArrow:[["adj1","箭身粗細",0,100000,50000],["adj2","箭頭長度",0,100000,50000]], upDownArrow:[["adj1","箭身粗細",0,100000,50000],["adj2","箭頭長度",0,100000,50000]],
+  notchedRightArrow:[["adj1","箭身粗細",0,100000,50000],["adj2","箭頭長度",0,200000,50000]],
+  quadArrow:[["adj1","箭身粗細",0,50000,22500],["adj2","箭頭寬度",0,50000,22500],["adj3","箭頭長度",0,50000,22500]],
+  bentArrow:[["adj1","箭身粗細",0,50000,25000],["adj2","箭頭寬度",0,50000,25000],["adj3","箭頭長度",0,50000,25000],["adj4","彎曲半徑",0,100000,43750]],
+  chevron:[["adj","尖角深度",0,100000,50000]], homePlate:[["adj","尖角深度",0,100000,50000]],
+  leftBrace:[["adj1","彎曲大小",0,50000,8333],["adj2","尖端位置",0,100000,50000]], rightBrace:[["adj1","彎曲大小",0,50000,8333],["adj2","尖端位置",0,100000,50000]],
+  leftBracket:[["adj","圓角大小",0,50000,8333]], rightBracket:[["adj","圓角大小",0,50000,8333]], bracketPair:[["adj","圓角大小",0,50000,16667]], bracePair:[["adj","彎曲大小",0,25000,8333]],
+  roundRect:[["adj","圓角大小",0,50000,16667]], trapezoid:[["adj","斜邊",0,100000,25000]], parallelogram:[["adj","傾斜",0,100000,25000]], triangle:[["adj","頂點位置",0,100000,50000]],
+  wedgeRectCallout:[["adj1","尾巴左右",-100000,100000,-20833],["adj2","尾巴上下",-100000,100000,62500]], wedgeRoundRectCallout:[["adj1","尾巴左右",-100000,100000,-20833],["adj2","尾巴上下",-100000,100000,62500]],
+  wedgeEllipseCallout:[["adj1","尾巴左右",-100000,100000,-20833],["adj2","尾巴上下",-100000,100000,62500]],
+  bentConnector3:[["adj1","轉折位置",-50000,150000,50000]], curvedConnector3:[["adj1","轉折位置",-50000,150000,50000]]};
+function geomOf(node){ const sp=spPrOf(node), g=sp&&kid(sp,NS.a,"prstGeom"); return g }
+function adjVals(node){ const g=geomOf(node), av={}, lst=g&&kid(g,NS.a,"avLst"); if(lst)for(const d of kids(lst,NS.a,"gd")){const m=/^val\s+(-?\d+)/.exec(d.getAttribute("fmla")||""); if(m)av[d.getAttribute("name")]=+m[1]} return av }
+function setAdj(node,vals){ const g=geomOf(node); if(!g)return; let lst=kid(g,NS.a,"avLst"); if(!lst){lst=node.ownerDocument.createElementNS(NS.a,"a:avLst"); g.appendChild(lst)}
+  for(const [k,v] of Object.entries(vals)){ let d=kids(lst,NS.a,"gd").find(x=>x.getAttribute("name")===k); if(!d){d=node.ownerDocument.createElementNS(NS.a,"a:gd"); d.setAttribute("name",k); lst.appendChild(d)} d.setAttribute("fmla","val "+Math.round(v)) } }
+function adjHandle(prst,w,h,av){
+  const ss=Math.min(w,h), A=(n,d)=>(n in av?av[n]:d)/100000, cl=(v,a,b)=>Math.max(a,Math.min(b,v)), E=1e5;
+  const def=n=>{const r=(ADJ_UI[prst]||[]).find(x=>x[0]===n); return r?r[4]:0};
+  switch(prst){
+    case "rightArrow":case "notchedRightArrow":case "leftRightArrow":{ const dx=ss*A("adj2",def("adj2")), y1=h*(1-A("adj1",def("adj1")))/2; return {pos:[w-dx,y1],drag:(x,y)=>({adj2:cl((w-x)/ss*E,0,(prst==="leftRightArrow"?w/2:w)/ss*E),adj1:cl((1-2*y/h)*E,0,E)})} }
+    case "leftArrow":{ const dx=ss*A("adj2",def("adj2")), y1=h*(1-A("adj1",def("adj1")))/2; return {pos:[dx,y1],drag:(x,y)=>({adj2:cl(x/ss*E,0,w/ss*E),adj1:cl((1-2*y/h)*E,0,E)})} }
+    case "downArrow":case "upDownArrow":{ const dy=ss*A("adj2",def("adj2")), x1=w*(1-A("adj1",def("adj1")))/2; return {pos:[x1,h-dy],drag:(x,y)=>({adj2:cl((h-y)/ss*E,0,(prst==="upDownArrow"?h/2:h)/ss*E),adj1:cl((1-2*x/w)*E,0,E)})} }
+    case "upArrow":{ const dy=ss*A("adj2",def("adj2")), x1=w*(1-A("adj1",def("adj1")))/2; return {pos:[x1,dy],drag:(x,y)=>({adj2:cl(y/ss*E,0,h/ss*E),adj1:cl((1-2*x/w)*E,0,E)})} }
+    case "chevron":case "homePlate":{ const x=ss*A("adj",def("adj")); return {pos:[w-x,0],drag:(px)=>({adj:cl((w-px)/ss*E,0,w/ss*E)})} }
+    case "leftBrace":case "rightBrace":{ const y=h*A("adj2",50000); return {pos:[prst==="leftBrace"?0:w,y],drag:(px,py)=>({adj2:cl(py/h*E,0,E)})} }
+    case "leftBracket":case "rightBracket":case "bracketPair":{ const r=ss*A("adj",def("adj")); return {pos:[prst==="rightBracket"?w:0,r],drag:(px,py)=>({adj:cl(py/ss*E,0,h/2/ss*E)})} }
+    case "roundRect":{ const r=ss*A("adj",16667); return {pos:[r,0],drag:px=>({adj:cl(px/ss*E,0,5e4)})} }
+    case "trapezoid":case "parallelogram":{ const x=ss*A("adj",25000); return {pos:[x,0],drag:px=>({adj:cl(px/ss*E,0,(prst==="trapezoid"?w/2:w)/ss*E)})} }
+    case "triangle":return {pos:[w*A("adj",50000),0],drag:px=>({adj:cl(px/w*E,0,E)})};
+    case "wedgeRectCallout":case "wedgeRoundRectCallout":case "wedgeEllipseCallout":return {pos:[w/2+w*A("adj1",-20833),h/2+h*A("adj2",62500)],drag:(px,py)=>({adj1:(px-w/2)/w*E,adj2:(py-h/2)/h*E})};
+    case "bentConnector3":case "curvedConnector3":return {pos:[w*A("adj1",50000),h/2],drag:px=>({adj1:cl(w?px/w*E:5e4,-2e5,3e5)})};
+  }
+  return null;
+}
+/* 黃色調整點：拖動時即時重畫形狀，放開才存檔（旋轉或翻轉過的形狀先不提供，位置會算錯） */
+function addAdjHandle(el,ov,box){
+  const node=box._node, g=geomOf(node); if(!g)return; const prst=g.getAttribute("prst"); if(!ADJ_UI[prst])return;
+  const xf=kid(spPrOf(node),NS.a,"xfrm"); if(xf&&(+(xf.getAttribute("rot")||0)||xf.getAttribute("flipH")==="1"||xf.getAttribute("flipV")==="1"))return;
+  const w=parseFloat(box.style.width)||0, h=parseFloat(box.style.height)||0; const H0=adjHandle(prst,w,h,adjVals(node)); if(!H0)return;
+  const a=document.createElement("div"); a.className="adjH"; a.title="拖動調整形狀（箭頭粗細、彎曲、尾巴位置等）"; a.style.left=H0.pos[0]+"px"; a.style.top=H0.pos[1]+"px"; ov.appendChild(a);
+  for(const ev of ["touchstart","touchmove","touchend","mousedown","click"])a.addEventListener(ev,e=>e.stopPropagation());
+  let sx=0,sy=0,sc=1,p0=null,moved=false;
+  a.addEventListener("pointerdown",e=>{ e.stopPropagation(); e.preventDefault(); a.setPointerCapture(e.pointerId); UI.mvDrag=true; sx=e.clientX; sy=e.clientY; sc=el.getBoundingClientRect().width/(S.size.cx/EMU_PT); p0=[...adjHandle(prst,w,h,adjVals(node)).pos]; moved=false; histSnap([S.slides[S.cur].path]) });
+  a.addEventListener("pointermove",e=>{ if(!a.hasPointerCapture(e.pointerId)||!p0)return; const x=p0[0]+(e.clientX-sx)/sc, y=p0[1]+(e.clientY-sy)/sc; moved=true;
+    setAdj(node,adjHandle(prst,w,h,adjVals(node)).drag(x,y)); const H1=adjHandle(prst,w,h,adjVals(node)); a.style.left=H1.pos[0]+"px"; a.style.top=H1.pos[1]+"px";
+    if(!a._q)a._q=requestAnimationFrame(()=>{ a._q=0; box.querySelectorAll(":scope>svg").forEach(x=>x.remove()); if(!drawGeom(box,node,spPrOf(node),w,h)&&prst==="roundRect"){const r=adjHandle(prst,w,h,adjVals(node)).pos[0]; box.style.borderRadius=r+"px"} }) });
+  const end=async()=>{ if(!p0)return; p0=null; UI.mvDrag=false; if(!moved)return; markDirty(S.slides[S.cur].path); await mvRerender(); buildShapePane() };
+  a.addEventListener("pointerup",end); a.addEventListener("pointercancel",end);
+}
 /* ===== 移動區塊：選取後右上角出現 ✥，按下去用方向鍵／面板，或直接拖曳 ===== */
 UI.mvStep=5;
 function mvShow(el){
@@ -3953,10 +4217,10 @@ function mvShow(el){
   if(!box){mvPad();return}
   const ov=document.createElement("div"); ov.className="mvSel"+(UI.mvOn?" on":""); const st=box.style;
   ov.style.cssText+=`left:${st.left};top:${st.top};width:${st.width};height:${st.height}`;
-  const h=document.createElement("div"); h.className="mvH"; h.textContent="✥"; h.title="移動"; ov.appendChild(h); el.appendChild(ov); ov._box=box; UI.mvOv=ov; UI.mvBox=box; if(box._node.localName==="cxnSp")setTimeout(()=>{ if(ov.isConnected)addLineHandles(el,ov,box) },0);
+  const h=document.createElement("div"); h.className="mvH"; h.textContent="✥"; h.title="移動"; ov.appendChild(h); el.appendChild(ov); ov._box=box; UI.mvOv=ov; UI.mvBox=box; if(box._node.localName==="cxnSp")setTimeout(()=>{ if(ov.isConnected)addLineHandles(el,ov,box) },0); setTimeout(()=>{ if(ov.isConnected)addAdjHandle(el,ov,box) },0);
   for(const ev of ["touchstart","touchmove","touchend","mousedown","click"])h.addEventListener(ev,e=>e.stopPropagation());
   // 複製／刪除
-  {const bar=document.createElement("div"); bar.className="mvBar"; const kk=el.clientWidth?(el.parentNode.clientWidth/(S.size.cx/EMU_PT)):1; if(parseFloat(box.style.top)*kk<46)bar.classList.add("in");
+  if(false){const bar=document.createElement("div"); bar.className="mvBar"; const kk=el.clientWidth?(el.parentNode.clientWidth/(S.size.cx/EMU_PT)):1; if(parseFloat(box.style.top)*kk<46)bar.classList.add("in");
    for(const [t,fn] of [["複製",mvDup],["圖層",e=>layerMenu(e.currentTarget)],["刪除",mvDel]]){ const b=document.createElement("button"); b.textContent=t; b.onclick=e=>{e.stopPropagation(); fn(e)}; bar.appendChild(b) }
    for(const ev of ["pointerdown","touchstart","touchmove","touchend","mousedown","click"])bar.addEventListener(ev,e=>e.stopPropagation()); ov.appendChild(bar)}
   // 八個調整大小的把手（移動模式開啟時才會顯示）
@@ -3991,11 +4255,41 @@ function mvLayer(how){ const n=UI.mvNode, slide=S.slides[S.cur]; if(!n||!n.paren
   markDirty(slide.path); mvRerender(); toast({top:"已移到最上層",up:"已上移一層",down:"已下移一層",bottom:"已移到最下層"}[how],1200) }
 function layerMenu(anchor){ document.querySelectorAll(".pgMenu").forEach(x=>x.remove()); const m=document.createElement("div"); m.className="pgMenu insMenu";
   for(const [t,h] of [["⤒ 移到最上層","top"],["↑ 上移一層","up"],["↓ 下移一層","down"],["⤓ 移到最下層","bottom"]]){ const b=document.createElement("button"); b.textContent=t; b.onclick=e=>{e.stopPropagation(); mvLayer(h)}; m.appendChild(b) }
+  { const b=document.createElement("button"); b.textContent="☰ 全部物件順序…"; b.style.gridColumn="1/-1"; b.onclick=e=>{e.stopPropagation(); m.remove(); layerSheet()}; m.appendChild(b) }
   const tip=document.createElement("div"); tip.className="tip"; tip.style.gridColumn="1/-1"; tip.textContent="可以連續按；點其他地方關閉"; m.appendChild(tip);
   placeMenu(m,anchor) }
+/* 全部物件順序：像 PowerPoint 的「選取窗格」。最上面＝最上層；點一列選取那個物件（被蓋住、點不到的也選得到），▲▼ 調整前後 */
+function layerSheet(){
+  document.querySelector(".layerSheet")?.remove(); if(!S.slides||!S.slides.length)return;
+  const ov=document.createElement("div"); ov.className="layerSheet"; ov.style.cssText="position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.25);display:flex;align-items:flex-end;justify-content:center";
+  const pn=document.createElement("div"); pn.style.cssText="background:var(--panel);width:min(520px,100%);max-height:min(70vh,560px);overflow:auto;border-radius:14px 14px 0 0;padding:10px 12px 16px;box-shadow:0 -4px 20px rgba(0,0,0,.25)";
+  ov.appendChild(pn); document.body.appendChild(ov);
+  const tree=()=>S.slides[S.cur].doc.getElementsByTagNameNS(NS.p,"spTree")[0];
+  const label=n=>{ const k=shpKind(n)||"物件"; let t=""; for(const e of n.getElementsByTagNameNS(NS.a,"t")){t+=e.textContent; if(t.length>18)break} t=t.trim().slice(0,18); return {k,name:shpName(n),t} };
+  const draw=()=>{
+    const tr=tree(); const items=tr?[...tr.children].filter(c=>shpKind(c)).reverse():[];
+    pn.innerHTML=`<div style="display:flex;align-items:center;margin-bottom:6px"><b style="flex:1;font-size:16px">物件順序（上面＝最上層）</b><button data-x style="height:40px;min-width:48px;border:1px solid var(--line);border-radius:8px;background:none;font-size:18px">✕</button></div>`;
+    if(!items.length){pn.insertAdjacentHTML("beforeend",'<div class="hint">這一頁沒有物件。</div>');return}
+    items.forEach((n,i)=>{ const {k,name,t}=label(n); const r=document.createElement("div");
+      r.style.cssText=`display:flex;align-items:center;gap:6px;padding:4px 6px;border:1px solid ${n===UI.mvNode?"var(--acc,#2563eb)":"var(--line)"};border-radius:8px;margin-bottom:5px;${n===UI.mvNode?"background:rgba(37,99,235,.08)":""}`;
+      r.innerHTML=`<div data-sel style="flex:1;min-width:0;padding:6px 2px;cursor:pointer"><b style="font-size:12px;color:var(--sub);margin-right:6px"></b><span></span><div style="font-size:12px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div></div>
+        <button data-up style="height:40px;min-width:44px;border:1px solid var(--line);border-radius:8px;background:none" ${i===0?"disabled":""}>▲</button><button data-dn style="height:40px;min-width:44px;border:1px solid var(--line);border-radius:8px;background:none" ${i===items.length-1?"disabled":""}>▼</button>`;
+      r.querySelector("b").textContent=k; r.querySelector("span").textContent=name; r.querySelector("[data-sel] div").textContent=t?"「"+t+"」":"";
+      r._n=n; pn.appendChild(r) });
+  };
+  const move=async(n,dir)=>{ const tr=tree(), sibs=[...tr.children].filter(c=>shpKind(c)), i=sibs.indexOf(n), j=i+(dir>0?1:-1); if(j<0||j>=sibs.length)return;
+    const slide=S.slides[S.cur]; histSnap([slide.path]); if(dir>0)tr.insertBefore(n,sibs[j].nextSibling); else tr.insertBefore(n,sibs[j]); markDirty(slide.path);
+    UI.mvNode=n; await mvRerender(); mvShow($("#preview .slide")); buildShapePane(); draw() };
+  ov.addEventListener("click",async e=>{ if(e.target===ov||e.target.closest("[data-x]")){ov.remove();return}
+    const r=e.target.closest("div[style]"); const row=e.target.closest("[data-sel],[data-up],[data-dn]"); if(!row)return; let rr=row; while(rr&&!rr._n)rr=rr.parentNode; if(!rr)return; const n=rr._n;
+    if(row.hasAttribute("data-up"))await move(n,+1); else if(row.hasAttribute("data-dn"))await move(n,-1);
+    else { UI.mvNode=n; UI.mvOn=false; mvShow($("#preview .slide")); buildShapePane(); draw() } });
+  draw();
+}
+$("#selDup").onclick=e=>{e.stopPropagation(); mvDup()}; $("#selLay").onclick=e=>{e.stopPropagation(); layerMenu(e.currentTarget)}; $("#selDel").onclick=e=>{e.stopPropagation(); mvDel()}; $("#selX").onclick=e=>{e.stopPropagation(); mvDeselect()};
 function mvDeselect(){ if(!UI.mvNode)return; UI.mvNode=null; UI.mvOn=false; mvShow($("#preview .slide")); buildShapePane() }
 document.addEventListener("click",e=>{ if(!UI.mvNode||UI.mode!=="edit")return; const t=e.target; if(!t.isConnected)return;
-  if(t.closest("#preview")||t.closest("#side")||t.closest("header")||t.closest("#mvPad")||t.closest(".pgMenu")||t.closest("#nav")||t.closest("#thumbs .thumb")||t.closest("dialog,.card,#toast,#moreMenu"))return;
+  if(t.closest("#preview")||t.closest("#side")||t.closest("header")||t.closest("#mvPad")||t.closest(".pgMenu")||t.closest("#nav")||t.closest("#thumbs .thumb")||t.closest("dialog,.card,#toast,#moreMenu,.layerSheet,.shpPick"))return;
   mvDeselect() });
 document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&UI.mvNode&&!UI.mvOn&&!/^(TEXTAREA|INPUT|SELECT)$/.test(document.activeElement.tagName))mvDeselect() });
 /* ---- 線條、箭頭：用兩個端點直接拖 ---- */
@@ -4041,8 +4335,8 @@ function addLineHandles(el,ov,box){
       const slide=S.slides[S.cur]; histSnap([slide.path]); setLineEnds(node,box,c[0],c[1]); markDirty(slide.path); await mvRerender(); refreshThumb(S.cur) };
     h.addEventListener("pointerup",end); h.addEventListener("pointercancel",end) });
 }
-function mvPad(){ const pd=$("#mvPad"); const on=UI.mvOn&&UI.mvOv&&UI.mvOv.isConnected; const ok=on&&!UI.padOff; pd.hidden=!ok; document.body.classList.toggle("mvOn",!!on); document.body.classList.toggle("padOff",!!UI.padOff);
-  if(on&&!mvPhone()){ const r=$("#stage").getBoundingClientRect(), cn=$("#cornerNote"); const bt=Math.max(12,innerHeight-r.bottom+12)+"px"; pd.style.right=Math.max(12,innerWidth-r.right+12)+"px"; pd.style.bottom=bt; cn.style.left=Math.max(8,r.left+12)+"px"; cn.style.bottom=bt; cn.style.maxWidth=Math.max(160,r.width-pd.offsetWidth-40)+"px" } clearTimeout(mvMove._t); $("#cornerNote").classList.toggle("show",!!on); pd.querySelectorAll("[data-st]").forEach(b=>b.classList.toggle("on",+b.dataset.st===UI.mvStep)) }
+function mvPad(){ document.body.classList.toggle("hasSel",!!(UI.mvNode&&UI.mvOv&&UI.mvOv.isConnected&&UI.mode==="edit")); const pd=$("#mvPad"); const on=UI.mvOn&&UI.mvOv&&UI.mvOv.isConnected; const ok=on&&!UI.padOff; pd.hidden=!ok; document.body.classList.toggle("mvOn",!!on); document.body.classList.toggle("padOff",!!UI.padOff);
+  if(on&&!mvPhone()){ const r=$("#stage").getBoundingClientRect(), cn=$("#cornerNote"); const bt=Math.max(12,innerHeight-r.bottom+12)+"px"; pd.style.right=Math.max(12,innerWidth-r.right+12)+"px"; pd.style.bottom=bt; cn.style.left=Math.max(8,r.left+12)+"px"; cn.style.bottom=bt; cn.style.maxWidth=Math.max(160,r.width-pd.offsetWidth-40)+"px" } if(on)cornerOnce(); pd.querySelectorAll("[data-st]").forEach(b=>b.classList.toggle("on",+b.dataset.st===UI.mvStep)) }
 function mvMove(dxPt,dyPt){ mvApply(dxPt,dyPt,0,0) }
 // 位置與大小的變化量，單位 pt（和畫面上的 px 一樣）
 function mvApply(dx,dy,dw,dh){
@@ -4062,7 +4356,7 @@ function mvApply(dx,dy,dw,dh){
     if(dw&&w0>0){ const f=(w0+dw)/w0; for(const c of tbl.getElementsByTagNameNS(NS.a,"gridCol"))c.setAttribute("w",String(Math.max(1,Math.round(+c.getAttribute("w")*f)))); ext.setAttribute("cx",String(Math.round([...tbl.getElementsByTagNameNS(NS.a,"gridCol")].reduce((a,c)=>a+ +c.getAttribute("w"),0)))) }
     if(dh&&h0>0){ const f=(h0+dh)/h0; for(const r of tbl.getElementsByTagNameNS(NS.a,"tr"))r.setAttribute("h",String(Math.max(1,Math.round(+r.getAttribute("h")*f)))) } }
   const mv=(el)=>{ el.style.left=(parseFloat(el.style.left)+dx)+"px"; el.style.top=(parseFloat(el.style.top)+dy)+"px"; if(dw)el.style.width=Math.max(1,parseFloat(el.style.width)+dw)+"px"; if(dh)el.style.height=Math.max(1,parseFloat(el.style.height)+dh)+"px" }; mv(box); if(UI.mvOv)mv(UI.mvOv);
-  if(!UI.mvOn){const cn=$("#cornerNote"); cn.classList.add("show"); clearTimeout(mvMove._t); mvMove._t=setTimeout(()=>cn.classList.remove("show"),4000)}
+  cornerOnce();
   markDirty(slide.path); debounce("mvThumb",()=>refreshThumb(S.cur),400);
   if((dw||dh)&&!UI.mvDrag)debounce("mvRe",mvRerender,350);
   debounce("shpPos",shapePosSync,120);
@@ -4070,13 +4364,13 @@ function mvApply(dx,dy,dw,dh){
 }
 function mvPhone(){ return matchMedia("(max-width:900px) and (orientation:portrait),(max-width:700px)").matches }
 UI.padOff=store.get("pptxnotes.padOff","1")==="1"; // 預設關閉方向鍵
-function padToggleUI(){ $("#btnPadT").classList.toggle("act",!UI.padOff); $("#mmPad").textContent="移動方向鍵："+(UI.padOff?"隱藏（點一下顯示）":"顯示（點一下隱藏）") }
-function padToggle(){ UI.padOff=!UI.padOff; store.set("pptxnotes.padOff",UI.padOff?"1":"0"); padToggleUI(); mvPad(); toast(UI.padOff?"已隱藏方向鍵（仍可拖動或用鍵盤移動）":"已顯示方向鍵",2000) }
-$("#btnPadT").onclick=padToggle; $("#mmPad").onclick=()=>{$("#moreMenu").classList.remove("open"); padToggle()}; padToggleUI();
+function padToggleUI(){ $("#btnPadT").classList.toggle("act",!UI.padOff); $("#mmPad").classList.toggle("on",!UI.padOff) }
+function padToggle(){ UI.padOff=!UI.padOff; store.set("pptxnotes.padOff",UI.padOff?"1":"0"); padToggleUI(); mvPad() }
+$("#btnPadT").onclick=padToggle; $("#mmPad").onclick=e=>{e.stopPropagation(); padToggle()}; /* 開關類：選單不關，直接看到開關切換 */ padToggleUI();
 /* 刪除、複製 */
 async function mvDel(){
   const node=UI.mvNode; if(!node||!node.parentNode)return; const slide=S.slides[S.cur];
-  histSnap([slide.path]); node.parentNode.removeChild(node); markDirty(slide.path); await goto(S.cur); refreshThumb(S.cur); toast("已刪除（可按復原）",2500);
+  histSnap([slide.path]); node.parentNode.removeChild(node); markDirty(slide.path); await goto(S.cur); refreshThumb(S.cur); toastOnce("del","已刪除（可按上一步復原）",2500);
 }
 function newPartName(path){ const m=/^(.*?)(\d*)(\.[^./]+)$/.exec(path); let n=(+m[2]||0)+1; while(S.zip.file(m[1]+n+m[3]))n++; return m[1]+n+m[3] }
 async function copyPart(path){ // 複製檔案裡的一個部分，回傳新路徑（含登記 Content Types）
@@ -4256,9 +4550,18 @@ const TR=makeRibbon({structure:true}), TB=makeRibbon({structure:false}); syncRib
 
 /* ---- 長文字框：預設只顯示兩行，右側 ▼ 展開全部 ---- */
 UI.expanded=new Set();
+const TAQ=new Set(); let taqRaf=0;
+function taQueue(ta){ TAQ.add(ta); if(!taqRaf)taqRaf=requestAnimationFrame(()=>{ taqRaf=0; const list=[...TAQ].filter(t=>t.isConnected); TAQ.clear();
+  const vis=list.filter(t=>t.offsetParent); vis.forEach(t=>{t.style.height="auto"}); const m=vis.map(t=>{const cs=getComputedStyle(t);return {t,cs:{lh:cs.lineHeight,fs:cs.fontSize,bt:cs.borderTopWidth,bb:cs.borderBottomWidth,pt:cs.paddingTop,pb:cs.paddingBottom},sh:t.scrollHeight}});
+  m.forEach(o=>o.t._apply&&o.t._apply(o)) }) }
 function attachExpand(ta,host,key){
   const btn=document.createElement("button"); btn.type="button"; btn.className="xp"; btn.hidden=true;
   btn.addEventListener("mousedown",e=>e.preventDefault());
+  ta._apply=o=>{ const on=UI.expanded.has(key), cs=o.cs, lh=parseFloat(cs.lh)||parseFloat(cs.fs)*1.45;
+    const bw=parseFloat(cs.bt)+parseFloat(cs.bb), pad=parseFloat(cs.pt)+parseFloat(cs.pb);
+    const full=Math.ceil(o.sh+bw), two=Math.ceil(lh*2+pad+bw), long=full>two+lh*0.6;
+    btn.hidden=!long; btn.classList.toggle("on",on&&long); btn.textContent=on?"▲":"▼"; btn.title=on?"收合":"展開全部文字";
+    ta.style.height=(long&&!on?two:full)+"px"; ta.style.overflowY="hidden" };
   const refit=()=>{
     if(!ta.offsetParent)return; // 分頁沒顯示時量不到高度，等切換過來再算
     const on=UI.expanded.has(key);
@@ -4271,16 +4574,16 @@ function attachExpand(ta,host,key){
     ta.style.height=(long&&!on?two:full)+"px"; ta.style.overflowY=(long&&!on)?"hidden":"hidden";
   };
   btn.onclick=()=>{UI.expanded.has(key)?UI.expanded.delete(key):UI.expanded.add(key); refit()};
-  ta._refit=refit; host.appendChild(btn); requestAnimationFrame(refit);
+  ta._refit=refit; host.appendChild(btn); taQueue(ta);
   return refit;
 }
-function refitAllTa(){document.querySelectorAll("#pText textarea,#pTable textarea").forEach(t=>t._refit&&t._refit())}
+function refitAllTa(){document.querySelectorAll("#pText textarea,#pTable textarea").forEach(t=>t._apply?taQueue(t):(t._refit&&t._refit()))}
 /* ---- 投影片文字：緊湊段落列表，格式與結構操作都在上方工具列 ---- */
 function markerOf(slide,sp,p){
   const b=effBullet(slide,sp,p); if(!paraText(p))return "";
   if(b.k==="char")return dingbat(b.ch,b.font); if(b.k==="num")return "#"; return "";
 }
-function buildTextPane(){
+function buildTextPane(){ UI.textStale=false;
   const pane=$("#pText"); const top=pane.scrollTop; pane.innerHTML=""; pane.appendChild(TR.el); {const fh=document.createElement("div");fh.className="fhint";fh.textContent="先選取文字再按格式，只會改選取的部分；沒有選取時改整個段落。";pane.appendChild(fh)}
   const slide=S.slides[S.cur]; const boxes=UI.textBoxes.filter(sp=>shapeParas(sp).length);
   if(!boxes.length){const h=document.createElement("div");h.className="hint";h.textContent="這一頁沒有可編輯的文字框。";pane.appendChild(h);TR.setTarget({slide,sp:null,p:null,getParas:()=>[]});return}
@@ -4869,7 +5172,7 @@ $("#pdfOk").onclick=()=>{const m=(document.querySelector('input[name=pdfm]:check
 $("#btnMore").onclick=e=>{e.stopPropagation();$("#moreMenu").classList.toggle("open")};
 document.addEventListener("click",e=>{if(!e.target.closest("#moreMenu"))$("#moreMenu").classList.remove("open")});
 $("#mmGF").onclick=()=>{$("#moreMenu").classList.remove("open");$("#btnGF").click()};
-$("#mmDark").onclick=()=>{$("#moreMenu").classList.remove("open");$("#btnDark").click()};
+$("#mmDark").onclick=e=>{e.stopPropagation();applyDark(!document.body.classList.contains("dark"))}; $("#mmInfo").onclick=()=>{$("#moreMenu").classList.remove("open");$("#btnInfo").click()};
 /* 全螢幕檢視投影片 */
 store.set("pptxnotes.nopv","0"); document.body.classList.remove("nopv");
 (function(){
@@ -4988,8 +5291,8 @@ $("#preview").addEventListener("click",e=>{
   const chb=e.target.closest("[data-chart]");
   if(chb){ showTab("chart"); const ci=+chb.dataset.chart; setTimeout(()=>{const hs=$("#pChart").querySelectorAll("[data-ch]"); const w=hs[ci]; if(!w)return; w.scrollIntoView({block:"nearest"}); w.classList.add("hl"); setTimeout(()=>w.classList.remove("hl"),1200)},30) }
 });
-function renderReader(){
-  const body=$("#rBody"); body.innerHTML="";
+function renderReader(noScroll){
+  const body=$("#rBody"); if(!noScroll)body.scrollTop=0; body.innerHTML="";
   const lines=S.slides[S.cur].notes;
   const first=lines.filter(t=>t.trim());
   if(!first.length){const d=document.createElement("div");d.className="none";d.textContent="這一頁沒有講稿。";body.appendChild(d)}
@@ -5003,7 +5306,7 @@ function renderReader(){
     tx.innerHTML=`<b>下一頁（第 ${ni+1} 頁）${est?"・約 "+fmtDur(est):""}</b><div class="tx"></div>`; tx.querySelector(".tx").textContent=nl.length?nl.join(" ").replace(/↵/g," ").slice(0,120):"（沒有講稿）";
     nx.append(sb,tx); nx.onclick=()=>goto(ni); body.appendChild(nx) }
   else { const d=document.createElement("div"); d.className="rNext"; d.style.cursor="default"; d.textContent="這是最後一頁。"; body.appendChild(d) }
-  body.scrollTop=0; tmUpdate();
+  tmUpdate();
 }
 /* 預估時間：中文每分鐘約 N 字（可調），英文約每分鐘 130 個字 */
 function estSec(i){ const t=(S.slides[i].notes||[]).join("\n"); const cjk=(t.match(/[\u3400-\u9fff\uf900-\ufaff\u3040-\u30ff\uac00-\ud7af]/g)||[]).length; const en=(t.replace(/[\u3400-\u9fff]/g," ").match(/[A-Za-z0-9][A-Za-z0-9'’.\-]*/g)||[]).length;
@@ -5020,14 +5323,15 @@ function tmUpdate(){
   const tot=tmNow(), pg=(TM.per[S.cur]||0)+(TM.run?(performance.now()-TM.since)/1000:0);
   $("#tmTxt").textContent=fmtClock(tot); $("#tmGo").textContent=TM.run?"❚❚":"▶"; box.title=`總時間 ${fmtClock(tot)}，這一頁 ${fmtClock(pg)}（點一下${TM.run?"暫停":"開始"}）`;
   box.classList.toggle("run",TM.run); const tg=TM.target*60; box.classList.toggle("warn",tg>0&&tot>=tg*0.85&&tot<tg); box.classList.toggle("over",tg>0&&tot>=tg);
-  const e=estSec(S.cur), all=S.slides.reduce((a,_,i)=>a+estSec(i),0); $("#rEst").textContent=`本頁約 ${fmtDur(e)}・全部約 ${fmtDur(all)}`+(tg?`・目標 ${TM.target} 分`:"");
+  const e=estSec(S.cur), nv=S.slides.map(x=>x.notes).join("\u0001").length+":"+S.slides.length; if(tmUpdate.k!==nv){tmUpdate.k=nv; tmUpdate.all=S.slides.reduce((a,_,i)=>a+estSec(i),0)} const all=tmUpdate.all; $("#rEst").textContent=`本頁約 ${fmtDur(e)}・全部約 ${fmtDur(all)}`+(tg?`・目標 ${TM.target} 分`:"");
 }
 setInterval(()=>{ if(TM.run&&UI.mode==="read")tmUpdate() },500);
 $("#rOpt").onclick=()=>$("#tmSet").onclick();
 // 專注模式：閱讀時把上方工具列收起來，分割畫面時投影片和講稿可以多出一排的空間。再按一次（▼）就回來
-function setFocus(on){ document.body.classList.toggle("rFocus",on); $("#rFocus").textContent=on?"▼":"▲"; store.set("pptxnotes.rFocus",on?"1":"0"); requestAnimationFrame(()=>{fit($("#preview")); window.rApply&&rApply()}) }
+const FOCUS_IC=[`<svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V3h4M11 3h4v4M15 11v4h-4M7 15H3v-4"/></svg>`,`<svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v4H3M15 7h-4V3M11 15v-4h4M3 11h4v4"/></svg>`];
+function setFocus(on){ document.body.classList.toggle("rFocus",on); $("#rFocus").innerHTML=FOCUS_IC[on?1:0]; $("#rFocus").title=on?"顯示上方工具列":"隱藏上方工具列（多一點空間）"; store.set("pptxnotes.rFocus",on?"1":"0"); requestAnimationFrame(()=>{fit($("#preview")); window.rApply&&rApply()}) }
 $("#rFocus").onclick=()=>setFocus(!document.body.classList.contains("rFocus"));
-if(store.get("pptxnotes.rFocus","0")==="1"){document.body.classList.add("rFocus");$("#rFocus").textContent="▼"}
+if(store.get("pptxnotes.rFocus","0")==="1")setFocus(true);
 // 只在外層按鈕上處理點擊：之前內層的 ▶ 也有自己的處理，點到符號會「開始又暫停」等於沒按
 $("#rTimer").onclick=()=>{ if(TM.run){ tmFlush(); TM.acc=tmNow(); TM.run=false } else { TM.run=true; TM.t0=performance.now(); TM.cur=S.cur; TM.since=TM.t0 } tmUpdate() };
 $("#tmReset").onclick=async()=>{ if(tmNow()>5&&!await uiConfirm("要把計時歸零嗎？各頁時間也會清掉。",{ok:"歸零"}))return; TM.run=false; TM.acc=0; TM.per={}; TM.cur=S.cur; tmUpdate() };
@@ -5037,25 +5341,23 @@ $("#tmSet").onclick=()=>{
   const tot=tmNow(); let rows=""; let sumE=0;
   S.slides.forEach((_,i)=>{ const a=TM.per[i]||0, e=estSec(i); sumE+=e; const hot=a>0&&e>0&&a>e*1.5; rows+=`<tr${i===S.cur?' style="background:var(--bg)"':""}><td>${i+1}</td><td style="text-align:right${hot?";color:#dc2626;font-weight:600":""}">${a?fmtClock(a):"—"}</td><td style="text-align:right;color:var(--sub)">${e?fmtClock(e):"—"}</td></tr>` });
   const pgNow=(TM.per[S.cur]||0), allE=S.slides.reduce((a,_,i)=>a+estSec(i),0);
-  m.innerHTML=`<div style="font-weight:600;margin-bottom:6px;display:flex"><span style="flex:1">講稿字體</span><span id="fsV" style="color:var(--sub);font-weight:400">${nsize}</span></div>
-   <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px"><button data-f="-" style="height:48px;min-width:56px;text-align:center;font-size:17px;border:1px solid var(--line)">A−</button><input id="fsR" type="range" min="14" max="72" step="2" value="${nsize}" style="flex:1;min-width:0;height:44px"><button data-f="+" style="height:48px;min-width:56px;text-align:center;font-size:17px;border:1px solid var(--line)">A＋</button></div>
-   <button data-focus="1" style="height:46px;width:100%;text-align:center;border:1px solid var(--line);margin-bottom:10px">${document.body.classList.contains("rFocus")?"顯示上方工具列":"隱藏上方工具列（多一點空間）"}</button>
-   <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;border-top:1px solid var(--line);padding-top:10px"><span style="font-weight:600;flex:1">計時</span><span style="font-variant-numeric:tabular-nums;color:var(--sub)">總 ${fmtClock(tot)}・本頁 ${fmtClock(pgNow)}</span><button data-r="1" style="height:34px;text-align:center">歸零</button></div>
-   <div style="font-size:13px;color:var(--sub);margin-bottom:8px">依字數估算：本頁約 ${fmtDur(estSec(S.cur))}，全部約 ${fmtDur(allE)}</div>
-   <label style="display:flex;gap:8px;align-items:center;margin:6px 0">目標時間 <input id="tmT" type="number" min="0" step="1" value="${TM.target||""}" placeholder="不設定" style="width:80px;height:36px;font-size:16px"> 分鐘</label>
-   <label style="display:flex;gap:8px;align-items:center;margin:6px 0">中文語速 <input id="tmR" type="number" min="60" max="600" step="10" value="${TM.rate}" style="width:80px;height:36px;font-size:16px"> 字／分鐘</label>
-   <div style="font-size:12px;color:var(--sub);margin-bottom:10px">一般報告約 200–250 字／分鐘，用來估算每頁要講多久。目標時間到 85% 時計時變橘色，超過變紅色。</div>
-   <div style="font-weight:600;margin:10px 0 6px">各頁時間（實際／預估）</div>
-   <table style="width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums"><tr style="color:var(--sub)"><td>頁</td><td style="text-align:right">實際</td><td style="text-align:right">預估</td></tr>${rows}
-   <tr style="border-top:1px solid var(--line);font-weight:600"><td>合計</td><td style="text-align:right">${fmtClock(tot)}</td><td style="text-align:right">${fmtClock(sumE)}</td></tr></table>
-   <div style="font-size:12px;color:var(--sub);margin-top:6px">紅字：實際比預估多 50% 以上。只算計時中、停在那一頁的時間。</div>`;
+  m.innerHTML=`<div class="rmS"><div class="rmH"><span>講稿字體</span><b id="fsV">${nsize}</b></div>
+     <div class="rmFs"><button data-f="-" title="縮小">A−</button><input id="fsR" type="range" min="14" max="72" step="2" value="${nsize}"><button data-f="+" title="放大">A＋</button></div></div>
+   <div class="rmS"><div class="rmH"><span>計時</span><button data-r="1" class="rmLink">歸零</button></div>
+     <div class="rmBig">總 ${fmtClock(tot)}<i>・</i>本頁 ${fmtClock(pgNow)}</div>
+     <div class="rmSub">預估：本頁約 ${fmtDur(estSec(S.cur))}，全部約 ${fmtDur(allE)}</div>
+     <div class="rmIn"><label>目標<input id="tmT" type="number" min="0" step="1" value="${TM.target||""}" placeholder="—" inputmode="numeric">分</label><label>語速<input id="tmR" type="number" min="60" max="600" step="10" value="${TM.rate}" inputmode="numeric">字／分</label></div>
+     <div class="rmSub">設了目標時間：用到 85% 計時變橘、超過變紅。語速用來估算每頁時間（一般約 200–250）。</div></div>
+   <details class="rmS"><summary>各頁時間（實際／預估）</summary>
+     <table class="rmT"><tr><td>頁</td><td>實際</td><td>預估</td></tr>${rows}<tr class="sum"><td>合計</td><td>${fmtClock(tot)}</td><td>${fmtClock(sumE)}</td></tr></table>
+     <div class="rmSub">紅字：比預估多 50% 以上。只算計時中、停在那一頁的時間。</div></details>`;
   const fsSync=()=>{ m.querySelector("#fsR").value=nsize; m.querySelector("#fsV").textContent=nsize };
   m.querySelectorAll("[data-f]").forEach(b=>b.onclick=e=>{e.stopPropagation(); $(b.dataset.f==="+"?"#fPlus":"#fMinus").click(); fsSync()});
   m.querySelector("#fsR").oninput=e=>{ nsize=+e.target.value; applySize(); fsSync() };
-  m.querySelector("[data-focus]").onclick=()=>{ m.remove(); setFocus(!document.body.classList.contains("rFocus")) };
   m.querySelector("[data-r]").onclick=()=>{ $("#tmReset").click(); m.remove() };
-  const ok=document.createElement("button"); ok.textContent="完成"; ok.style.cssText="margin-top:10px;text-align:center;background:var(--accent);color:#fff"; m.appendChild(ok);
-  ok.onclick=()=>{ const t=+m.querySelector("#tmT").value||0, r=+m.querySelector("#tmR").value||220; TM.target=Math.max(0,t); TM.rate=Math.max(60,Math.min(600,r)); store.set("pptxnotes.tmTarget",String(TM.target)); store.set("pptxnotes.rate",String(TM.rate)); m.remove(); renderReader() };
+  // 目標時間、語速：改了就生效（不用再按「完成」）
+  const saveTm=()=>{ const t=+m.querySelector("#tmT").value||0, r=+m.querySelector("#tmR").value||220; TM.target=Math.max(0,t); TM.rate=Math.max(60,Math.min(600,r)); store.set("pptxnotes.tmTarget",String(TM.target)); store.set("pptxnotes.rate",String(TM.rate)); tmUpdate.k=null; tmUpdate() };
+  m.querySelector("#tmT").onchange=saveTm; m.querySelector("#tmR").onchange=saveTm;
   placeMenu(m,$("#rOpt"));
 };
 function setMode(m){
@@ -5158,7 +5460,7 @@ $("#prev").onclick=$("#rPrev").onclick=()=>goto(S.cur-1);
 $("#next").onclick=$("#rNext").onclick=()=>goto(S.cur+1);
 $("#mEdit").onclick=()=>setMode("edit"); $("#mRead").onclick=()=>setMode("read");
 function setTabLabel(id,name,n){const b=$(id);b.querySelector("span").textContent=n?`${name} (${n})`:name;b.title=n?`${name}（${n}）`:name;b.classList.toggle("has",n>0)}
-function showTab(n){setTimeout(refitAllTa,0);for(const [k,b,pn] of [["notes","#tNotes","#pNotes"],["text","#tText","#pText"],["table","#tTable","#pTable"],["image","#tImage","#pImage"],["eq","#tEq","#pEq"],["chart","#tChart","#pChart"],["shape","#tShape","#pShape"]]){$(b).classList.toggle("on",n===k);$(pn).classList.toggle("on",n===k)}}
+function showTab(n){ if(n==="text"&&UI.textStale&&S.slides&&S.slides.length){UI.textStale=false; buildTextPane()} setTimeout(refitAllTa,0);for(const [k,b,pn] of [["notes","#tNotes","#pNotes"],["text","#tText","#pText"],["table","#tTable","#pTable"],["image","#tImage","#pImage"],["eq","#tEq","#pEq"],["chart","#tChart","#pChart"],["shape","#tShape","#pShape"]]){$(b).classList.toggle("on",n===k);$(pn).classList.toggle("on",n===k)}}
 $("#tNotes").onclick=()=>showTab("notes"); $("#tText").onclick=()=>showTab("text"); $("#tTable").onclick=()=>showTab("table"); $("#tImage").onclick=()=>showTab("image"); $("#tEq").onclick=()=>showTab("eq"); $("#tChart").onclick=()=>showTab("chart"); $("#tShape").onclick=()=>showTab("shape");
 $("#notesEdit").addEventListener("input",()=>{
   const idx=S.cur,val=$("#notesEdit").value;
@@ -5183,8 +5485,9 @@ document.addEventListener("keydown",e=>{
 /* 閱讀模式點擊翻頁：點投影片左半邊＝上一頁、右半邊＝下一頁；點講稿區最左、最右各 1/5 也可以翻頁。
    只算「短按、沒有移動、沒有選取文字」的點擊，避免捲動或選字時誤翻；點到按鈕、連結、下一頁卡片不算。 */
 (function(){
+  let menuAtDown=false; addEventListener("pointerdown",()=>{ menuAtDown=!!document.querySelector(".pgMenu,#moreMenu.open,.shpPick,.layerSheet,dialog[open]") },true); // 比關閉選單的處理更早記下：按下時有沒有選單開著
   const tapNav=(el,zone)=>{ let st=null;
-    el.addEventListener("pointerdown",e=>{ if(e.button>0||!e.isPrimary){st=null;return} st={x:e.clientX,y:e.clientY,t:Date.now()} });
+    el.addEventListener("pointerdown",e=>{ if(e.button>0||!e.isPrimary||menuAtDown){st=null;return} st={x:e.clientX,y:e.clientY,t:Date.now()} });
     el.addEventListener("pointercancel",()=>{st=null});
     el.addEventListener("pointerup",e=>{ const s0=st; st=null; if(!s0||UI.mode!=="read")return;
       if(Math.hypot(e.clientX-s0.x,e.clientY-s0.y)>10||Date.now()-s0.t>400)return;
@@ -5197,11 +5500,11 @@ document.addEventListener("keydown",e=>{
 })();
 /* 字級與深色 */
 let nsize=Math.max(14,Math.min(72,+store.get("pptxnotes.fs",14)||14)); // 預設最小（14）；之後記住上次選的
-function applySize(save=true){document.documentElement.style.setProperty("--notes-size",nsize+"px");if(save)store.set("pptxnotes.fs",nsize)}
+function applySize(save=true){ if(!applySize.q)applySize.q=requestAnimationFrame(()=>{applySize.q=0; const rb=$("#rBody"); if(rb)rb.style.setProperty("--notes-size",nsize+"px")}); /* 只設在講稿區：設在整頁會讓所有縮圖一起重算樣式 */ if(save)debounce("fsSave",()=>store.set("pptxnotes.fs",nsize),400)}
 $("#fMinus").onclick=()=>{nsize=Math.max(14,nsize-2);applySize()};
 $("#fPlus").onclick=()=>{nsize=Math.min(72,nsize+2);applySize()};
 applySize(false);
-function applyDark(on){document.body.classList.toggle("dark",on);$("#mmDark").textContent=on?"淺色模式":"深色模式";store.set("pptxnotes.dark",on?"1":"0")}
+function applyDark(on){document.body.classList.toggle("dark",on);$("#mmDark").classList.toggle("on",on);store.set("pptxnotes.dark",on?"1":"0")}
 $("#btnDark").onclick=()=>applyDark(!document.body.classList.contains("dark"));
 applyDark(store.get("pptxnotes.dark","0")==="1");
 (function(){const B=document.body,bt=$("#btnThumbs");
@@ -5223,29 +5526,32 @@ applyDark(store.get("pptxnotes.dark","0")==="1");
   const dv=$("#eDiv"), main=$("#main"), mq=matchMedia("(max-width:900px) and (orientation:portrait),(max-width:700px)"); const B=document.body, R=document.documentElement;
   let sideW=+store.get("pptxnotes.sideW","0")||0, stH=+store.get("pptxnotes.stH","0")||0;
   const refit=()=>{ cancelAnimationFrame(refit._t); refit._t=requestAnimationFrame(()=>{ if(S.slides&&S.slides.length){fit($("#preview")); try{refitAllTa()}catch(e){}} }) };
-  function apply(){ B.classList.toggle("sideW",sideW>0); B.classList.toggle("stH",stH>0); if(sideW>0)R.style.setProperty("--sideW",sideW+"px"); if(stH>0)R.style.setProperty("--stH",stH+"px"); refit() }
-  apply(); mq.addEventListener&&mq.addEventListener("change",apply);
+  /* 上下排時，預覽區最多只到「投影片撐滿寬度」需要的高度；再拉下去只會多出空白 */
+  const stMax=()=>{ const st=$("#stage"), nv=$("#nav"); if(!st||!st.clientWidth)return Infinity; const cs=getComputedStyle(st), ar=S.size?S.size.cx/S.size.cy:16/9;
+    const iw=st.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight); return Math.ceil(iw/ar+(nv?nv.offsetHeight:32)+parseFloat(cs.rowGap||cs.gap||8)+parseFloat(cs.paddingTop)+parseFloat(cs.paddingBottom)+2) };
+  function apply(){ if(mq.matches&&stH>0){ const mx=stMax(); if(stH>mx)stH=mx } B.classList.toggle("sideW",sideW>0); B.classList.toggle("stH",stH>0); if(sideW>0)R.style.setProperty("--sideW",sideW+"px"); if(stH>0)R.style.setProperty("--stH",stH+"px"); refit() }
+  apply(); mq.addEventListener&&mq.addEventListener("change",apply); addEventListener("resize",()=>{ if(mq.matches&&stH>0)apply() }); window.stApply=apply;
   dv.addEventListener("pointerdown",e=>{ e.preventDefault(); dv.setPointerCapture(e.pointerId); dv.classList.add("drag") });
-  dv.addEventListener("pointermove",e=>{ if(!dv.hasPointerCapture(e.pointerId))return; const r=main.getBoundingClientRect();
-    if(mq.matches){ stH=Math.round(Math.max(140,Math.min(r.height-140,e.clientY-r.top))) } else { sideW=Math.round(Math.max(260,Math.min(r.width-260,r.right-e.clientX))) }
-    apply() });
+  let dq=0, dx0=0, dy0=0; dv.addEventListener("pointermove",e=>{ if(!dv.hasPointerCapture(e.pointerId))return; dx0=e.clientX; dy0=e.clientY; if(dq)return; dq=requestAnimationFrame(()=>{ dq=0; const r=main.getBoundingClientRect();
+    if(mq.matches){ stH=Math.round(Math.max(140,Math.min(r.height-140,dy0-r.top))) } else { sideW=Math.round(Math.max(260,Math.min(r.width-260,r.right-dx0))) }
+    apply() }) });
   const end=()=>{ if(!dv.classList.contains("drag"))return; dv.classList.remove("drag"); store.set("pptxnotes.sideW",String(sideW)); store.set("pptxnotes.stH",String(stH)) };
   dv.addEventListener("pointerup",end); dv.addEventListener("pointercancel",end);
   dv.addEventListener("dblclick",()=>{ if(mq.matches)stH=0; else sideW=0; B.classList.remove(mq.matches?"stH":"sideW"); store.set("pptxnotes.sideW",String(sideW)); store.set("pptxnotes.stH",String(stH)); refit() });
 })();
 /* 閱讀模式：拖動中間界線調整投影片／講稿比例 */
-function rLayout(){
-  const sl=$("#rSlide"), m=$("#rMini"); if(!S.slides||!S.slides.length||!document.body.classList.contains("reading"))return;
-  const ph=sl.clientHeight; if(sl.classList.contains("off")||ph<=0)return;
-  const ar=S.size.cx/S.size.cy; const w=Math.max(40,Math.min(sl.clientWidth-16,(ph-8)*ar)); m.style.width=w+"px"; fit(m);
-}
+function rMiniW(){ const sl=$("#rSlide"); if(!S.slides||!S.slides.length||!document.body.classList.contains("reading"))return 0;
+  const ph=sl.clientHeight; if(sl.classList.contains("off")||ph<=0)return 0; const ar=S.size.cx/S.size.cy; return Math.max(40,Math.min(sl.clientWidth-16,(ph-8)*ar)) }
+/* 已知寬度時直接縮放，不再去讀畫面尺寸 */
+function fitW(host,bw){ const el=host.querySelector(".slide"); if(!el)return; const w=S.size.cx/EMU_PT,h=S.size.cy/EMU_PT, k=bw/w; host.style.width=bw+"px"; el._k=String(k); el.style.transform=`scale(${k})`; el.style.setProperty("--k",k); host.style.height=(h*k)+"px" }
+function rLayout(){ const w=rMiniW(); if(w)fitW($("#rMini"),w) }
 (function(){
   const sl=$("#rSlide"), dv=$("#rDiv"), rd=$("#reader"); let h=+store.get("pptxnotes.rPaneH","170"); if(!(h>=0))h=170;
-  const setH=v=>{ if(rd.clientHeight>0)v=Math.min(v,Math.max(120,rd.clientHeight*0.75)); v=Math.max(0,v); if(v<36)v=0; sl.classList.toggle("off",v===0); if(v>0)document.documentElement.style.setProperty("--rPaneH",v+"px"); h=v; return v };
+  const setH=v=>{ if(rd.clientHeight>0)v=Math.min(v,Math.max(120,rd.clientHeight*0.75)); v=Math.max(0,v); if(v<36)v=0; sl.classList.toggle("off",v===0); if(v>0)rd.style.setProperty("--rPaneH",v+"px"); h=v; return v };
   window.rApply=()=>{ setH(h); rLayout() }; setH(h);
   let y0=0,h0=0;
   dv.addEventListener("pointerdown",e=>{ e.preventDefault(); dv.setPointerCapture(e.pointerId); dv.classList.add("drag"); y0=e.clientY; h0=sl.classList.contains("off")?0:sl.clientHeight });
-  dv.addEventListener("pointermove",e=>{ if(!dv.hasPointerCapture(e.pointerId))return; setH(h0+e.clientY-y0); rLayout() });
+  let rq=0, ly=0; dv.addEventListener("pointermove",e=>{ if(!dv.hasPointerCapture(e.pointerId))return; ly=e.clientY; if(rq)return; rq=requestAnimationFrame(()=>{rq=0; setH(h0+ly-y0); rLayout()}) });
   const end=e=>{ if(!dv.classList.contains("drag"))return; dv.classList.remove("drag"); store.set("pptxnotes.rPaneH",String(Math.round(h))) };
   dv.addEventListener("pointerup",end); dv.addEventListener("pointercancel",end);
 })();
