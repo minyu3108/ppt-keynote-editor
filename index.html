@@ -472,6 +472,27 @@ body.fsOn #mvPad,body.fsOn #cornerNote{display:none}
 #pText .shape{border:0;border-left:3px solid var(--line);border-radius:0;padding:0 0 0 8px;background:none}
 #pText .shape.cur{border-left-color:var(--accent)}
 .txEmpty{display:block;width:100%;height:40px;margin:6px 0 12px;border:1px dashed var(--line);border-radius:10px;background:none;color:var(--sub);font-size:14px}
+
+.thumb.secStart{padding-top:22px} .thumb.secStart .no{top:26px} .thumb.secStart .has{top:28px}
+.thumb .secH{position:absolute;left:6px;right:6px;top:3px;font-size:12px;font-weight:600;color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:16px}
+@media (max-width:900px) and (orientation:portrait),(max-width:700px){
+  .thumb.secStart{padding-top:2px} .thumb.secStart .no{top:4px} .thumb.secStart .has{top:6px}
+  .thumb .secH{top:auto;bottom:6px;right:auto;max-width:calc(100% - 12px);z-index:2;background:var(--accent);color:#fff;border-radius:4px;padding:0 5px;font-size:10.5px;font-weight:500}
+}
+.rSec{font-size:13px;color:var(--sub);margin:0 0 10px;letter-spacing:.02em}
+.rSecN{font-size:12.5px;color:var(--accent);font-weight:600;margin-bottom:2px}
+
+.bgMenu{padding:10px 12px;min-width:260px}
+.bgMenu .bgT{font-weight:600;font-size:15px;margin:2px 2px 8px}
+.bgSeg{display:flex;gap:0;border:1px solid var(--line);border-radius:9px;overflow:hidden;margin-bottom:8px}
+.bgSeg button{flex:1;text-align:center!important;height:36px!important;border-radius:0!important;font-size:14px!important}
+.bgSeg button.on{background:var(--accent)!important;color:#fff!important}
+.bgC{font-size:12.5px;color:var(--sub);margin:4px 2px}
+.bgSw{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-bottom:6px}
+.bgSw button,.bgCus{height:34px!important;padding:0!important;border:1px solid var(--line)!important;border-radius:7px!important}
+.bgCus{position:relative;display:flex;align-items:center;justify-content:center;color:var(--sub);font-size:18px;cursor:pointer;overflow:hidden}
+.bgCus input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.bgMenu [data-rm]{color:var(--text)!important} .bgMenu .tip{font-size:12px;color:var(--sub);margin:6px 2px 0;line-height:1.5}
 </style>
 </head>
 <body>
@@ -2318,6 +2339,13 @@ function fixSections(){
   for(const sc of secs)if(!used.has(sc)){ const n=sc.cloneNode(false); n.appendChild(pres.createElementNS(P14,"p14:sldIdLst")); out.push(n) }
   while(sl.firstChild)sl.removeChild(sl.firstChild); for(const n of out)sl.appendChild(n);
 }
+/* 分節（只顯示）：每一頁屬於哪一節 */
+function sectionsInfo(){ const pres=presDoc(); const sl=pres&&[...pres.getElementsByTagNameNS(P14,"sectionLst")][0]; if(!sl||!S.slides)return null;
+  const idOf=new Map(); S.slides.forEach((s,i)=>{ const e=sldIdOf(s); if(e)idOf.set(e.getAttribute("id"),i) });
+  const per=new Array(S.slides.length).fill(null), secs=[];
+  for(const sc of sl.getElementsByTagNameNS(P14,"section")){ const idx=[...sc.getElementsByTagNameNS(P14,"sldId")].map(x=>idOf.get(x.getAttribute("id"))).filter(i=>i!=null).sort((a,b)=>a-b); if(!idx.length)continue;
+    const o={name:sc.getAttribute("name")||"未命名的節",idx,no:secs.length+1}; secs.push(o); idx.forEach(i=>{per[i]=o}) }
+  return secs.length?{secs,per}:null }
 function pageDone(){ markDirty("ppt/presentation.xml"); fixSections(); S.deco&&S.deco.clear&&S.deco.clear() }
 function renumberThumbs(){ [...$("#thumbs").children].forEach((d,k)=>{d.dataset.i=k; d.querySelector(".no").textContent=k+1}); updateThumbBadges() }
 function thumbEl(i){ const box=$("#thumbs"); const d=document.createElement("div"); d.className="thumb";
@@ -2405,7 +2433,7 @@ function armClose(m,anchor){
 function pageMenu(anchor){
   document.querySelectorAll(".pgMenu").forEach(x=>x.remove()); if(!S.slides||!S.slides.length)return;
   const m=document.createElement("div"); m.className="pgMenu"; const i=S.cur, n=S.slides.length;
-  const items=[["＋ 在後面新增空白頁",()=>addBlankSlide(i)],["⧉ 複製這一頁",()=>duplicateSlide(i)],["↑ 往前移一頁",()=>moveSlide(i,i-1),i===0],["↓ 往後移一頁",()=>moveSlide(i,i+1),i===n-1],["🗑 刪除這一頁",async()=>{ if(await uiConfirm(`確定刪除第 ${i+1} 頁？\n這個動作不能用「還原」復原。`,{ok:"刪除",danger:true}))deleteSlide(i) },n<=1]];
+  const items=[["🎨 背景…",()=>bgMenu(anchor)],["＋ 在後面新增空白頁",()=>addBlankSlide(i)],["⧉ 複製這一頁",()=>duplicateSlide(i)],["↑ 往前移一頁",()=>moveSlide(i,i-1),i===0],["↓ 往後移一頁",()=>moveSlide(i,i+1),i===n-1],["🗑 刪除這一頁",async()=>{ if(await uiConfirm(`確定刪除第 ${i+1} 頁？\n這個動作不能用「還原」復原。`,{ok:"刪除",danger:true}))deleteSlide(i) },n<=1]];
   for(const [t,fn,dis] of items){ const b=document.createElement("button"); b.textContent=t; b.disabled=!!dis; b.onclick=()=>{m.remove(); fn()}; m.appendChild(b) }
   const tip=document.createElement("div"); tip.className="tip"; tip.textContent="也可以長按左邊的縮圖拖動來調整順序"; m.appendChild(tip);
   document.body.appendChild(m); const r=anchor.getBoundingClientRect(); const mw=m.offsetWidth, mh=m.offsetHeight;
@@ -2487,6 +2515,45 @@ async function insShape(kind){
   if(LINE_GEOMS.has(prst)){ const nm=(GEOMS.find(g=>g[0]===prst)||[0,"圖形"])[1];
     return insertXml(`<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${nm} ${id}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr>${xfrmXml(x,y,w,h)}<a:prstGeom prst="${prst}"><a:avLst/></a:prstGeom><a:noFill/><a:ln w="28575"><a:solidFill><a:schemeClr val="accent1"/></a:solidFill></a:ln></p:spPr><p:txBody><a:bodyPr rtlCol="0" anchor="ctr"/><a:lstStyle/><a:p><a:endParaRPr lang="zh-TW" altLang="en-US" dirty="0"/></a:p></p:txBody></p:sp>`) }
   await insertXml(`<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="圖形 ${id}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr>${xfrmXml(x,y,w,h)}<a:prstGeom prst="${prst}"><a:avLst/></a:prstGeom><a:solidFill><a:schemeClr val="accent1"/></a:solidFill><a:ln w="12700"><a:solidFill><a:schemeClr val="accent1"><a:shade val="50000"/></a:schemeClr></a:solidFill></a:ln></p:spPr><p:txBody><a:bodyPr rtlCol="0" anchor="ctr"/><a:lstStyle/><a:p><a:pPr algn="ctr"/><a:endParaRPr lang="zh-TW" altLang="en-US" sz="1800" dirty="0"><a:solidFill><a:schemeClr val="lt1"/></a:solidFill></a:endParaRPr></a:p></p:txBody></p:sp>`,"形狀");
+}
+/* 背景：純色或圖片，套用這一頁或全部頁面。寫在每一頁自己的背景（和 PowerPoint 的「全部套用」一樣），之後新增的頁面不會自動套用 */
+async function addMediaImage(file){ const img=await normalizeImage(file);
+  let n=1; while(S.zip.file(`ppt/media/image${n}.png`)||S.zip.file(`ppt/media/image${n}.jpeg`)||S.zip.file(`ppt/media/image${n}.gif`)||S.zip.file(`ppt/media/image${n}.jpg`))n++;
+  const np=`ppt/media/image${n}.${img.ext}`; S.zip.file(np,img.buf,{createFolders:false}); (S._fc||new Map()).set&&S._fc.set(np,img.buf);
+  const ct=S.ctDoc.documentElement;
+  if(![...ct.children].some(c=>c.localName==="Default"&&(c.getAttribute("Extension")||"").toLowerCase()===img.ext)){ const d=S.ctDoc.createElementNS(NS.ct,"Default"); d.setAttribute("Extension",img.ext); d.setAttribute("ContentType",{png:"image/png",jpeg:"image/jpeg",jpg:"image/jpeg",gif:"image/gif"}[img.ext]||"image/png"); ct.insertBefore(d,ct.firstChild); markDirty("[Content_Types].xml") }
+  return np }
+async function setSlidesBg(idxs,spec){ // spec：null＝回到版面預設；{hex}；{np}（圖片）
+  const sls=idxs.map(i=>S.slides[i]); histFlush(); const before=new Map(sls.map(sl=>[sl.path,ser(sl.doc)]));
+  for(const sl of sls){ const d=sl.doc, cSld=path(d.documentElement,"p:cSld"); if(!cSld)continue; const old=kid(cSld,NS.p,"bg"); if(old)old.remove(); if(!spec)continue;
+    const E=(ns,q)=>d.createElementNS(ns,q), bg=E(NS.p,"p:bg"), pr=E(NS.p,"p:bgPr"); bg.appendChild(pr);
+    if(spec.hex){ const f=E(NS.a,"a:solidFill"), c=E(NS.a,"a:srgbClr"); c.setAttribute("val",spec.hex.toUpperCase()); f.appendChild(c); pr.appendChild(f) }
+    else{ await loadXml(relsPathOf(sl.path)); let rid=Object.keys(sl.rels).find(k=>sl.rels[k].path===spec.np&&/\/image$/.test(sl.rels[k].type||""));
+      if(!rid){ rid=addRel(sl.path,REL+"image",spec.np); sl.rels[rid]={type:REL+"image",target:relTarget(sl.path,spec.np),path:spec.np} }
+      const bf=E(NS.a,"a:blipFill"); bf.setAttribute("dpi","0"); bf.setAttribute("rotWithShape","1"); const bl=E(NS.a,"a:blip"); bl.setAttributeNS(NS.r,"r:embed",rid); bf.appendChild(bl); bf.appendChild(E(NS.a,"a:srcRect"));
+      const st=E(NS.a,"a:stretch"); st.appendChild(E(NS.a,"a:fillRect")); bf.appendChild(st); pr.appendChild(bf) }
+    pr.appendChild(E(NS.a,"a:effectLst")); cSld.insertBefore(bg,cSld.firstChild) }
+  const parts=[]; H.lock=true;
+  try{ for(const sl of sls){ const a=ser(sl.doc); if(a!==before.get(sl.path)){ parts.push({path:sl.path,before:before.get(sl.path),after:a}); H.snap.set(sl.path,a); markDirty(sl.path) } } }finally{H.lock=false}
+  if(parts.length){ histPush({t:Date.now(),group:parts.length>1,parts}); H.redo=[]; updateUndoUI() }
+  await goto(S.cur); if(idxs.length>1)buildThumbs(); else await refreshThumb(idxs[0]);
+  return parts.length }
+function bgMenu(anchor){
+  document.querySelectorAll(".pgMenu").forEach(x=>x.remove()); if(!S.slides||!S.slides.length)return;
+  const m=document.createElement("div"); m.className="pgMenu bgMenu"; let all=false;
+  const sw=[["FFFFFF","白"],["F2F2F2","淺灰"],["D9D9D9","灰"],["262626","深灰"],["000000","黑"]].concat(["bg2","tx2","accent1","accent2","accent5","accent6"].map(n=>[themeColor(n),"佈景主題色彩"]).filter(x=>x[0]));
+  m.innerHTML=`<div class="bgT">背景</div><div class="bgSeg"><button data-sc="0" class="on">這一頁</button><button data-sc="1">全部頁面</button></div>
+    <div class="bgC">純色</div><div class="bgSw">${sw.map(([h,t])=>`<button data-h="${h}" title="${t}" style="background:#${h}"></button>`).join("")}<label class="bgCus" title="自訂顏色"><input type="color" value="#ffffff">＋</label></div>
+    <button data-img>🖼 選擇圖片…</button><button data-rm>↺ 還原成版面預設</button><div class="tip">設成「全部頁面」後新增的頁面不會自動套用。可以按上一步復原。</div>`;
+  const idxs=()=>all?S.slides.map((_,k)=>k):[S.cur];
+  const done=n=>toast(n?(all?`已套用到全部 ${S.slides.length} 頁`:"已套用到這一頁"):"沒有改動",2000);
+  m.addEventListener("click",async e=>{ const sc=e.target.closest("[data-sc]"); if(sc){ all=sc.dataset.sc==="1"; m.querySelectorAll("[data-sc]").forEach(b=>b.classList.toggle("on",b===sc)); return }
+    const h=e.target.closest("[data-h]"); if(h){ done(await setSlidesBg(idxs(),{hex:h.dataset.h})); return }
+    if(e.target.closest("[data-rm]")){ done(await setSlidesBg(idxs(),null)); return }
+    if(e.target.closest("[data-img]")){ const inp=document.createElement("input"); inp.type="file"; inp.accept="image/*";
+      inp.onchange=async()=>{ const f=inp.files[0]; if(!f)return; try{ const np=await addMediaImage(f); m.remove(); done(await setSlidesBg(idxs(),{np})) }catch(er){ console.error(er); toast("背景圖片設定失敗："+(er.message||er),4000) } }; inp.click() } });
+  m.querySelector(".bgCus input").onchange=async e=>{ done(await setSlidesBg(idxs(),{hex:e.target.value.slice(1)})) };
+  placeMenu(m,anchor);
 }
 async function insPicture(file){
   try{
@@ -4096,7 +4163,10 @@ async function buildThumbs(){
   }
 }
 function updateThumbBadges(){
-  [...$("#thumbs").children].forEach((d,i)=>{const has=S.slides[i].notes.some(t=>t.trim());d.querySelector(".has").style.display=has?"":"none"});
+  S.sec=sectionsInfo();
+  [...$("#thumbs").children].forEach((d,i)=>{const has=S.slides[i].notes.some(t=>t.trim());d.querySelector(".has").style.display=has?"":"none";
+    const o=S.sec&&S.sec.per[i], start=!!o&&o.idx[0]===i; let h=d.querySelector(".secH"); d.classList.toggle("secStart",start);
+    if(start){ if(!h){h=document.createElement("div"); h.className="secH"; d.prepend(h)} h.textContent=o.name; h.title=`第 ${o.no} 節：${o.name}（${o.idx.length} 頁）` } else if(h)h.remove() });
 }
 async function refreshThumb(i){
   const host=$("#thumbs").children[i]?.querySelector(".slidebox"); if(host)await renderSlide(i,host);
@@ -5395,6 +5465,8 @@ $("#preview").addEventListener("click",e=>{
 /* 閱讀模式的講稿：每頁一個區塊疊在同一格；前後頁在閒置時先排好版藏起來（高度 0），翻頁時只切換顯示 */
 function rPage(i,lazyThumb){
   const pg=document.createElement("div"); pg.className="rPg"; pg.dataset.ri=i;
+  { const o=S.sec&&S.sec.per[i]; if(o){ const k=o.idx.indexOf(i)+1, tot=o.idx.reduce((a,j)=>a+estSec(j),0); const d=document.createElement("div"); d.className="rSec";
+      d.textContent=`${o.name}　·　本節第 ${k}／${o.idx.length} 頁${tot?"　·　本節約 "+fmtDur(tot):""}`; pg.appendChild(d) } }
   const lines=S.slides[i].notes, first=lines.filter(t=>t.trim());
   if(!first.length){const d=document.createElement("div");d.className="none";d.textContent="這一頁沒有講稿。";pg.appendChild(d)}
   else for(const t of lines){const p=document.createElement("p");p.textContent=t.replace(/↵/g,"\n")||" ";pg.appendChild(p)}
@@ -5405,7 +5477,8 @@ function rPage(i,lazyThumb){
       if(src&&src.firstElementChild){ sb.appendChild(src.firstElementChild.cloneNode(true)); if(sb.isConnected)fit(sb); else sb._fit=1 } else renderSlide(ni,sb).catch(()=>{}) };
     if(lazyThumb)(async()=>{ await idleGate(); if(sb.isConnected&&!sb.firstElementChild)put() })(); else put(); // 當下翻到的頁：縮圖等停下來再放，翻頁當下少排一份投影片
     const tx=document.createElement("div"); const nl=S.slides[ni].notes.filter(t=>t.trim()); const est=estSec(ni);
-    tx.innerHTML=`<b>下一頁（第 ${ni+1} 頁）${est?"・約 "+fmtDur(est):""}</b><div class="tx"></div>`; tx.querySelector(".tx").textContent=nl.length?nl.join(" ").replace(/↵/g," ").slice(0,120):"（沒有講稿）";
+    const no=S.sec&&S.sec.per[ni], newSec=no&&no.idx[0]===ni;
+    tx.innerHTML=`${newSec?`<div class="rSecN">下一節：${esc(no.name)}</div>`:""}<b>下一頁（第 ${ni+1} 頁）${est?"・約 "+fmtDur(est):""}</b><div class="tx"></div>`; tx.querySelector(".tx").textContent=nl.length?nl.join(" ").replace(/↵/g," ").slice(0,120):"（沒有講稿）";
     nx.append(sb,tx); nx.onclick=()=>goto(ni); pg.appendChild(nx) }
   else { const d=document.createElement("div"); d.className="rNext"; d.style.cursor="default"; d.textContent="這是最後一頁。"; pg.appendChild(d) }
   return pg }
