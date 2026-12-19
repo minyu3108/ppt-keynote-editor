@@ -4056,15 +4056,11 @@ function zApply(){
   w.addEventListener("click",e=>{ if(moved){e.stopPropagation();e.preventDefault();moved=false} },true); // 拖曳／縮放後不要當成「點一下編輯文字」
   w.addEventListener("wheel",e=>{ if(!(e.ctrlKey||e.metaKey))return; e.preventDefault(); const r=w.getBoundingClientRect(), z=Math.min(5,Math.max(1,Z.z*Math.exp(-e.deltaY*0.01)));
     const cx=(e.clientX-r.left-Z.x)/Z.z, cy=(e.clientY-r.top-Z.y)/Z.z; Z.z=z; Z.x=(e.clientX-r.left)-cx*z; Z.y=(e.clientY-r.top)-cy*z; zApply() },{passive:false});
-  // 滾輪切頁（沒放大時）；放大時滾輪改成上下平移。觸控板會連續送很多小量，所以累積到門檻才切、切完冷卻一下
-  let acc=0,lock=0;
+  // 滾輪切頁（沒放大時）；放大時滾輪改成上下平移
   w.addEventListener("wheel",e=>{
     if(e.ctrlKey||e.metaKey||!S.slides||!S.slides.length)return; e.preventDefault();
     if(Z.z>1.001){Z.y-=e.deltaY; Z.x-=e.deltaX; zApply(); return}
-    const now=Date.now(); if(now<lock){acc=0;return}
-    acc+=e.deltaY; if(Math.abs(acc)<40)return;
-    const dir=acc>0?1:-1; acc=0; lock=now+260;
-    const n=S.cur+dir; if(n>=0&&n<S.slides.length)goto(n);
+    wheelFlip(e);
   },{passive:false});
   $("#pvZ").onclick=()=>{Z.z=1;Z.x=0;Z.y=0;zApply()};
   // 手機／平板左右滑動切頁（沒放大、單指、橫向為主時才算）
@@ -5502,6 +5498,19 @@ document.addEventListener("keydown",e=>{
   };
   tapNav($("#rSlide"),0.5); tapNav($("#rBody"),0.2);
 })();
+/* 滾輪切頁：滑鼠滾輪一格翻一頁（快速連滾也每格都算）；觸控板一次滑動只翻一頁，等慣性停下來才接受下一次 */
+const wheelFlip=(()=>{ let acc=0,last=0,lastAbs=0,hold=0,holdT=0,tgt=null,raf=0;
+  return e=>{ const now=performance.now(), gap=now-last; last=now;
+    let d=e.deltaY; if(e.deltaMode===1)d*=40; else if(e.deltaMode===2)d*=800;
+    if(Math.abs(e.deltaX)>Math.abs(d))return;
+    const ab=Math.abs(d), notch=e.deltaMode!==0||(ab>=50&&Number.isInteger(e.deltaY)&&(gap>250||ab===lastAbs)); lastAbs=ab;
+    const go=dir=>{ tgt=Math.max(0,Math.min(S.slides.length-1,(tgt??S.cur)+dir)); if(!raf)raf=requestAnimationFrame(()=>{raf=0; const t=tgt; tgt=null; if(t!==S.cur)goto(t)}) }; // 同一格畫面內滾很多格只重畫最後一頁
+    if(notch){ acc=0; hold=0; go(d>0?1:-1); return }
+    if(hold){ clearTimeout(holdT); holdT=setTimeout(()=>{hold=0},160); if(Math.sign(d)===hold||ab<20)return; hold=0 } // 慣性還在：同方向的忽略
+    if(gap>300)acc=0; acc+=d; if(Math.abs(acc)<60)return;
+    const dir=acc>0?1:-1; acc=0; hold=dir; clearTimeout(holdT); holdT=setTimeout(()=>{hold=0},160); go(dir);
+  } })();
+$("#rSlide").addEventListener("wheel",e=>{ if(UI.mode!=="read"||e.ctrlKey||e.metaKey||!S.slides||!S.slides.length)return; e.preventDefault(); wheelFlip(e) },{passive:false});
 /* 字級與深色 */
 let nsize=Math.max(14,Math.min(72,+store.get("pptxnotes.fs",14)||14)); // 預設最小（14）；之後記住上次選的
 function applySize(save=true){ if(!applySize.q)applySize.q=requestAnimationFrame(()=>{applySize.q=0; const rb=$("#rBody"); if(rb)rb.style.setProperty("--notes-size",nsize+"px")}); /* 只設在講稿區：設在整頁會讓所有縮圖一起重算樣式 */ if(save)debounce("fsSave",()=>store.set("pptxnotes.fs",nsize),400)}
