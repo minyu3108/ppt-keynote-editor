@@ -3083,7 +3083,11 @@ function applyScale(box,s,lr){
    瀏覽器的 tab-size 只是固定寬度，連續好幾個 Tab 時會越差越多。這裡把每個 Tab 換成一個空白方塊，量好位置後補足寬度到下一個停駐點 */
 function layoutTabs(root){
   for(const div of root.querySelectorAll("div[data-dts]")){
-    if(!div.textContent.includes("\t")||!div.offsetParent)continue;
+    if((!div.textContent.includes("\t")&&!div.querySelector(".tabc"))||!div.offsetParent)continue;
+    /* 靠右／置中的段落：PowerPoint 先照靠左的 Tab 停駐位置排好整行，再整行移到右邊／中間。
+       所以量 Tab 時要先當成靠左，量完再還原，不然 Tab 會從已經移過去的位置開始算，間距全錯。 */
+    const ta0=div.style.textAlign, shifted=/^(right|center|end)$/.test(getComputedStyle(div).textAlign); if(shifted){div.style.textAlign="left"; // 行尾的空白在 PowerPoint 裡不佔寬度（掛在框外），靠右時不能把它算進去
+      const tw2=document.createTreeWalker(div,NodeFilter.SHOW_TEXT); let lastT=null; for(let n;n=tw2.nextNode();)if(n.nodeValue!=="")lastT=n; if(lastT&&/[ \u00a0]+$/.test(lastT.nodeValue))lastT.nodeValue=lastT.nodeValue.replace(/[ \u00a0]+$/,"")}
     const dts=+div.dataset.dts||72, stops=div.dataset.tabs?div.dataset.tabs.split(",").map(Number):[];
     /* 同一個 span 裡除了 Tab 還有別的元素（例如被 eqWrap 包起來的公式編號「(10.1-4)」）時，只拆它直接底下的文字節點，不然這串 Tab 不會被排版，會退回瀏覽器預設的很窄的 Tab */
     for(const sp of [...div.children]){ if(sp.tagName!=="SPAN"||!sp.children.length||!sp.textContent.includes("\t"))continue;
@@ -3094,15 +3098,45 @@ function layoutTabs(root){
       const parts=sp.textContent.split(/(\t)/).filter(x=>x!==""); const frag=document.createDocumentFragment();
       for(const t of parts){ const c=sp.cloneNode(false); if(t==="\t"){c.textContent="";c.className="tabc";c.style.display="inline-block";c.style.width="0px";c.style.whiteSpace="pre"} else c.textContent=t; frag.appendChild(c) }
       sp.replaceWith(frag) }
+    // 左右對齊時，Tab 前面的空白會被撐寬，Tab 落點就跑掉。PowerPoint 不會，所以把這個空白包成固定寬度，不讓它被撐開。
+    if(getComputedStyle(div).textAlign==="justify")for(const t of div.querySelectorAll(".tabc")){ const pv=t.previousElementSibling; if(!pv||pv.classList.contains("tabc")||pv.classList.contains("tsp")||pv.children.length)continue;
+      const m=/[ \u00a0]$/.exec(pv.textContent); if(!m||pv.textContent.length<2)continue;
+      pv.textContent=pv.textContent.slice(0,-1); const sp=document.createElement("span"); sp.className="tsp"; sp.style.cssText=pv.style.cssText+";display:inline-block;white-space:pre"; sp.textContent=" "; t.parentNode.insertBefore(sp,t) }
     // 停駐點：文字框左緣起每 dts 一格（PowerPoint 的預設），加上凸排時的左邊界（marL）和自訂停駐點（tabLst）
     for(const t of div.querySelectorAll(".tabc"))t.style.width="0px"; // 重排時先歸零再量
     const x0=div.offsetLeft, mL=parseFloat(div.style.paddingLeft)||0, right=div.offsetWidth;
-    // 行中間（不是開頭的編號）也有 Tab 時，不做左右對齊，否則空白被拉寬、Tab 位置全亂
-    if(getComputedStyle(div).textAlign==="justify"&&/[^\t]{7,}\t/.test(div.textContent))div.style.textAlign="left";
     for(const t of div.querySelectorAll(".tabc")){
       const x=t.offsetLeft-x0; const cand=[Math.floor(x/dts+1e-6)*dts+dts]; const cs=stops.find(v=>v>x+0.5); if(cs!=null)cand.push(cs); if(mL>x+0.5)cand.push(mL);
       let stop=Math.min(...cand);
       if(stop>right)stop=Math.max(x,right-0.5); t.style.width=Math.max(0,stop-x)+"px" }
+    // 行尾的 Tab：量 Tab 寬度時後面的字還沒排好，排好之後這個 Tab 可能被擠到下一行的行首，變成一大段縮排。
+    // PowerPoint 裡行尾的 Tab 是掛在行尾、不佔下一行的位置，所以這種 Tab 寬度歸零。
+    for(let pass=0;pass<2;pass++){ let fixed=false;
+      for(const t of div.querySelectorAll(".tabc")){ if(t.classList.contains("eqhide")||!parseFloat(t.style.width))continue;
+        let pv=t.previousElementSibling; while(pv&&pv.classList.contains("tabc"))pv=pv.previousElementSibling; if(!pv)continue;
+        const a=pv.getClientRects(), b=t.getClientRects(); if(!a.length||!b.length)continue;
+        if(b[0].bottom>a[a.length-1].bottom+Math.max(4,a[a.length-1].height*0.5)){ t.style.width="0px"; fixed=true } }
+      if(!fixed)break }
+    // 整行只有空白、Tab 和公式編號（公式本體是疊上去的圖）：不應該換行，否則編號會掉到下一行並把下面的文字往下推
+    if(div.querySelector(".eqn")){ const c=div.cloneNode(true); c.querySelectorAll(".eqn").forEach(e=>e.remove()); if(c.textContent.replace(/[\s\u00a0,.]/g,"").length===0){ div.style.whiteSpace="pre"; div.querySelectorAll("span").forEach(e=>{if(!e.classList.contains("eqn"))e.style.whiteSpace="pre"}) } }
+    // 公式編號靠右：PowerPoint 裡這種行（前面只有 Tab／空白，編號在最後）的編號右緣會貼齊文字框右緣。
+    // 前面那串 Tab／空白只是手動排版的間距，我們的寬度和它不完全一樣，所以把它們藏起來，改用一格算好寬度的空白，讓編號右緣貼齊。
+    div.querySelectorAll(".eqpad").forEach(e=>e.remove()); div.querySelectorAll(".eqhide").forEach(e=>{e.style.display=""; e.classList.remove("eqhide")});
+    {const qs=div.querySelectorAll(".eqn"), q=qs[qs.length-1];
+     if(q&&!shifted){ const tw=document.createTreeWalker(div,NodeFilter.SHOW_TEXT); const before=[], afterN=[]; let after="", seen=false;
+       for(let n;n=tw.nextNode();){ if(q.contains(n)){seen=true;continue} if(seen){after+=n.nodeValue; afterN.push(n)} else before.push(n) }
+       const vis=before.map(n=>n.nodeValue.replace(/[\s\u00a0]/g,"")), lead=vis.join("");
+       const lastV=vis.reduce((m,v,i)=>v?i:m,-1), lastN=lastV>=0?before[lastV]:null; // 編號前面最後一個可見字
+       const wsText=before.slice(lastV+1).map(n=>n.nodeValue).join(""), tabAfter=[...div.querySelectorAll(".tabc")].some(t=>(!lastN||(lastN.compareDocumentPosition(t)&Node.DOCUMENT_POSITION_FOLLOWING))&&(t.compareDocumentPosition(q)&Node.DOCUMENT_POSITION_FOLLOWING));
+       if(/^[\s,.;]*$/.test(after)&&before.length&&(tabAfter||/ {3,}/.test(wsText))){
+         div.style.whiteSpace="pre"; div.querySelectorAll("span").forEach(e=>{if(!e.classList.contains("eqn"))e.style.whiteSpace="pre"});
+         let last=-1; vis.forEach((v,i)=>{if(v)last=i});
+         const hide=[]; for(let i=last+1;i<before.length;i++){ const n=before[i]; const sp=n.parentNode; if(sp===div||sp.contains(q)){const w=document.createElement("span"); n.replaceWith(w); w.appendChild(n); hide.push(w)} else hide.push(sp) }
+         afterN.forEach(n=>{const w=document.createElement("span"); n.replaceWith(w); w.appendChild(n); hide.push(w)}); // 編號後面的空白（PowerPoint 讓它掛在框外）
+         div.querySelectorAll(".tabc").forEach(t=>{ if(t.compareDocumentPosition(q)&Node.DOCUMENT_POSITION_FOLLOWING){ const prevText=before[last]; if(last<0||(prevText&&(prevText.compareDocumentPosition(t)&Node.DOCUMENT_POSITION_FOLLOWING)))hide.push(t) } });
+         hide.forEach(e=>{ if(!e.contains(q)&&!q.contains(e)){e.classList.add("eqhide"); e.style.display="none"} });
+         const pad=document.createElement("span"); pad.className="eqpad"; pad.style.cssText="display:inline-block;width:0px"; q.parentNode.insertBefore(pad,q);
+         const w=(x0+right)-(pad.offsetLeft)-q.offsetWidth; pad.style.width=Math.max(0,w)+"px" } } }
     // Tab 後面只剩短短一段（例如公式編號「(10.1-1)」）卻被擠到下一行時，把同一行前面的 Tab 縮一點，讓它留在原行靠右
     const tabs=[...div.querySelectorAll(".tabc")];
     tabs.forEach((t,ti)=>{
@@ -3113,6 +3147,7 @@ function layoutTabs(root){
       let deficit=need-(right-(t.offsetLeft-x0+t.offsetWidth))+0.5; if(deficit<=0||deficit>right*0.25)return;
       for(let k=ti;k>=0&&deficit>0;k--){ const tk=tabs[k]; if(Math.abs(tk.offsetTop-top)>2)break; const w=parseFloat(tk.style.width)||0, dec=Math.min(deficit,Math.max(0,w-4)); tk.style.width=(w-dec)+"px"; deficit-=dec }
     });
+    if(shifted)div.style.textAlign=ta0;
   }
 }
 /* 公式編號「(6.5-2)」：瀏覽器會從連字號把它切成兩半，PowerPoint 不會。
@@ -3415,7 +3450,7 @@ function prefetchSlide(k){
 function hookImages(el,hi){
   return Promise.all([...el.querySelectorAll("img[data-p]")].map(im=>{
     const pth=im.dataset.p; if(im.getAttribute("src"))return null;
-    return imageUrl(pth,hi?"hi":undefined).then(u=>{if(u)im.src=u}).catch(()=>{});
+    return imageUrl(pth,hi?"hi":undefined).then(u=>{ if(!u)return; const bx=im.parentNode; /* 圖片還沒載入時先墊的淺灰色，圖載入後要拿掉，否則去背（透明）的圖會一直帶著灰底 */ if(bx&&bx.dataset&&bx.dataset.ph){ const clr=()=>{ bx.style.background=""; delete bx.dataset.ph }; im.addEventListener("load",clr,{once:true}); im.addEventListener("error",clr,{once:true}) } im.src=u }).catch(()=>{});
   }));
 }
 function xfrmOf(spPr){
@@ -4012,7 +4047,7 @@ async function renderPic(parent,pic,slideObj,grp){
   if(slideObj.path){box._node=pic;box._b=b;box._grp=grp;box.dataset.pic=[...slideObj.doc.getElementsByTagNameNS(NS.p,"pic")].filter(x=>!isOlePic(x)).indexOf(pic); box.style.cursor="pointer"}
   if(!ppath||url===null){box.style.background="#e5e7eb";parent.appendChild(box);return}
   const img=document.createElement("img"); img.draggable=false; img.decoding="async";
-  if(url)img.src=url; else{img.dataset.p=ppath;box.style.background="#eef0f3"}
+  if(url)img.src=url; else{img.dataset.p=ppath;box.style.background="#eef0f3";box.dataset.ph="1"}
   const src=path(pic,"p:blipFill","a:srcRect"); const g=n=>src?+(src.getAttribute(n)||0)/100000:0;
   const l=g("l"),t=g("t"),r=g("r"),bt=g("b"); const w=1-l-r,h=1-t-bt;
   img.style.cssText=`position:absolute;left:${-l/w*100}%;top:${-t/h*100}%;width:${100/w}%;height:${100/h}%`;
@@ -4091,7 +4126,7 @@ function renderText(box,sp,tx,slideObj,inh){
     const chain=styleChain(slideObj,sp,tx,lvl);
     const div=document.createElement("div"); div.style.cssText="overflow-wrap:break-word;line-break:strict;";
     if(chainAttr(chain,pPr,"hangingPunct")==="1")div.dataset.hp="1";
-    const algn=chainAttr(chain,pPr,"algn"); div.style.textAlign={ctr:"center",r:"right",just:"justify",l:"left"}[algn]||"left";
+    const algn=chainAttr(chain,pPr,"algn"); div.style.textAlign={ctr:"center",r:"right",just:"justify",dist:"justify",justLow:"justify",l:"left"}[algn]||"left"; if(algn==="dist")div.style.textAlignLast="justify"; /* 均分對齊：連最後一行也撐滿 */
     const marL=(+chainAttr(chain,pPr,"marL")||0)/EMU_PT, ind=(+chainAttr(chain,pPr,"indent")||0)/EMU_PT;
     let bullet=null, numbered=false;
     for(const k of Object.keys(counters))if(+k>lvl)delete counters[k];
