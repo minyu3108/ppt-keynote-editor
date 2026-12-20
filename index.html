@@ -48,7 +48,9 @@ header .spacer{flex:1}
 .seg .ib:first-child{border-radius:9px 0 0 9px}.seg .ib:last-child{border-radius:0 9px 9px 0;border-left:0}
 #btnMore{display:none}
 /* 精簡畫面：頂欄只留常用的（開檔、編輯／閱讀、縮圖、上一步、下一步、下載），其餘收進 ⋯；圖示按鈕不畫外框 */
-#btnGF,#btnDark,#btnPdf,#btnInfo,body.loaded:not(.reading) #btnPadT{display:none!important}
+#btnGF,#btnDark,#btnPdf,body.loaded:not(.reading) #btnPadT{display:none!important}
+@media (max-width:599px){ #btnInfo{display:none!important} }
+@media (min-width:1000px) and (hover:hover){ #btnGF,#btnDark,#btnPdf{display:inline-flex!important} }
 #btnMore{display:inline-flex!important}
 #btnThumbs,#btnUndo,#btnRedo,#btnSave,#btnMore,#nav .ib,#selX{border-color:transparent;background:transparent}
 #btnThumbs:not(:disabled):active,#btnUndo:not(:disabled):active,#btnRedo:not(:disabled):active,#btnSave:not(:disabled):active,#btnMore:active,#nav .ib:not(:disabled):active{background:var(--line)}
@@ -216,7 +218,8 @@ td.hasxp{position:relative}
 .imgcard{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--bg)}
 .imgcard.sel{outline:2px solid var(--accent)}
 .imgcard .th{width:96px;height:64px;object-fit:contain;background:var(--panel);border-radius:6px;border:1px solid var(--line);flex:none}
-.imgcard .meta{flex:1;min-width:0;font-size:13px;color:var(--sub);word-break:break-all}
+.imgcard .meta{flex:1;min-width:0;font-size:13px;color:var(--sub);word-break:break-all;overflow-wrap:anywhere}
+.imgcard{flex-wrap:wrap}.imgcard .meta{flex:1 1 120px}.imgcard>button{flex:none;white-space:nowrap}
 .shape textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--panel);resize:vertical;min-height:44px;line-height:1.5}
 
 /* 閱讀模式 */
@@ -4922,8 +4925,13 @@ function buildTablePane(){
     const w=document.createElement("div"); w.className="shape";
     const lab=document.createElement("label"); lab.textContent=`表格 ${ti+1}（${trs.length} 列 × ${ncol} 欄）`+(merged?"　含合併儲存格：只能改文字與格式":""); w.appendChild(lab);
     const bar=document.createElement("div"); bar.style.cssText="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px";
-    [["rowAbove","↑ 上方加列"],["rowBelow","↓ 下方加列"],["colLeft","← 左側加欄"],["colRight","→ 右側加欄"],["delRow","刪除此列"],["delCol","刪除此欄"]].forEach(([op,t])=>{
-      const b=document.createElement("button"); b.textContent=t; b.style.cssText="min-height:32px;height:32px;padding:0 8px;font-size:12px"; b.disabled=merged;
+    /* 圖示：三條列（或三條欄），實心的那一條是「新增」或「刪除」的位置 */
+    const tIc=(row,pos,del)=>{ let r=""; for(let k=0;k<3;k++){ const hi=k===pos, x=row?2:2+k*5, y=row?2+k*5:2, w=row?14:4, h=row?4:14;
+        r+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1" ${hi?(del?'fill="#d33" stroke="#d33"':'fill="currentColor" stroke="currentColor"'):'fill="none" stroke="currentColor" opacity=".55"'} stroke-width="1.3"/>`;
+        if(hi){ const cx=x+w/2, cy=y+h/2; r+= del?`<path d="M${cx-1.4} ${cy-1.4}l2.8 2.8M${cx+1.4} ${cy-1.4}l-2.8 2.8" stroke="#fff" stroke-width="1.2" stroke-linecap="round"/>`:`<path d="M${cx-1.5} ${cy}h3M${cx} ${cy-1.5}v3" stroke="var(--panel)" stroke-width="1.2" stroke-linecap="round"/>` } }
+      return `<svg viewBox="0 0 18 18" width="18" height="18">${r}</svg>` };
+    [["rowAbove","上方加列",tIc(1,0)],["rowBelow","下方加列",tIc(1,2)],["colLeft","左側加欄",tIc(0,0)],["colRight","右側加欄",tIc(0,2)],["delRow","刪除此列",tIc(1,1,1)],["delCol","刪除此欄",tIc(0,1,1)]].forEach(([op,t,ic])=>{
+      const b=document.createElement("button"); b.innerHTML=ic; b.title=t; b.setAttribute("aria-label",t); b.style.cssText="min-height:32px;height:32px;width:38px;padding:0;display:inline-flex;align-items:center;justify-content:center"+(op==="delRow"?";margin-left:8px":""); b.disabled=merged;
       b.onclick=()=>{ if(tableOp(gf,tbl,op,sel.r,sel.c)===false){toast("至少要保留一列／一欄");return}
         markDirty(slide.path); redrawCurrent(false).then(buildTablePane) };
       bar.appendChild(b);
@@ -5829,7 +5837,6 @@ applyDark(store.get("pptxnotes.dark","0")==="1");
       if(b&&!b.disabled&&!b.hidden)b.click(); return }
     if(!dv.classList.contains("drag"))return; dv.classList.remove("drag"); store.set("pptxnotes.sideW",String(sideW)); store.set("pptxnotes.stH",String(stH)) };
   dv.addEventListener("pointerup",end); dv.addEventListener("pointercancel",end);
-  dv.addEventListener("dblclick",()=>{ if(mq.matches)stH=0; else sideW=0; B.classList.remove(mq.matches?"stH":"sideW"); store.set("pptxnotes.sideW",String(sideW)); store.set("pptxnotes.stH",String(stH)); refit() });
 })();
 /* 閱讀模式：拖動中間界線調整投影片／講稿比例 */
 function rMiniW(){ const sl=$("#rSlide"); if(!S.slides||!S.slides.length||!document.body.classList.contains("reading"))return 0;
