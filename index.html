@@ -162,6 +162,15 @@ body.sideW #side{flex:none;width:var(--sideW);min-width:0;max-width:none}
 .shpVal input[type=number]{width:76px;height:34px;font-size:15px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--text);padding:0 6px}
 .shpVal input[type=text]{flex:1;min-width:0;height:34px;font-size:15px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--text);padding:0 8px}
 .shpVal input[type=color]{width:46px;height:34px;padding:0;border:1px solid var(--line);border-radius:6px;background:none}
+.clrBtn{width:46px;height:34px;min-height:34px;padding:3px;border:1px solid var(--line);border-radius:6px;background:var(--panel);flex:none}
+.clrBtn i{display:block;width:100%;height:100%;border-radius:3px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.2)}
+.clrPop{position:fixed;z-index:80;width:236px;max-height:70vh;overflow:auto;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 24px #0004;padding:8px}
+.clrPop .cap{font-size:11.5px;color:var(--sub);margin:6px 2px 4px}.clrPop .cap:first-child{margin-top:0}
+.clrPop .grid{display:flex;flex-wrap:wrap;gap:5px}
+.clrPop .sw{width:24px;height:24px;min-height:24px;padding:0;border-radius:5px;border:1px solid rgba(0,0,0,.25)}
+.clrPop .sw.on{outline:2px solid var(--accent);outline-offset:1px}
+.clrPop .cus{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line);font-size:13px}
+.clrPop .cus input{width:40px;height:28px;padding:0;border:1px solid var(--line);border-radius:6px;background:none}
 .shpVal select{height:34px;font-size:14px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--text);max-width:100%}
 .shpVal button{height:34px;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--text);font-size:14px}
 #tabs button[hidden]{display:none}
@@ -2580,7 +2589,7 @@ async function setSlidesBg(idxs,spec){ // spec：null＝回到版面預設；{he
   const sls=idxs.map(i=>S.slides[i]); histFlush(); const before=new Map(sls.map(sl=>[sl.path,ser(sl.doc)]));
   for(const sl of sls){ const d=sl.doc, cSld=path(d.documentElement,"p:cSld"); if(!cSld)continue; const old=kid(cSld,NS.p,"bg"); if(old)old.remove(); if(!spec)continue;
     const E=(ns,q)=>d.createElementNS(ns,q), bg=E(NS.p,"p:bg"), pr=E(NS.p,"p:bgPr"); bg.appendChild(pr);
-    if(spec.hex){ const f=E(NS.a,"a:solidFill"), c=E(NS.a,"a:srgbClr"); c.setAttribute("val",spec.hex.toUpperCase()); f.appendChild(c); pr.appendChild(f) }
+    if(spec.hex){ const sch=spec.hex[0]==="@", f=E(NS.a,"a:solidFill"), c=E(NS.a,sch?"a:schemeClr":"a:srgbClr"); c.setAttribute("val",sch?spec.hex.slice(1):spec.hex.toUpperCase()); f.appendChild(c); pr.appendChild(f) }
     else{ await loadXml(relsPathOf(sl.path)); let rid=Object.keys(sl.rels).find(k=>sl.rels[k].path===spec.np&&/\/image$/.test(sl.rels[k].type||""));
       if(!rid){ rid=addRel(sl.path,REL+"image",spec.np); sl.rels[rid]={type:REL+"image",target:relTarget(sl.path,spec.np),path:spec.np} }
       const bf=E(NS.a,"a:blipFill"); bf.setAttribute("dpi","0"); bf.setAttribute("rotWithShape","1"); const bl=E(NS.a,"a:blip"); bl.setAttributeNS(NS.r,"r:embed",rid); bf.appendChild(bl); bf.appendChild(E(NS.a,"a:srcRect"));
@@ -2594,19 +2603,20 @@ async function setSlidesBg(idxs,spec){ // spec：null＝回到版面預設；{he
 function bgMenu(anchor){
   document.querySelectorAll(".pgMenu").forEach(x=>x.remove()); if(!S.slides||!S.slides.length)return;
   const m=document.createElement("div"); m.className="pgMenu bgMenu"; let all=false;
-  const sw=[["FFFFFF","白"],["F2F2F2","淺灰"],["D9D9D9","灰"],["262626","深灰"],["000000","黑"]].concat(["bg2","tx2","accent1","accent2","accent5","accent6"].map(n=>[themeColor(n),"佈景主題色彩"]).filter(x=>x[0]));
+  const sw=[["FFFFFF","白"],["F2F2F2","淺灰"],["D9D9D9","灰"],["262626","深灰"],["000000","黑"]].concat(["bg2","tx2","accent1","accent2","accent5","accent6"].map(n=>[themeColor(n),"跟隨主題："+(THEME_ZH[n]||n),"@"+n]).filter(x=>x[0]));
+  { const have=new Set(sw.map(x=>x[0].toUpperCase())); const extra=[...recentColors(),...pageColors(S.slides[S.cur])].filter(h=>!have.has(h)&&have.add(h)); sw.unshift(...extra.slice(0,10).map(h=>[h,"最近／本頁用到的顏色 #"+h])) }
   m.innerHTML=`<div class="bgT">背景</div><div class="bgSeg"><button data-sc="0" class="on">這一頁</button><button data-sc="1">全部頁面</button></div>
-    <div class="bgC">純色</div><div class="bgSw">${sw.map(([h,t])=>`<button data-h="${h}" title="${t}" style="background:#${h}"></button>`).join("")}<label class="bgCus" title="自訂顏色"><input type="color" value="#ffffff">＋</label></div>
+    <div class="bgC">純色</div><div class="bgSw">${sw.map(([h,t,ref])=>`<button data-h="${ref||h}" title="${t}" style="background:#${h}"></button>`).join("")}<label class="bgCus" title="自訂顏色"><input type="color" value="#ffffff">＋</label></div>
     <button data-img>🖼 選擇圖片…</button><button data-rm>↺ 還原成版面預設</button><div class="tip">設成「全部頁面」後新增的頁面不會自動套用。可以按上一步復原。</div>`;
   if(UI.master){ m.querySelector(".bgSeg").remove(); m.querySelector(".bgT").textContent="背景："+S.slides[S.cur].label; if(S.slides[S.cur].kind==="master")m.querySelector("[data-rm]").remove(); else m.querySelector("[data-rm]").textContent="↺ 改回跟母片一樣"; m.querySelector(".tip").textContent=S.slides[S.cur].kind==="master"?"每一頁沒有自己設定背景時，都會用母片的背景。":"用這個版面、而且沒有自己設定背景的頁面都會改變。" }
   const idxs=()=>all?S.slides.map((_,k)=>k):[S.cur];
   const done=n=>toast(n?(all?`已套用到全部 ${S.slides.length} 頁`:"已套用到這一頁"):"沒有改動",2000);
   m.addEventListener("click",async e=>{ const sc=e.target.closest("[data-sc]"); if(sc){ all=sc.dataset.sc==="1"; m.querySelectorAll("[data-sc]").forEach(b=>b.classList.toggle("on",b===sc)); return }
-    const h=e.target.closest("[data-h]"); if(h){ done(await setSlidesBg(idxs(),{hex:h.dataset.h})); return }
+    const h=e.target.closest("[data-h]"); if(h){ if(h.dataset.h[0]!=="@")pushRecent(h.dataset.h); done(await setSlidesBg(idxs(),{hex:h.dataset.h})); return }
     if(e.target.closest("[data-rm]")){ done(await setSlidesBg(idxs(),null)); return }
     if(e.target.closest("[data-img]")){ const inp=document.createElement("input"); inp.type="file"; inp.accept="image/*";
       inp.onchange=async()=>{ const f=inp.files[0]; if(!f)return; try{ const np=await addMediaImage(f); m.remove(); done(await setSlidesBg(idxs(),{np})) }catch(er){ console.error(er); toast("背景圖片設定失敗："+(er.message||er),4000) } }; inp.click() } });
-  m.querySelector(".bgCus input").onchange=async e=>{ done(await setSlidesBg(idxs(),{hex:e.target.value.slice(1)})) };
+  m.querySelector(".bgCus input").onchange=async e=>{ pushRecent(e.target.value); done(await setSlidesBg(idxs(),{hex:e.target.value.slice(1)})) };
   placeMenu(m,anchor);
 }
 async function insPicture(file){
@@ -2747,7 +2757,8 @@ function setShapeText(sp,text){ const tx=txBodyOf(sp); if(!tx)return; const line
   lines.forEach((t,i)=>updateParaText(ps[i],t)) }
 function shpName(n){ const c=n.getElementsByTagNameNS(NS.p,"cNvPr")[0]; return c?(c.getAttribute("name")||""):"" }
 function hexOf(c){ if(!c)return null; let m=/^#([0-9a-f]{6})$/i.exec(c); if(m)return {hex:m[1],a:1}; m=/rgba\((\d+),(\d+),(\d+),([\d.]+)\)/.exec(c); if(m)return {hex:rgb2hex(+m[1],+m[2],+m[3]),a:+m[4]}; return null }
-function mkFill(doc,hex,alpha){ const f=doc.createElementNS(NS.a,"a:solidFill"), c=doc.createElementNS(NS.a,"a:srgbClr"); c.setAttribute("val",hex.toUpperCase()); if(alpha!=null&&alpha<1){const a=doc.createElementNS(NS.a,"a:alpha"); a.setAttribute("val",String(Math.round(alpha*100000))); c.appendChild(a)} f.appendChild(c); return f }
+/* hex 以 "@" 開頭（如 "@accent1"）＝跟隨主題色彩，否則是固定色碼 */
+function mkFill(doc,hex,alpha){ const sch=hex[0]==="@", f=doc.createElementNS(NS.a,"a:solidFill"), c=doc.createElementNS(NS.a,sch?"a:schemeClr":"a:srgbClr"); c.setAttribute("val",sch?hex.slice(1):hex.toUpperCase()); if(alpha!=null&&alpha<1){const a=doc.createElementNS(NS.a,"a:alpha"); a.setAttribute("val",String(Math.round(alpha*100000))); c.appendChild(a)} f.appendChild(c); return f }
 function spPrOf(n){ return kid(n,NS.p,"spPr") }
 function setShapeFill(spPr,el){ for(const c of [...spPr.children])if(FILLS.includes(c.localName))c.remove(); if(!el)return;
   const g=kid(spPr,NS.a,"prstGeom")||kid(spPr,NS.a,"custGeom")||kid(spPr,NS.a,"xfrm"); spPr.insertBefore(el,g?g.nextSibling:spPr.firstChild) }
@@ -2760,6 +2771,32 @@ function buildShapePane(){
   const pane=$("#pShape"); if(!pane||!S.slides||!S.slides.length)return;
   if(!$("#tShape").classList.contains("on")){UI.shapeStale=true; return} UI.shapeStale=false; // 分頁沒打開就先不建（形狀很多的頁面，算清單名稱要花時間）
   LBL={box:new Map(),txt:new Map(),inner:new Map(),top:new Map()}; try{ buildShapePane0(pane) }finally{ LBL=null } }
+/* 顏色按鈕：點開後可以直接挑「本頁用到的顏色」「最近用過」「主題色」「標準色」，要讓兩個物件同色就不用再找色碼 */
+/* 填滿／線條若是單純的「跟隨主題」色（沒有明暗調整），回傳 "@accent1" 這樣的參照，讓顏色按鈕保持跟隨主題 */
+function schemeRef(f){ const c=f&&f.firstElementChild; if(!c||c.localName!=="schemeClr")return null; const v=c.getAttribute("val"); if(!THEME_COLORS.includes(v))return null; for(const k of c.children)if(k.localName!=="alpha")return null; return "@"+v }
+function pageColors(slide){
+  const cnt=new Map(); const doc=slide&&slide.doc; if(!doc)return [];
+  for(const sf of doc.getElementsByTagNameNS(NS.a,"solidFill")){ let h=null; try{ h=hexOf(colorOf(sf)) }catch(e){} if(h&&h.hex){ const k=h.hex.toUpperCase(); cnt.set(k,(cnt.get(k)||0)+1) } }
+  return [...cnt.entries()].sort((a,b)=>b[1]-a[1]).map(x=>x[0]).slice(0,14);
+}
+function pushRecent(h){ h=String(h).replace("#","").toUpperCase(); store.set("pptxnotes.recentClr",JSON.stringify([h,...recentColors().filter(x=>x!==h)].slice(0,8))) }
+function recentColors(){ try{ return JSON.parse(store.get("pptxnotes.recentClr","[]"))||[] }catch(e){ return [] } }
+function clrBtn(hex,on,slide){
+  const b=document.createElement("button"); b.type="button"; b.className="clrBtn"; b.innerHTML="<i></i>"; let ref=(hex||"000000").toUpperCase(), cur=ref;
+  Object.defineProperty(b,"value",{get:()=>"#"+ref,set:v=>{ v=String(v).replace("#",""); ref=v[0]==="@"?v:v.toUpperCase(); cur=ref[0]==="@"?(themeColor(ref.slice(1))||"000000").toUpperCase():ref; b.firstChild.style.background="#"+cur}}); b.value=ref; b.title="選顏色";
+  b.onclick=e=>{ e.stopPropagation(); document.querySelectorAll(".clrPop").forEach(x=>x.remove());
+    const pop=document.createElement("div"); pop.className="clrPop"; const pick=h=>{ if(h[0]!=="@")h=h.toUpperCase(); b.value=h; pop.remove(); if(h[0]!=="@")pushRecent(h); on(h) };
+    const grp=(t,list,titleOf)=>{ if(!list.length)return; const c=document.createElement("div"); c.className="cap"; c.textContent=t; pop.appendChild(c); const g=document.createElement("div"); g.className="grid"; for(const h of list){ const x=document.createElement("button"); x.type="button"; x.className="sw"+(h.toUpperCase()===cur?" on":""); x.style.background="#"+h; x.title=titleOf?titleOf(h):"#"+h; x.onclick=()=>pick(h); g.appendChild(x) } pop.appendChild(g) };
+    grp("本頁用到的顏色",pageColors(slide||S.slides[S.cur])); grp("最近用過",recentColors());
+    { const names=THEME_COLORS.filter(n=>themeColor(n)); const c=document.createElement("div"); c.className="cap"; c.textContent="跟隨主題色彩（換主題時會跟著變）"; pop.appendChild(c); const g=document.createElement("div"); g.className="grid";
+      for(const n of names){ const x=document.createElement("button"); x.type="button"; x.className="sw"+(("@"+n)===ref?" on":""); x.style.background="#"+themeColor(n); x.title=THEME_ZH[n]||n; x.onclick=()=>pick("@"+n); g.appendChild(x) } pop.appendChild(g) }
+    grp("標準色",STD_COLORS.map(x=>x[0]),h=>(STD_COLORS.find(x=>x[0]===h)||[0,h])[1]);
+    const cu=document.createElement("label"); cu.className="cus"; cu.innerHTML='自訂顏色…<input type="color">'; const ci=cu.querySelector("input"); ci.value="#"+cur; ci.onchange=()=>pick(ci.value.slice(1)); pop.appendChild(cu);
+    document.body.appendChild(pop); const r=b.getBoundingClientRect(), pw=pop.offsetWidth, ph=pop.offsetHeight;
+    pop.style.left=Math.max(6,Math.min(innerWidth-pw-6,r.left))+"px"; pop.style.top=(r.bottom+6+ph>innerHeight?Math.max(6,r.top-ph-6):r.bottom+6)+"px";
+    const off=ev=>{ if(!pop.contains(ev.target)){ pop.remove(); document.removeEventListener("pointerdown",off,true) } }; setTimeout(()=>document.addEventListener("pointerdown",off,true),0) };
+  return b;
+}
 let LBL=null;
 function buildShapePane0(pane){ const slide=S.slides[S.cur]; const node=UI.mvNode;
   if(pane.contains(document.activeElement)&&UI._shpNode===node&&/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName))return;
@@ -2768,7 +2805,7 @@ function buildShapePane0(pane){ const slide=S.slides[S.cur]; const node=UI.mvNod
   const row=(label,...els)=>{const r=document.createElement("div"); r.className="shpRow"; const l=document.createElement("span"); l.textContent=label; r.appendChild(l); const w=document.createElement("div"); w.className="shpVal"; els.forEach(e=>w.appendChild(e)); r.appendChild(w); (tgt||pane).appendChild(r); return r}; let tgt=null;
   const sel=(opts,val,on)=>{const s2=document.createElement("select"); for(const [v,t] of opts){const o=document.createElement("option"); o.value=v; o.textContent=t; s2.appendChild(o)} s2.value=val; s2.onchange=()=>on(s2.value); return s2};
   const num=(val,on,step=0.1,min)=>{const i=document.createElement("input"); i.type="number"; i.step=step; if(min!=null)i.min=min; i.value=val; i.inputMode="decimal"; i.onchange=()=>{const v=parseFloat(i.value); if(!isNaN(v))on(v)}; return i};
-  const col=(hex,on)=>{const i=document.createElement("input"); i.type="color"; i.value="#"+(hex||"000000"); i.onchange=()=>on(i.value.slice(1)); return i};
+  const col=(hex,on)=>clrBtn(hex,on,slide);
   const btn=(t,on)=>{const b=document.createElement("button"); b.textContent=t; b.onclick=on; return b};
   // 清單
   const lh=document.createElement("button"); lh.type="button"; lh.className="shpListH"; pane.appendChild(lh);
@@ -2799,7 +2836,7 @@ function buildShapePane0(pane){ const slide=S.slides[S.cur]; const node=UI.mvNod
     if(/^\d+$/.test(val.trim())){ const bump=d=>{ const v=Math.max(0,parseInt(ta.value||"0")+d); ta.value=String(v); shpChange(n=>setShapeText(n,String(v))) }; els.push(btn("−",()=>bump(-1)),btn("＋",()=>bump(1))) }
     row("文字",...els);
     const e=paras[0]?effOf(slide,node,paras[0],null):null, ch=e&&hexOf(e.color);
-    const tc=col(ch?ch.hex:"000000",h=>shpChange(n=>applyFmt(shapeParas(n),r=>setColorOn(r,{hex:h.toUpperCase()}))));
+    const tc=col(ch?ch.hex:"000000",h=>shpChange(n=>applyFmt(shapeParas(n),r=>setColorOn(r,{hex:h[0]==="@"?h:h.toUpperCase()}))));
     const ts=num(e?+e.sz.toFixed(1):18,v=>shpChange(n=>applyFmt(shapeParas(n),r=>r.setAttribute("sz",String(Math.round(Math.max(1,v)*100))))),1,1);
     row("文字顏色／大小（pt）",tc,ts) }
   tgt=geo;
@@ -2829,7 +2866,7 @@ function buildShapePane0(pane){ const slide=S.slides[S.cur]; const node=UI.mvNod
   if(ln==="sp"&&spPr){ const f=[...spPr.children].find(c=>FILLS.includes(c.localName)); let mode=f?(f.localName==="noFill"?"none":f.localName==="solidFill"?"solid":"other"):"def";
     const c=mode==="solid"?hexOf(colorOf(f)):null; const hex=c?c.hex:"4472C4", al=c?c.a:1;
     const opts=[["def","跟主題（預設）"],["none","無填滿"],["solid","單色"]]; if(mode==="other")opts.push(["other","漸層／圖片（保持不變）"]);
-    const cs=col(hex,h=>shpChange(n=>setShapeFill(spPrOf(n),mkFill(n.ownerDocument,h,al))));
+    const cs=col((mode==="solid"&&schemeRef(f))||hex,h=>shpChange(n=>setShapeFill(spPrOf(n),mkFill(n.ownerDocument,h,al))));
     const op=num(Math.round((1-al)*100),v=>shpChange(n=>setShapeFill(spPrOf(n),mkFill(n.ownerDocument,cs.value.slice(1),1-Math.max(0,Math.min(100,v))/100))),5,0); op.max=100; op.title="透明度 %";
     row("填滿",sel(opts,mode,m=>shpChange(n=>{ const sp=spPrOf(n); if(m==="def")setShapeFill(sp,null); else if(m==="none")setShapeFill(sp,n.ownerDocument.createElementNS(NS.a,"a:noFill")); else if(m==="solid")setShapeFill(sp,mkFill(n.ownerDocument,hex,al)) })), ...(mode==="solid"?[cs,op]:[]));
     if(mode==="solid")pane.lastChild.querySelector("input[type=number]").insertAdjacentHTML("afterend",'<small style="color:var(--sub)">透明度%</small>') }
@@ -2840,7 +2877,7 @@ function buildShapePane0(pane){ const slide=S.slides[S.cur]; const node=UI.mvNod
     const setLnFill=(n,el)=>{const l=lnOf(spPrOf(n),true); for(const x of [...l.children])if(FILLS.includes(x.localName))x.remove(); if(el)l.insertBefore(el,l.firstChild)};
     const opts=[["def","跟主題（預設）"],["none","無框線"],["solid","單色"]]; if(mode==="other")opts.push(["other","其他（保持不變）"]);
     row(ln==="cxnSp"?"線條顏色":"框線",sel(opts,mode,m=>shpChange(n=>{ if(m==="def"){const l=lnOf(spPrOf(n),false); if(l)for(const x of [...l.children])if(FILLS.includes(x.localName))x.remove()} else if(m==="none")setLnFill(n,n.ownerDocument.createElementNS(NS.a,"a:noFill")); else if(m==="solid")setLnFill(n,mkFill(n.ownerDocument,hex)) })),
-      ...(mode==="solid"?[col(hex,h=>shpChange(n=>setLnFill(n,mkFill(n.ownerDocument,h))))]:[]));
+      ...(mode==="solid"?[col((mode==="solid"&&schemeRef(lf))||hex,h=>shpChange(n=>setLnFill(n,mkFill(n.ownerDocument,h))))]:[]));
     if(mode!=="none"){
       const w=L&&L.getAttribute("w")?+L.getAttribute("w")/12700:(ln==="cxnSp"?1:0.75);
       const dash=(L&&kid(L,NS.a,"prstDash"))?kid(L,NS.a,"prstDash").getAttribute("val"):"solid";
@@ -4681,6 +4718,7 @@ const ZH_FONTS=[["微軟正黑體","微軟正黑體"],["標楷體","標楷體"],
 const EN_FONTS=["Arial","Calibri","Verdana","Segoe UI","Tahoma","Times New Roman","Georgia","Cambria","Courier New","Consolas"];
 const SIZES=[8,9,10,11,12,14,16,18,20,24,28,32,36,40,44,48,54,60,72,80,96];
 const STD_COLORS=[["000000","黑"],["FFFFFF","白"],["7F7F7F","灰"],["C00000","深紅"],["FF0000","紅"],["FFC000","橘"],["FFFF00","黃"],["92D050","淺綠"],["00B050","綠"],["00B0F0","淺藍"],["0070C0","藍"],["002060","深藍"],["7030A0","紫"],["FF66CC","粉紅"]];
+const THEME_ZH={tx1:"文字 1（深）",bg1:"背景 1（淺）",tx2:"文字 2",bg2:"背景 2",accent1:"強調色 1",accent2:"強調色 2",accent3:"強調色 3",accent4:"強調色 4",accent5:"強調色 5",accent6:"強調色 6"};
 const THEME_COLORS=["tx1","bg1","tx2","bg2","accent1","accent2","accent3","accent4","accent5","accent6"];
 const RPR_ORDER=["ln","noFill","solidFill","gradFill","blipFill","pattFill","grpFill","effectLst","effectDag","highlight","uLnTx","uLn","uFillTx","uFill","latin","ea","cs","sym","hlinkClick","hlinkMouseOver","rtl","extLst"];
 function ensureRPr(p,r){
@@ -4695,7 +4733,7 @@ function setColorOn(rPr,spec){
   for(const n of ["noFill","solidFill","gradFill","blipFill","pattFill","grpFill"])for(const e of kids(rPr,NS.a,n))e.remove();
   if(!spec)return;
   const doc=rPr.ownerDocument; const sf=doc.createElementNS(NS.a,"a:solidFill");
-  const c=doc.createElementNS(NS.a,spec.scheme?"a:schemeClr":"a:srgbClr"); c.setAttribute("val",spec.scheme||spec.hex); sf.appendChild(c); placeInRPr(rPr,sf);
+  if(spec.hex&&spec.hex[0]==="@")spec={scheme:spec.hex.slice(1)}; const c=doc.createElementNS(NS.a,spec.scheme?"a:schemeClr":"a:srgbClr"); c.setAttribute("val",spec.scheme||spec.hex); sf.appendChild(c); placeInRPr(rPr,sf);
 }
 function setFontOn(rPr,kind,face){
   for(const e of kids(rPr,NS.a,kind))e.remove();
@@ -4770,16 +4808,18 @@ function makeRibbon(opts){
   }
   // 顏色面板
   const pal=document.createElement("div"); pal.className="pal"; el.appendChild(pal);
-  const mkSw=(hex,title,spec)=>{const b=document.createElement("button");b.type="button";b.className="sw";b.style.background="#"+hex;b.title=title;b.addEventListener("mousedown",e=>e.preventDefault());b.onclick=()=>{pal.classList.remove("open");fmt(r=>setColorOn(r,spec))};return b};
+  const mkSw=(hex,title,spec)=>{const b=document.createElement("button");b.type="button";b.className="sw";b.style.background="#"+hex;b.title=title;b.addEventListener("mousedown",e=>e.preventDefault());b.onclick=()=>{pal.classList.remove("open"); if(spec&&spec.hex)pushRecent(spec.hex); fmt(r=>setColorOn(r,spec))};return b};
+  const cap0=document.createElement("div");cap0.className="cap";cap0.textContent="本頁用到的顏色";pal.appendChild(cap0);
+  const g0=document.createElement("div");g0.className="grid s";pal.appendChild(g0);
   const cap1=document.createElement("div");cap1.className="cap";cap1.textContent="佈景主題色彩";pal.appendChild(cap1);
   const g1=document.createElement("div");g1.className="grid";pal.appendChild(g1);
   const cap2=document.createElement("div");cap2.className="cap";cap2.textContent="標準色彩";pal.appendChild(cap2);
   const g2=document.createElement("div");g2.className="grid s";pal.appendChild(g2);
   const acts=document.createElement("div");acts.className="acts";pal.appendChild(acts);
-  const refreshPal=()=>{g1.innerHTML="";for(const n of THEME_COLORS){const h=themeColor(n);if(h)g1.appendChild(mkSw(h,n,{scheme:n}))}};
+  const refreshPal=()=>{g0.innerHTML=""; const used=pageColors(S.slides[S.cur]), rec=recentColors().filter(h=>!used.includes(h)); for(const h of [...used,...rec].slice(0,18))g0.appendChild(mkSw(h,"#"+h,{hex:h})); cap0.style.display=g0.style.display=g0.firstChild?"":"none"; g1.innerHTML="";for(const n of THEME_COLORS){const h=themeColor(n);if(h)g1.appendChild(mkSw(h,n,{scheme:n}))}};
   for(const [h,t] of STD_COLORS)g2.appendChild(mkSw(h,t,{hex:h}));
   const cc=document.createElement("input");cc.type="color";cc.title="自訂顏色";acts.appendChild(cc);
-  cc.onchange=()=>{pal.classList.remove("open");fmt(r=>setColorOn(r,{hex:cc.value.slice(1).toUpperCase()}))};
+  cc.onchange=()=>{pal.classList.remove("open"); pushRecent(cc.value.slice(1)); fmt(r=>setColorOn(r,{hex:cc.value.slice(1).toUpperCase()}))};
   btn(acts,"自動（沿用預設）","移除自訂顏色",()=>{pal.classList.remove("open");fmt(r=>setColorOn(r,null))});
   document.addEventListener("pointerdown",e=>{if(pal.classList.contains("open")&&!pal.contains(e.target)&&!bC.contains(e.target))pal.classList.remove("open")});
   function refresh(){
@@ -4939,14 +4979,12 @@ function buildTablePane(){
     w.appendChild(bar);
     {const fb=document.createElement("div"); fb.style.cssText="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px;font-size:13px";
      const lb=document.createElement("span"); lb.textContent="儲存格底色"; lb.style.color="var(--sub)";
-     const ci=document.createElement("input"); ci.type="color"; ci.style.cssText="width:46px;height:34px;padding:0;border:1px solid var(--line);border-radius:6px;background:none";
      const cur=()=>{ const tc=kids(trs[sel.r],NS.a,"tc")[sel.c]; const pr=tc&&kid(tc,NS.a,"tcPr"); const f=pr&&kid(pr,NS.a,"solidFill"); const h=f&&hexOf(colorOf(f)); return h?h.hex:"FFFFFF" };
-     ci.value="#"+cur(); w._syncFill=()=>{ci.value="#"+cur()};
+     const ci=clrBtn(cur(),h=>apply(h),slide); w._syncFill=()=>{ci.value="#"+cur()};
      const sc=document.createElement("select"); sc.style.cssText="height:34px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--text)";
      for(const [v,t] of [["cell","套用到這一格"],["row","套用到整列"],["col","套用到整欄"],["all","套用到全部"]]){const o=document.createElement("option");o.value=v;o.textContent=t;sc.appendChild(o)}
      const targets=()=>{ const out=[]; trs.forEach((tr,ri)=>kids(tr,NS.a,"tc").forEach((tc,ci2)=>{ const m=sc.value; if(m==="all"||(m==="row"&&ri===sel.r)||(m==="col"&&ci2===sel.c)||(m==="cell"&&ri===sel.r&&ci2===sel.c))out.push(tc) })); return out };
      const apply=async hex=>{ histSnap([slide.path]); for(const tc of targets())setCellFill(tc,hex); markDirty(slide.path); await redrawCurrent(false); buildTablePane() };
-     ci.onchange=()=>apply(ci.value.slice(1));
      const clr=document.createElement("button"); clr.textContent="無底色"; clr.style.cssText="height:34px;padding:0 10px;font-size:13px"; clr.onclick=()=>apply(null);
      fb.append(lb,ci,sc,clr); w.appendChild(fb)}
     const wrap=document.createElement("div"); wrap.style.cssText="overflow-x:auto";
