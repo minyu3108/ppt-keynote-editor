@@ -1850,7 +1850,7 @@ const NS = {
 };
 const REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/";
 const EMU_PT = 12700;
-const BUILD="2026-12-20 17:59"; // 打包時間（在「i」說明最下面），用來確認載入的是不是最新版
+const BUILD="2026-12-20 20:58"; // 打包時間（在「i」說明最下面），用來確認載入的是不是最新版
 const store = {get(k,d){try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 /* 教學性質的提示：同一次開啟只出現第一次 */
 const _once=new Set(); function toastOnce(key,msg,ms){ if(_once.has(key))return; _once.add(key); toast(msg,ms) }
@@ -3113,10 +3113,20 @@ function layoutTabs(root){
     for(const t of div.querySelectorAll(".tabc")){
       const x=t.offsetLeft-x0; const cand=[Math.floor(x/dts+1e-6)*dts+dts]; const cs=stops.find(v=>v>x+1); if(cs!=null)cand.push(cs); if(mL>x+1)cand.push(mL); /* 差不到 1pt 的停駐點 PowerPoint 不會停（第 21 頁：縮排 21.875 和 21 的格線只差 0.875，Tab 直接跳下一格） */
       let stop=Math.min(...cand);
-      if(stop>right)stop=Math.max(x,right-0.5); t.style.width=Math.max(0,stop-x)+"px" }
+      if(stop>right){ if(mL>0&&mL<dts*0.5&&parseFloat(div.style.textIndent)<0&&x>right-dts*0.9){ // 懸掛縮排、Tab 落在行尾放不下：PowerPoint 把它換到下一行行首，從 marL 走到下一個預設停駐點（CH10 第 24 頁）
+          t.style.width=Math.max(0,(Math.floor(mL/dts+1e-6)*dts+dts)-mL)+"px"; continue }
+        stop=Math.max(x,right-0.5) } t.style.width=Math.max(0,stop-x)+"px" }
     // 行尾的 Tab：量 Tab 寬度時後面的字還沒排好，排好之後這個 Tab 可能被擠到下一行的行首，變成一大段縮排。
     // PowerPoint 裡行尾的 Tab 是掛在行尾、不佔下一行的位置，所以這種 Tab 寬度歸零。
     for(let pass=0;pass<2;pass++){ let fixed=false;
+      if(parseFloat(div.style.textIndent)<0&&parseFloat(div.style.paddingLeft)>0&&parseFloat(div.style.paddingLeft)<dts*0.5&&!div.querySelector(".eqn")){ // 懸掛縮排（marL 很小）的段落：Tab 後面的字被擠到下一行時，PowerPoint 是 Tab 連字一起換行，Tab 在新行從 marL 走到下一個預設停駐點（CH10 第 24 頁）
+        const pl=parseFloat(div.style.paddingLeft), w2=(Math.floor(pl/dts+1e-6)*dts+dts)-pl;
+        for(const t of div.querySelectorAll(".tabc")){ if(t.classList.contains("eqhide")||t.dataset.hg)continue; const nx=t.nextElementSibling; if(!nx||nx.classList.contains("tabc"))continue; const a=t.getClientRects(), b=nx.getClientRects(); if(!a.length||!b.length)continue;
+          if(b[0].top>a[0].bottom-2){ t.style.width=w2+"px"; t.dataset.hg="1"; fixed=true
+            // 把 Tab 和後面第一個字綁成不可分開，這樣字放不下時 Tab 會跟著一起換到下一行
+            const tn=nx.firstChild, m=tn&&tn.nodeType===3&&/^\S+/.exec(tn.nodeValue); if(m&&!nx.children.length&&nx.tagName==="SPAN"){ const wd=nx.cloneNode(false); wd.textContent=m[0]; tn.nodeValue=tn.nodeValue.slice(m[0].length);
+              const wrap=document.createElement("span"); wrap.style.cssText="white-space:nowrap;display:inline"; wrap.className="tgrp"; t.parentNode.insertBefore(wrap,t); wrap.appendChild(t); wd.style.whiteSpace="pre"; wrap.appendChild(wd) } } }
+        if(pass===1)break; else { if(!fixed)break; continue } }
       for(const t of div.querySelectorAll(".tabc")){ if(t.classList.contains("eqhide")||!parseFloat(t.style.width))continue;
         let pv=t.previousElementSibling; while(pv&&pv.classList.contains("tabc"))pv=pv.previousElementSibling; if(!pv)continue;
         const a=pv.getClientRects(), b=t.getClientRects(); if(!a.length||!b.length)continue;
@@ -3134,6 +3144,7 @@ function layoutTabs(root){
        const lastV=vis.reduce((m,v,i)=>v?i:m,-1), lastN=lastV>=0?before[lastV]:null; // 編號前面最後一個可見字
        const wsText=before.slice(lastV+1).map(n=>n.nodeValue).join(""), tabAfter=[...div.querySelectorAll(".tabc")].some(t=>(!lastN||(lastN.compareDocumentPosition(t)&Node.DOCUMENT_POSITION_FOLLOWING))&&(t.compareDocumentPosition(q)&Node.DOCUMENT_POSITION_FOLLOWING));
        if(/^[\s,.;]*$/.test(after)&&before.length&&(tabAfter||/ {3,}/.test(wsText))){
+         const wsSave=[div,...div.querySelectorAll("span")].map(e=>[e,e.style.whiteSpace]);
          div.style.whiteSpace="pre"; div.querySelectorAll("span").forEach(e=>{if(!e.classList.contains("eqn"))e.style.whiteSpace="pre"});
          let last=-1; vis.forEach((v,i)=>{if(v)last=i});
          const hide=[]; for(let i=last+1;i<before.length;i++){ const n=before[i]; const sp=n.parentNode; if(sp===div||sp.contains(q)){const w=document.createElement("span"); n.replaceWith(w); w.appendChild(n); hide.push(w)} else hide.push(sp) }
@@ -3141,7 +3152,16 @@ function layoutTabs(root){
          div.querySelectorAll(".tabc").forEach(t=>{ if(t.compareDocumentPosition(q)&Node.DOCUMENT_POSITION_FOLLOWING){ const prevText=before[last]; if(last<0||(prevText&&(prevText.compareDocumentPosition(t)&Node.DOCUMENT_POSITION_FOLLOWING)))hide.push(t) } });
          hide.forEach(e=>{ if(!e.contains(q)&&!q.contains(e)){e.classList.add("eqhide"); e.style.display="none"} });
          const pad=document.createElement("span"); pad.className="eqpad"; pad.style.cssText="display:inline-block;width:0px"; q.parentNode.insertBefore(pad,q);
-         const w=(x0+right)-(pad.offsetLeft)-q.offsetWidth; pad.style.width=Math.max(0,w)+"px" } } }
+         let w=(x0+right)-(pad.offsetLeft)-q.offsetWidth;
+         // 我們的算式字比 PowerPoint 寬一點，編號前的空隙會被吃光（貼在句點後面）：把這一行的字距微縮，讓出至少約 0.7 個字寬
+         const fs=parseFloat(getComputedStyle(q).fontSize)||18, minGap=fs*0.7;
+         const els0=new Set(); if(w<minGap){ const els=els0; let nch=0;
+           for(let i=0;i<=last;i++){ const n=before[i]; const c=n.nodeValue.length; if(!c||q.contains(n))continue; let sp=n.parentNode; if(sp===div||sp.contains(q)){const ww=document.createElement("span"); n.replaceWith(ww); ww.appendChild(n); sp=ww} els.add(sp); nch+=c }
+           if(nch>8&&(minGap-w)/nch<=fs*0.03){ const ls=-(minGap-w)/nch; els.forEach(e=>{e.style.letterSpacing=ls+"px"}); w=(x0+right)-(pad.offsetLeft)-q.offsetWidth } }
+         if(w<-fs*0.3){ // 整行放不下編號（PowerPoint 會把編號換到下一行）：復原，交給一般換行處理
+           pad.remove(); div.querySelectorAll(".eqhide").forEach(e=>{e.style.display=""; e.classList.remove("eqhide")}); wsSave.forEach(([e,v])=>{e.style.whiteSpace=v});
+           div.querySelectorAll("span").forEach(e=>{ if(e.style.letterSpacing&&els0.has(e))e.style.letterSpacing="" })
+         } else pad.style.width=Math.max(0,w)+"px" } } }
     // Tab 後面只剩短短一段（例如公式編號「(10.1-1)」）卻被擠到下一行時，把同一行前面的 Tab 縮一點，讓它留在原行靠右
     const tabs=[...div.querySelectorAll(".tabc")];
     tabs.forEach((t,ti)=>{
@@ -3188,14 +3208,21 @@ function eqSqueeze(root){
       const wrapped=()=>{const a=refRect(), b=q.getClientRects()[0]; return !!(a&&b&&b.top>a.top+a.height*0.6)};
       if(!wrapped())return;
       const n=m[0].length, orig=prev.nodeValue; prev.nodeValue=orig.slice(0,m.index);
-      const sp=document.createElement("span"); sp.className="eqs"; sp.dataset.n=n; sp.style.cssText="display:inline-block;white-space:pre"; sp.textContent=m[0];
-      q.parentNode.insertBefore(sp,q); const w0=sp.offsetWidth; sp.textContent="";
+      const sp=document.createElement("span"); sp.className="eqs"; sp.dataset.n=n; sp.style.cssText="display:inline-block;white-space:pre;font-size:"+getComputedStyle(q).fontSize; sp.textContent=m[0];
+      q.parentNode.insertBefore(sp,q); let w0=sp.offsetWidth; if(!w0)w0=n*0.25*(parseFloat(getComputedStyle(q).fontSize)||18); /* 空白節點量不到寬度時，用 0.25em 估 */ sp.textContent="";
       const setW=w=>{sp.style.width=w+"px"};
       let lo=w0*0.2; setW(lo);
       if(wrapped()){sp.replaceWith(document.createTextNode(m[0])); return} // 縮到最小也放不下：維持原狀（空白節點已還原）
       let hi=w0; setW(hi); if(!wrapped())return; // 實際上放得下：用原寬度即可
       for(let i=0;i<8;i++){const mid=(lo+hi)/2; setW(mid); if(wrapped())hi=mid; else lo=mid}
       setW(lo);
+      // 空隙被擠到太小（公式比 PowerPoint 寬）：改把這行的字距微縮，讓編號前至少留約 0.7 個字寬
+      const fs=parseFloat(getComputedStyle(q).fontSize)||18, minGap=fs*0.7;
+      if(lo<minGap&&n>=3){ const els=[]; let nch=0;
+        for(const e of div.querySelectorAll("span")){ if(e===sp||e.contains(q)||q.contains(e)||e.children.length||e.classList.contains("eqn")||!e.textContent.trim())continue;
+          if(!(e.compareDocumentPosition(q)&Node.DOCUMENT_POSITION_FOLLOWING))continue; if(Math.abs(e.getBoundingClientRect().bottom-q.getBoundingClientRect().bottom)>fs)continue; els.push(e); nch+=e.textContent.length }
+        if(nch>8){ const target=minGap, ls=-Math.min(fs*0.06,(target-lo)/nch); els.forEach(e=>e.style.letterSpacing=ls+"px"); setW(target); if(wrapped()){ // 還是放不下：多縮一點字距，最多到上限
+            for(let i=0;i<6&&wrapped();i++){ const l2=Math.max(-fs*0.08,ls*(1.4+i*0.3)); els.forEach(e=>e.style.letterSpacing=l2+"px") } } } }
     });
   });
 }
