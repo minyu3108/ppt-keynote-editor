@@ -76,6 +76,9 @@ body.loaded:not(.reading) #btnPadT{display:inline-flex}
 #pdfDlg .acts{display:flex;gap:8px;justify-content:flex-end}
 #printRoot{position:absolute;left:-99999px;top:0;width:1000px;background:#fff;color:#000}
 .ppage .phost{position:relative;overflow:hidden;background:#fff}
+/* 固定行距：行高只由段落自己決定，各段文字（不同字型）不再把行撐高 */
+div[data-lpx]>span{line-height:0}
+div[data-lpx]{position:relative}
 .ppage .pnote{color:#000;font-size:13pt;line-height:1.75;white-space:pre-wrap;overflow-wrap:break-word;line-break:strict}
 .ppage .ptitle{color:#555;font-size:10pt;margin:0 0 4px}
 #moreMenu{position:absolute;right:8px;top:100%;margin-top:4px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.25);padding:6px;display:none;flex-direction:column;gap:4px;z-index:40;min-width:140px}
@@ -1850,7 +1853,7 @@ const NS = {
 };
 const REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/";
 const EMU_PT = 12700;
-const BUILD="2026-12-20 20:58"; // 打包時間（在「i」說明最下面），用來確認載入的是不是最新版
+const BUILD="2026-12-20 23:10"; // 打包時間（在「i」說明最下面），用來確認載入的是不是最新版
 const store = {get(k,d){try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 /* 教學性質的提示：同一次開啟只出現第一次 */
 const _once=new Set(); function toastOnce(key,msg,ms){ if(_once.has(key))return; _once.add(key); toast(msg,ms) }
@@ -3076,7 +3079,7 @@ function shiftIndent(ta,delta){
 function applyScale(box,s,lr){
   const inner=box.firstElementChild; if(!inner)return;
   inner.querySelectorAll("[data-base]").forEach(e=>{e.style.fontSize=(+e.dataset.base*s)+"px"});
-  inner.querySelectorAll("[data-lh]").forEach(d=>{d.style.lineHeight=(+d.dataset.lh*(1-lr)).toFixed(3); if(d.dataset.mt)d.style.marginTop=(+d.dataset.mt*s)+"px"; if(d.dataset.mb)d.style.marginBottom=(+d.dataset.mb*s)+"px"});
+  inner.querySelectorAll("[data-lh]").forEach(d=>{d.style.lineHeight=d.dataset.lpx?(+d.dataset.lpx*s*(1-lr)).toFixed(2)+"px":(+d.dataset.lh*(1-lr)).toFixed(3); if(d.dataset.mt)d.style.marginTop=(+d.dataset.mt*s)+"px"; if(d.dataset.mb)d.style.marginBottom=(+d.dataset.mb*s)+"px"});
 }
 
 /* 標點懸掛（hangingPunct）：行尾的標點可以掛在文字框右緣外面，所以「單字本體」放得下就不該換行 */
@@ -3084,6 +3087,9 @@ function applyScale(box,s,lr){
    瀏覽器的 tab-size 只是固定寬度，連續好幾個 Tab 時會越差越多。這裡把每個 Tab 換成一個空白方塊，量好位置後補足寬度到下一個停駐點 */
 if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListener("loadingdone",()=>{ // 字型是「用到才載入」：縮圖收起時主畫面是第一個用到字型的，排版當下量到的是備用字型，載入完要重排
   for(const el of document.querySelectorAll("#preview .slide")){ layoutTabs(el); eqSqueeze(el) } });
+/* 固定行距：PowerPoint 把多出來的行距全放在字的上方（基線距行底約 0.22 倍字高），瀏覽器預設是上下平分，所以整段往下挪一點 */
+function lpxShift(root){ root.querySelectorAll("div[data-lpx]").forEach(d=>{ let fs=0; for(const sp of d.querySelectorAll("span")){ if(!sp.textContent.trim())continue; const f=parseFloat(sp.style.fontSize)||parseFloat(getComputedStyle(sp).fontSize)||0; if(f>fs&&!sp.style.verticalAlign)fs=f }
+  const lh=parseFloat(d.style.lineHeight)||0; if(!fs||!lh)return; d.style.top=Math.max(0,lh/2-0.22*fs)+"px" }) }
 function layoutTabs(root){
   delete root.dataset.ltPending;
   for(const div of root.querySelectorAll("div[data-dts]")){
@@ -3107,11 +3113,15 @@ function layoutTabs(root){
     if(getComputedStyle(div).textAlign==="justify")for(const t of div.querySelectorAll(".tabc")){ const pv=t.previousElementSibling; if(!pv||pv.classList.contains("tabc")||pv.classList.contains("tsp")||pv.children.length)continue;
       const m=/[ \u00a0]$/.exec(pv.textContent); if(!m||pv.textContent.length<2)continue;
       pv.textContent=pv.textContent.slice(0,-1); const sp=document.createElement("span"); sp.className="tsp"; sp.style.cssText=pv.style.cssText+";display:inline-block;white-space:pre"; sp.textContent=" "; t.parentNode.insertBefore(sp,t) }
+    // 兩端對齊時，行首的標籤（例如「Step 3:」）後面接 Tab：PowerPoint 不會把標籤裡的空白撐寬，所以把「標籤」整段包成不可撐開的方塊
+    if(getComputedStyle(div).textAlign==="justify"&&!div.querySelector("br,.tgrp")){ const kids=[...div.childNodes]; const ti=kids.findIndex((n,i)=>n.nodeType===1&&n.classList.contains("tabc")&&kids.slice(0,i).map(x=>x.textContent).join("").trim().length>0);
+      if(ti>0){ const lab=kids.slice(0,ti), txt=lab.map(x=>x.textContent).join("").trim(); if(txt.length<=12&&!lab.some(x=>x.nodeType===1&&x.querySelector&&x.querySelector(".eqn"))&&!/[\u4e00-\u9fff]/.test(txt)){
+        const w=document.createElement("span"); w.className="tlab"; w.style.cssText="display:inline-block;white-space:pre;text-indent:0"; div.insertBefore(w,lab[0]); lab.forEach(x=>w.appendChild(x)) } } }
     // 停駐點：文字框左緣起每 dts 一格（PowerPoint 的預設），加上凸排時的左邊界（marL）和自訂停駐點（tabLst）
     for(const t of div.querySelectorAll(".tabc"))t.style.width="0px"; // 重排時先歸零再量
     const x0=div.offsetLeft, mL=parseFloat(div.style.paddingLeft)||0, right=div.offsetWidth;
     for(const t of div.querySelectorAll(".tabc")){
-      const x=t.offsetLeft-x0; const cand=[Math.floor(x/dts+1e-6)*dts+dts]; const cs=stops.find(v=>v>x+1); if(cs!=null)cand.push(cs); if(mL>x+1)cand.push(mL); /* 差不到 1pt 的停駐點 PowerPoint 不會停（第 21 頁：縮排 21.875 和 21 的格線只差 0.875，Tab 直接跳下一格） */
+      const x=t.offsetLeft-x0; const cand=[Math.floor((x+0.75)/dts+1e-6)*dts+dts]; /* offsetLeft 是四捨五入的整數，剛好落在停駐點上時可能差不到 0.5：容許 0.75 */ const cs=stops.find(v=>v>x+1); if(cs!=null)cand.push(cs); if(mL>x+1)cand.push(mL); /* 差不到 1pt 的停駐點 PowerPoint 不會停（第 21 頁：縮排 21.875 和 21 的格線只差 0.875，Tab 直接跳下一格） */
       let stop=Math.min(...cand);
       if(stop>right){ if(mL>0&&mL<dts*0.5&&parseFloat(div.style.textIndent)<0&&x>right-dts*0.9){ // 懸掛縮排、Tab 落在行尾放不下：PowerPoint 把它換到下一行行首，從 marL 走到下一個預設停駐點（CH10 第 24 頁）
           t.style.width=Math.max(0,(Math.floor(mL/dts+1e-6)*dts+dts)-mL)+"px"; continue }
@@ -3237,17 +3247,22 @@ function hangPunct(root){
         if(n.parentNode.dataset&&n.parentNode.dataset.hpx)continue;
         const re=/\S+/g; let m; while(m=re.exec(n.nodeValue)){const r=document.createRange(); r.setStart(n,m.index); r.setEnd(n,m.index+m[0].length); const rc=r.getClientRects(); if(rc.length===1)words.push({n,s:m.index,e:m.index+m[0].length,t:m[0],rc:rc[0]})}
       }
+      // 上下標、斜體等會把一個字拆成好幾個文字節點（例如 C(M、下標 i、「)」）：中間沒有空白的接成同一個字
+      const wl=[]; for(const w of words){ const pv=wl[wl.length-1];
+        if(pv&&pv.le===pv.ln.nodeValue.length&&w.s===0&&Math.abs(w.rc.left-pv.rcLast.right)<2&&Math.abs(w.rc.top-pv.rcLast.top)<pv.rcLast.height){ pv.w+=w.rc.width; pv.ln=w.n; pv.ls=w.s; pv.le=w.e; pv.t=w.t; pv.rcLast=w.rc }
+        else wl.push({n:w.n,s:w.s,e:w.e,t:w.t,rc:w.rc,w:w.rc.width,ln:w.n,ls:w.s,le:w.e,rcLast:w.rc}) }
+      words.length=0; wl.forEach(x=>words.push(x));
       const right=div.getBoundingClientRect().right-parseFloat(getComputedStyle(div).paddingRight)*sc;
       let changed=false;
       for(let i=1;i<words.length&&!changed;i++){
         const a=words[i-1], b=words[i]; if(b.rc.top<a.rc.bottom-2||b.rc.left>a.rc.left)continue; // 同一行或非換行位置
         const pm=PUN.exec(b.t); if(!pm)continue;
-        const r=document.createRange(); r.setStart(b.n,b.e-pm[0].length); r.setEnd(b.n,b.e); const pw=r.getBoundingClientRect().width; if(!(pw>0))continue;
+        const r=document.createRange(); r.setStart(b.ln,b.le-pm[0].length); r.setEnd(b.ln,b.le); const pw=r.getBoundingClientRect().width; if(!(pw>0))continue;
         const fs=parseFloat(getComputedStyle(b.n.parentNode).fontSize)*sc, gap=fs*0.25;
         let k=i-1; while(k>0&&Math.abs(words[k-1].rc.top-a.rc.top)<2&&words[k-1].rc.left<words[k].rc.left)k--; // 前一行的第一個字
-        let nat=words[k].rc.left; for(let j=k;j<i;j++)nat+=words[j].rc.width+gap; // 兩端對齊的行會被撐開，所以用字寬加單一空格算「自然寬度」
-        if(nat+(b.rc.width-pw)<=right+0.5){ // 去掉標點就放得下：標點掛出去
-          const tn=b.n.splitText(b.e-pm[0].length); tn.splitText(pm[0].length);
+        let nat=words[k].rc.left; for(let j=k;j<i;j++)nat+=words[j].w+gap; // 兩端對齊的行會被撐開，所以用字寬加單一空格算「自然寬度」
+        if(nat+(b.w-pw)<=right+0.5){ // 去掉標點就放得下：標點掛出去
+          const tn=b.ln.splitText(b.le-pm[0].length); tn.splitText(pm[0].length);
           const sp=document.createElement("span"); sp.dataset.hpx="1"; sp.style.cssText="display:inline-block;width:0;white-space:nowrap;text-align:left;text-indent:0;vertical-align:baseline"; tn.parentNode.insertBefore(sp,tn); sp.appendChild(tn); changed=true;
         }
       }
@@ -3460,15 +3475,16 @@ async function tiffToBlob(buf){
   cx.putImageData(new ImageData(new Uint8ClampedArray(rgba.buffer,rgba.byteOffset,w*h*4),w,h),0,0);
   return await new Promise(r=>cv.toBlob(r,"image/png"));
 }
+const BLOBS=new Map(); function mkUrl(b){const u=URL.createObjectURL(b); BLOBS.set(u,b); return u} // 記下網址對應的 Blob：匯出 PDF 時直接取用，不必 fetch（本機開啟的 file:// 頁面 fetch blob 網址可能失敗，圖就會全部消失）
 async function loadImage(path){
   const f=S.zip.file(path); if(!f)return null;
   const ext=path.split(".").pop().toLowerCase();
-  if(ext==="wmf"){try{const bl=await wmfToBlob(await f.async("arraybuffer"));return bl?URL.createObjectURL(bl):null}catch(e){console.warn("WMF 轉換失敗",path,e);return null}}
-  if(ext==="tif"||ext==="tiff"){try{const bl=await tiffToBlob(await f.async("arraybuffer"));return bl?URL.createObjectURL(await shrinkBlob(bl,"image/png")):null}catch(e){console.warn("TIFF 轉換失敗",path,e);return null}}
+  if(ext==="wmf"){try{const bl=await wmfToBlob(await f.async("arraybuffer"));return bl?mkUrl(bl):null}catch(e){console.warn("WMF 轉換失敗",path,e);return null}}
+  if(ext==="tif"||ext==="tiff"){try{const bl=await tiffToBlob(await f.async("arraybuffer"));return bl?mkUrl(await shrinkBlob(bl,"image/png")):null}catch(e){console.warn("TIFF 轉換失敗",path,e);return null}}
   const mime={png:"image/png",jpg:"image/jpeg",jpeg:"image/jpeg",gif:"image/gif",svg:"image/svg+xml",bmp:"image/bmp",webp:"image/webp"}[ext];
   if(!mime)return null;
   let b=await fileBlob(f); b=new Blob([b],{type:mime}); b=await shrinkBlob(b,mime);
-  return URL.createObjectURL(b);
+  return mkUrl(b);
 }
 function imageUrl(path,level){ // level: "hi" | "mid" | 預設 lo
   if(S.imgCache.has(path))return Promise.resolve(S.imgCache.get(path));
@@ -4094,6 +4110,7 @@ async function renderPic(parent,pic,slideObj,grp){
   const src=path(pic,"p:blipFill","a:srcRect"); const g=n=>src?+(src.getAttribute(n)||0)/100000:0;
   const l=g("l"),t=g("t"),r=g("r"),bt=g("b"); const w=1-l-r,h=1-t-bt;
   img.style.cssText=`position:absolute;left:${-l/w*100}%;top:${-t/h*100}%;width:${100/w}%;height:${100/h}%`;
+  {const am=blip&&kid(blip,NS.a,"alphaModFix"); if(am){const v=+am.getAttribute("amt"); if(v>=0&&v<100000)img.style.opacity=String(v/100000)}} // 圖片透明度
   box.appendChild(img);
   const geom=path(spPr,"a:prstGeom"); if(geom&&geom.getAttribute("prst")==="ellipse")box.style.borderRadius="50%";
   softEdge(box,spPr);
@@ -4123,6 +4140,7 @@ async function renderSp(parent,sp,slideObj,grp,collect){
     if(rel&&rel.path){ const img=document.createElement("img"); img.draggable=false; img.decoding="async"; const u=S.imgCache.get(rel.path); if(u)img.src=u; else if(u!==null)img.dataset.p=rel.path;
       const sr=kid(bf,NS.a,"srcRect"); const g=n=>sr?+(sr.getAttribute(n)||0)/100000:0; const l=g("l"),t=g("t"),r=g("r"),bt=g("b"); const w=1-l-r||1,h=1-t-bt||1;
       img.style.cssText=`position:absolute;left:${-l/w*100}%;top:${-t/h*100}%;width:${100/w}%;height:${100/h}%;z-index:-1;pointer-events:none`;
+      {const am=kid(blip,NS.a,"alphaModFix"); if(am){const v=+am.getAttribute("amt"); if(v>=0&&v<100000)img.style.opacity=String(v/100000)}} // 圖片透明度
       box.style.isolation="isolate"; box.style.background="none"; box.appendChild(img) }
   }
   const ln=spPr&&kid(spPr,NS.a,"ln");
@@ -4189,7 +4207,9 @@ function renderText(box,sp,tx,slideObj,inh){
     {const dts=(+chainAttr(chain,pPr,"defTabSz")||914400)/EMU_PT; const tz=dts-(marL%dts||0); div.style.tabSize=Math.max(8,tz)+"px"; div.dataset.dts=dts; const tl=chainChild(chain,pPr,"tabLst"); if(tl){const st=kids(tl,NS.a,"tab").map(t=>(+t.getAttribute("pos")||0)/EMU_PT).filter(x=>x>0).sort((a,b)=>a-b); if(st.length)div.dataset.tabs=st.join(",")}} // Tab 位置：PowerPoint 從文字框左緣算預設間距，瀏覽器則從內縮後算，所以扣掉 marL
     div.style.paddingLeft=marL+"px"; div.style.textIndent=(marL+ind>=0?ind:-marL)+"px";
     const lnSpc=chainChild(chain,pPr,"lnSpc"); const pct=lnSpc&&path(lnSpc,"a:spcPct");
+    const lpts=lnSpc&&path(lnSpc,"a:spcPts"); // 固定行距（磅）：每一行都是這個高度，不看字級
     const lh=pct?+pct.getAttribute("val")/100000*1.2:1.2; div.dataset.lh=lh; div.style.lineHeight=lh.toFixed(3);
+    if(lpts&&+lpts.getAttribute("val")>0){ div.dataset.lpx=+lpts.getAttribute("val")/100; div.style.lineHeight=div.dataset.lpx+"px" }
     const sb=chainChild(chain,pPr,"spcBef"); const sbp=sb&&path(sb,"a:spcPts"); if(sbp){div.dataset.mt=+sbp.getAttribute("val")/100;div.style.marginTop=div.dataset.mt+"px"}
     const runs=[...p.children].filter(c=>["r","br","fld"].includes(c.localName)||isMathEl(c));
     const endPr=kid(p,NS.a,"endParaRPr");
@@ -4230,12 +4250,19 @@ function renderText(box,sp,tx,slideObj,inh){
       const ea=chainDefRPr(chain,pPr,rPr,s=>{const e=kid(s,NS.a,"ea");return e?e.getAttribute("typeface"):null});
       const lat=chainDefRPr(chain,pPr,rPr,s=>{const e=kid(s,NS.a,"latin");return e?e.getAttribute("typeface"):null});
       span.style.fontFamily=fontFamilyFor(lat,ea);
+      {const spc=chainDefRPr(chain,pPr,rPr,s=>s.getAttribute("spc")); if(spc&&+spc) span.style.letterSpacing=(+spc/100)+"px"} // 字元間距（spc，單位 1/100 pt）
       eaSymbols(span,lat,ea);
+      {const lg=chainDefRPr(chain,pPr,rPr,s=>s.getAttribute("lang")); // 語言不是中日韓（例如 en-US）時 PowerPoint 不套用避頭尾：標點可以出現在行首、左括號可以留在行尾
+       if(lg&&!/^(zh|ja|ko)/i.test(lg)&&span.firstChild&&span.firstChild.nodeType===3&&/[，。、；：！？．）」』】》〕（「『【《〔]/.test(span.firstChild.nodeValue)){
+         span.firstChild.nodeValue=span.firstChild.nodeValue.replace(/(?=[，。、；：！？．）」』】》〕])/g,"\u200B").replace(/(?<=[（「『【《〔])/g,"\u200B")}}
+      if(span.firstChild&&span.firstChild.nodeType===3&&/https?:\/\/\S{12,100}(\s|$)/.test(span.firstChild.nodeValue)&&!/\t/.test(span.firstChild.nodeValue)){ // 網址：PowerPoint 不會在網址中間換行（太長放不下一行才硬切），整串一起移到下一行
+        const tv=span.firstChild.nodeValue, mu=/https?:\/\/\S{12,100}(?=\s|$)/.exec(tv), u=document.createElement("span"); u.style.cssText="white-space:nowrap"; u.textContent=mu[0];
+        span.firstChild.nodeValue=tv.slice(0,mu.index); span.appendChild(u); if(tv.slice(mu.index+mu[0].length))span.appendChild(document.createTextNode(tv.slice(mu.index+mu[0].length))) }
       if(bullet&&div.firstChild&&div.firstChild.nodeType===1&&div.firstChild.textContent===bullet+" "&&div.firstChild.style.color===""){div.firstChild.style.color=col||"#000"}
       div.appendChild(span);
     }
     { // 「（1）Tab 內文」式的編號：PowerPoint 換行後會對齊到內文起點，所以改成：內縮＝Tab 位置，編號縮回去
-      const full=div.textContent, m=!bullet&&/^(\t*)(\S{1,4})\t/.exec(full);
+      const full=div.textContent, m=!bullet&&/^(\t*)(\S{1,4}|Step \d+:)\t/.exec(full);
       if(m&&!(m[1].length===0&&ind<0&&marL>0)){const dts=(+chainAttr(chain,pPr,"defTabSz")||914400)/EMU_PT, lead=m[1].length, start=lead?(marL>0?marL:dts)+(lead-1)*dts:marL+ind;
         if(start<dts){let n=lead; for(const sp of div.children){if(!n)break; const k=sp.textContent.match(/^\t*/)[0].length, c=Math.min(k,n); if(c){sp.textContent=sp.textContent.slice(c); n-=c}}
           div.style.paddingLeft=dts+"px"; div.style.textIndent=(start-dts)+"px"; div.style.tabSize=dts+"px"}}
@@ -4313,7 +4340,7 @@ async function _renderSlide(idx,host,opts={}){
   fit(host);
   fitAutofit(el);
   hangPunct(el);
-  layoutTabs(el); eqSqueeze(el); if(document.fonts&&document.fonts.status!=="loaded")document.fonts.ready.then(()=>{ if(el.isConnected){layoutTabs(el); eqSqueeze(el)} }); // 字型載入後寬度會變，Tab 要重量
+  lpxShift(el);   layoutTabs(el); eqSqueeze(el); if(document.fonts&&document.fonts.status!=="loaded")document.fonts.ready.then(()=>{ if(el.isConnected){layoutTabs(el); eqSqueeze(el)} }); // 字型載入後寬度會變，Tab 要重量
   el._ready=hookImages(el,!!opts.hi);
   if(host.id==="preview"){mvShow(el); if(UI.mode==="edit")debounce("shpPane",()=>buildShapePane(),60)}
   return el;
@@ -5407,7 +5434,7 @@ async function exportPdf(mode){ if(UI.master)await exitMaster();
 }
 
 /* ---- 直接產生 PDF 檔（不經過列印視窗，頁面大小一定等於投影片；內容是圖片，文字不能選取）---- */
-async function blobToDataUrl(u){const b=await (await fetch(u)).blob();return await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(b)})}
+async function blobToDataUrl(u){const b=BLOBS.get(u)||await (await fetch(u)).blob();return await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(b)})}
 
 // 把畫面上每一行文字的位置和內容抓出來，當作 PDF 裡看不見的文字層（可選取、可搜尋）
 function collectLines(el,Hh){
@@ -5439,7 +5466,7 @@ async function slideToJpeg(i,host,W,Hh,sc,css,q){
   const lines=collectLines(el,Hh);
   let xml=new XMLSerializer().serializeToString(el);
   const urls=[...new Set(xml.match(/blob:[^"')\s&<]+/g)||[])];
-  for(const u of urls){let d=""; try{d=await blobToDataUrl(u)}catch(e){} xml=xml.split(u).join(d)}
+  for(const u of urls){let d=""; try{d=await blobToDataUrl(u)}catch(e){console.warn("PDF 圖片轉檔失敗",e)} xml=xml.split(u).join(d)}
   const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W*sc}" height="${Hh*sc}" viewBox="0 0 ${W} ${Hh}"><foreignObject width="${W}" height="${Hh}"><div xmlns="http://www.w3.org/1999/xhtml" style="width:${W}px;height:${Hh}px;position:relative;overflow:hidden;background:#fff"><style>${css}</style>${xml}</div></foreignObject></svg>`;
   const img=new Image(); img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);
   await img.decode();
