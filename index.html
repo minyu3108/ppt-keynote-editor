@@ -1850,6 +1850,7 @@ const NS = {
 };
 const REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/";
 const EMU_PT = 12700;
+const BUILD="2026-12-20 17:38"; // 打包時間（在「i」說明最下面），用來確認載入的是不是最新版
 const store = {get(k,d){try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 /* 教學性質的提示：同一次開啟只出現第一次 */
 const _once=new Set(); function toastOnce(key,msg,ms){ if(_once.has(key))return; _once.add(key); toast(msg,ms) }
@@ -5315,6 +5316,7 @@ $("#btnInfo").onclick=()=>{
     b.appendChild(el);
   }
   {const a=document.createElement("div"); a.className="grp"; a.textContent="專案"; b.appendChild(a);
+   {const v=document.createElement("div"); v.className="it"; v.innerHTML='<span class="k">版本</span><div><b>'+BUILD+'</b><span class="d">和另一個網址的版本不同，代表其中一個不是最新版</span></div>'; b.appendChild(v)}
    const l=document.createElement("div"); l.className="it"; l.innerHTML='<span class="k">GitHub</span><div><b>專案頁面</b><span class="d"><a href="https://github.com/minyu3108/ppt-keynote-editor" target="_blank" rel="noopener noreferrer">github.com/minyu3108/ppt-keynote-editor</a></span></div>'; b.appendChild(l)}
   $("#ihelp").hidden=false;
 };
