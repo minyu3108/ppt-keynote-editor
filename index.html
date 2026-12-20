@@ -1850,7 +1850,7 @@ const NS = {
 };
 const REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/";
 const EMU_PT = 12700;
-const BUILD="2026-12-20 17:44"; // 打包時間（在「i」說明最下面），用來確認載入的是不是最新版
+const BUILD="2026-12-20 17:59"; // 打包時間（在「i」說明最下面），用來確認載入的是不是最新版
 const store = {get(k,d){try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 /* 教學性質的提示：同一次開啟只出現第一次 */
 const _once=new Set(); function toastOnce(key,msg,ms){ if(_once.has(key))return; _once.add(key); toast(msg,ms) }
@@ -3082,9 +3082,13 @@ function applyScale(box,s,lr){
 /* 標點懸掛（hangingPunct）：行尾的標點可以掛在文字框右緣外面，所以「單字本體」放得下就不該換行 */
 /* Tab：PowerPoint 的 Tab 停駐點是從文字框左緣算的固定位置（每 defTabSz 一格，或 tabLst 自訂），
    瀏覽器的 tab-size 只是固定寬度，連續好幾個 Tab 時會越差越多。這裡把每個 Tab 換成一個空白方塊，量好位置後補足寬度到下一個停駐點 */
+if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListener("loadingdone",()=>{ // 字型是「用到才載入」：縮圖收起時主畫面是第一個用到字型的，排版當下量到的是備用字型，載入完要重排
+  for(const el of document.querySelectorAll("#preview .slide")){ layoutTabs(el); eqSqueeze(el) } });
 function layoutTabs(root){
+  delete root.dataset.ltPending;
   for(const div of root.querySelectorAll("div[data-dts]")){
-    if((!div.textContent.includes("\t")&&!div.querySelector(".tabc"))||!div.offsetParent)continue;
+    if(!div.textContent.includes("\t")&&!div.querySelector(".tabc"))continue;
+    if(!div.offsetParent){ root.dataset.ltPending="1"; continue } // 還沒顯示（寬度是 0）量不到，等顯示出來再排一次（見 fit）
     /* 靠右／置中的段落：PowerPoint 先照靠左的 Tab 停駐位置排好整行，再整行移到右邊／中間。
        所以量 Tab 時要先當成靠左，量完再還原，不然 Tab 會從已經移過去的位置開始算，間距全錯。 */
     const ta0=div.style.textAlign, shifted=/^(right|center|end)$/.test(getComputedStyle(div).textAlign); if(shifted){div.style.textAlign="left"; // 行尾的空白在 PowerPoint 裡不佔寬度（掛在框外），靠右時不能把它算進去
@@ -3107,7 +3111,7 @@ function layoutTabs(root){
     for(const t of div.querySelectorAll(".tabc"))t.style.width="0px"; // 重排時先歸零再量
     const x0=div.offsetLeft, mL=parseFloat(div.style.paddingLeft)||0, right=div.offsetWidth;
     for(const t of div.querySelectorAll(".tabc")){
-      const x=t.offsetLeft-x0; const cand=[Math.floor(x/dts+1e-6)*dts+dts]; const cs=stops.find(v=>v>x+0.5); if(cs!=null)cand.push(cs); if(mL>x+0.5)cand.push(mL);
+      const x=t.offsetLeft-x0; const cand=[Math.floor(x/dts+1e-6)*dts+dts]; const cs=stops.find(v=>v>x+1); if(cs!=null)cand.push(cs); if(mL>x+1)cand.push(mL); /* 差不到 1pt 的停駐點 PowerPoint 不會停（第 21 頁：縮排 21.875 和 21 的格線只差 0.875，Tab 直接跳下一格） */
       let stop=Math.min(...cand);
       if(stop>right)stop=Math.max(x,right-0.5); t.style.width=Math.max(0,stop-x)+"px" }
     // 行尾的 Tab：量 Tab 寬度時後面的字還沒排好，排好之後這個 Tab 可能被擠到下一行的行首，變成一大段縮排。
@@ -4300,6 +4304,7 @@ function fit(host){
   const w=S.size.cx/EMU_PT,h=S.size.cy/EMU_PT;
   const ar=(w/h).toFixed(4); if(fit._ar!==ar){fit._ar=ar; document.documentElement.style.setProperty('--ar',ar)} // 只在比例改變時設定：每次都設會逼整頁重算樣式
   const bw=host.clientWidth||host.parentElement.clientWidth; if(!bw)return; const k=bw/w; const ks=String(k);
+  if(el.dataset.ltPending&&host.offsetParent){layoutTabs(el); eqSqueeze(el)}
   if(el._k!==ks){el._k=ks; el.style.transform=`scale(${k})`; el.style.setProperty("--k",k)} const hh=(h*k)+"px"; if(host.style.height!==hh)host.style.height=hh;
 }
 
@@ -5958,7 +5963,7 @@ function rcGet(i){ for(const x of $("#rMini").children)if(+x.dataset.ri===i)retu
 function rcMake(i,bw){ const th=$("#thumbs").children[i], src=th&&th.querySelector(".slidebox"); if(!(src&&src._done&&src.firstElementChild&&!src._stale))return null;
   const c=src.firstElementChild.cloneNode(true); c.dataset.ri=i; c.style.visibility="hidden"; c._k="";
   if(bw){ const k=bw/(S.size.cx/EMU_PT); c._k=String(k); c.style.transform=`scale(${k})`; c.style.setProperty("--k",k) }
-  $("#rMini").appendChild(c); hookImages(c,true); return c }
+  $("#rMini").appendChild(c); if(c.dataset.ltPending){layoutTabs(c); eqSqueeze(c)} /* 縮圖收起時縮圖是在隱藏狀態排的版，複製過來後要在看得到時重排 */ hookImages(c,true); return c }
 function rcPrefetch(i){ const tk=rcPrefetch.tk=(rcPrefetch.tk||0)+1;
   (async()=>{ for(const j of [i+1,i-1]){ if(j<0||j>=S.slides.length)continue; await idleGate(); if(tk!==rcPrefetch.tk||UI.mode!=="read")return;
     if(!rcGet(j))rcMake(j,rMiniW()); await idleGate(); if(tk!==rcPrefetch.tk||UI.mode!=="read")return; rPagePrefetch(j) } })() }
