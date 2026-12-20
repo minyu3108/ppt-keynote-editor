@@ -3085,6 +3085,11 @@ function layoutTabs(root){
   for(const div of root.querySelectorAll("div[data-dts]")){
     if(!div.textContent.includes("\t")||!div.offsetParent)continue;
     const dts=+div.dataset.dts||72, stops=div.dataset.tabs?div.dataset.tabs.split(",").map(Number):[];
+    /* 同一個 span 裡除了 Tab 還有別的元素（例如被 eqWrap 包起來的公式編號「(10.1-4)」）時，只拆它直接底下的文字節點，不然這串 Tab 不會被排版，會退回瀏覽器預設的很窄的 Tab */
+    for(const sp of [...div.children]){ if(sp.tagName!=="SPAN"||!sp.children.length||!sp.textContent.includes("\t"))continue;
+      for(const tn of [...sp.childNodes]){ if(tn.nodeType!==3||!tn.nodeValue.includes("\t"))continue; const frag=document.createDocumentFragment();
+        for(const t of tn.nodeValue.split(/(\t)/).filter(x=>x!=="")){ if(t==="\t"){ const c=document.createElement("span"); c.className="tabc"; c.style.cssText="display:inline-block;width:0px;white-space:pre"; frag.appendChild(c) } else frag.appendChild(document.createTextNode(t)) }
+        sp.replaceChild(frag,tn) } }
     for(const sp of [...div.children]){ if(sp.tagName!=="SPAN"||sp.children.length||!sp.textContent.includes("\t"))continue;
       const parts=sp.textContent.split(/(\t)/).filter(x=>x!==""); const frag=document.createDocumentFragment();
       for(const t of parts){ const c=sp.cloneNode(false); if(t==="\t"){c.textContent="";c.className="tabc";c.style.display="inline-block";c.style.width="0px";c.style.whiteSpace="pre"} else c.textContent=t; frag.appendChild(c) }
@@ -3334,8 +3339,12 @@ function fixBrackets(svg){
   svg.querySelectorAll("text").forEach(tx=>{
     const fam=tx.getAttribute("font-family")||""; if(!/symbol|mt extra|mt symbol/i.test(fam))return;
     const str=tx.textContent.trim(); if(str.length!==1)return;
-    const br=BRK[String.fromCharCode(str.charCodeAt(0)&0xff)]; if(!br)return;
     const f=+tx.getAttribute("font-size"), x=+tx.getAttribute("x"), y=+tx.getAttribute("y");
+    if(str==="["||str==="]"){ /* 單個中括號：換成線條，寬度照 Symbol 字型的實際字形（後備字型的括號比較寬，會蓋到右上角的次方） */
+      const T=y-0.676*f, B=y+0.149*f, n=v=>v.toFixed(2), r=str==="]", sx=x+(r?0.178:0.156)*f, ex=x+(r?0.022:0.311)*f;
+      const path=document.createElementNS("http://www.w3.org/2000/svg","path"); path.setAttribute("d",`M${n(ex)},${n(T)} L${n(sx)},${n(T)} L${n(sx)},${n(B)} L${n(ex)},${n(B)}`); path.setAttribute("fill","none");
+      path.setAttribute("stroke",tx.getAttribute("fill")||"#000"); path.setAttribute("stroke-width",(0.05*f).toFixed(2)); path.setAttribute("stroke-linejoin","miter"); tx.replaceWith(path); return }
+    const br=BRK[String.fromCharCode(str.charCodeAt(0)&0xff)]; if(!br)return;
     const path=document.createElementNS("http://www.w3.org/2000/svg","path");
     path.setAttribute("d",brkPath(br[0],br[0]==="bar"?br[1]:br[1],x,y,f)); path.setAttribute("fill","none");
     path.setAttribute("stroke",tx.getAttribute("fill")||"#000"); path.setAttribute("stroke-width",(0.045*f).toFixed(2));
@@ -4055,7 +4064,8 @@ async function renderSp(parent,sp,slideObj,grp,collect){
     box.style.borderRadius=(w&&h?(k*Math.min(w,h)).toFixed(2):12)+"px" }
   if(tx&&shapeParas(sp).some(p=>paraText(p)!=="")||(tx&&!info))renderText(box,sp,tx,slideObj,inh);
   parent.appendChild(box);
-  if(collect&&tx&&info&&!["sldNum","dt","ftr"].includes(info.type)||collect&&tx&&!info){
+  if(slideObj.path&&!slideObj.kind&&isPicFillSp(sp)){ box.dataset.pic=slidePics(slideObj).indexOf(sp); box.style.cursor="pointer"; box.style.pointerEvents="auto" }
+  else if(collect&&tx&&info&&!["sldNum","dt","ftr"].includes(info.type)||collect&&tx&&!info){
     box.dataset.sp=collect.length; collect.push(sp);
   }
 }
@@ -4498,6 +4508,16 @@ function addAdjHandle(el,ov,box){
 }
 /* ===== 移動區塊：選取後右上角出現 ✥，按下去用方向鍵／面板，或直接拖曳 ===== */
 UI.mvStep=5;
+/* 移動鈕（✥）：預設在選取框右上角內側；物件貼近或超出投影片邊緣時，把它拉回投影片範圍內，才摸得到 */
+function mvHandle(){
+  const ov=UI.mvOv; if(!ov||!ov.isConnected)return; const h=ov.querySelector(".mvH"), sl=ov.parentNode; if(!h||!sl)return;
+  const k=parseFloat(sl.style.getPropertyValue("--k"))||parseFloat(getComputedStyle(sl).getPropertyValue("--k"))||1;
+  const W=S.size.cx/EMU_PT, H=S.size.cy/EMU_PT, L=parseFloat(ov.style.left)||0, T=parseFloat(ov.style.top)||0, w=parseFloat(ov.style.width)||0, hh=parseFloat(ov.style.height)||0;
+  const sz=30/k, pad=6/k, cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+  const ax=cl(L+w-sz-12/k,pad,W-sz-pad), ay=cl(T+12/k,pad,H-sz-pad);
+  if(Math.abs(ax-(L+w-sz-12/k))<.01&&Math.abs(ay-(T+12/k))<.01){ h.style.left=h.style.top=""; h.style.right=""; return } // 在範圍內：維持預設位置
+  h.style.right="auto"; h.style.left=(ax-L)+"px"; h.style.top=(ay-T)+"px";
+}
 function mvShow(el){
   document.querySelectorAll("#preview .mvSel").forEach(x=>x.remove());
   if(!el||!UI.mvNode){mvPad();return}
@@ -4530,7 +4550,7 @@ function mvShow(el){
   h.addEventListener("pointerdown",e=>{e.stopPropagation(); e.preventDefault(); h.setPointerCapture(e.pointerId); sx=e.clientX;sy=e.clientY;moved=false; sc=el.getBoundingClientRect().width/(S.size.cx/EMU_PT)});
   h.addEventListener("pointermove",e=>{ if(!h.hasPointerCapture(e.pointerId))return; const dx=e.clientX-sx,dy=e.clientY-sy; if(!moved&&Math.hypot(dx,dy)<5)return; moved=true; sx=e.clientX;sy=e.clientY; mvMove(dx/sc,dy/sc,true) });
   h.addEventListener("pointerup",e=>{ e.stopPropagation(); if(!moved){UI.mvOn=!UI.mvOn; ov.classList.toggle("on",UI.mvOn); try{document.activeElement.blur()}catch(_){} mvPad()} });
-  mvPad();
+  mvPad(); mvHandle();
 }
 function mvLayer(how){ const n=UI.mvNode, slide=S.slides[S.cur]; if(!n||!n.parentNode)return; const par=n.parentNode; const sibs=[...par.children].filter(c=>shpKind(c)); const i=sibs.indexOf(n);
   if((how==="top"||how==="up")&&i===sibs.length-1){toast("已經在最上層",1500);return} if((how==="bottom"||how==="down")&&i===0){toast("已經在最下層",1500);return}
@@ -4643,7 +4663,7 @@ function mvApply(dx,dy,dw,dh){
   if(tbl&&(dw||dh)){ const w0=parseFloat(box.style.width), h0=parseFloat(box.style.height);
     if(dw&&w0>0){ const f=(w0+dw)/w0; for(const c of tbl.getElementsByTagNameNS(NS.a,"gridCol"))c.setAttribute("w",String(Math.max(1,Math.round(+c.getAttribute("w")*f)))); ext.setAttribute("cx",String(Math.round([...tbl.getElementsByTagNameNS(NS.a,"gridCol")].reduce((a,c)=>a+ +c.getAttribute("w"),0)))) }
     if(dh&&h0>0){ const f=(h0+dh)/h0; for(const r of tbl.getElementsByTagNameNS(NS.a,"tr"))r.setAttribute("h",String(Math.max(1,Math.round(+r.getAttribute("h")*f)))) } }
-  const mv=(el)=>{ el.style.left=(parseFloat(el.style.left)+dx)+"px"; el.style.top=(parseFloat(el.style.top)+dy)+"px"; if(dw)el.style.width=Math.max(1,parseFloat(el.style.width)+dw)+"px"; if(dh)el.style.height=Math.max(1,parseFloat(el.style.height)+dh)+"px" }; mv(box); if(UI.mvOv)mv(UI.mvOv);
+  const mv=(el)=>{ el.style.left=(parseFloat(el.style.left)+dx)+"px"; el.style.top=(parseFloat(el.style.top)+dy)+"px"; if(dw)el.style.width=Math.max(1,parseFloat(el.style.width)+dw)+"px"; if(dh)el.style.height=Math.max(1,parseFloat(el.style.height)+dh)+"px" }; mv(box); if(UI.mvOv)mv(UI.mvOv); mvHandle();
   cornerOnce();
   markDirty(slide.path); debounce("mvThumb",()=>refreshThumb(S.cur),400);
   if((dw||dh)&&!UI.mvDrag)debounce("mvRe",mvRerender,350);
@@ -5026,7 +5046,9 @@ function setCellFill(tc,hex){
 /* ---- 圖片：列出本頁圖片，可更換 ---- */
 UI.picSel=0; UI.imgMode="cover";
 const isOlePic=pic=>{for(let n=pic.parentNode;n&&n.nodeType===1;n=n.parentNode)if(n.localName==="oleObj"||n.localName==="Fallback")return true;return false};
-function slidePics(slide){return [...slide.doc.getElementsByTagNameNS(NS.p,"pic")].filter(x=>!isOlePic(x))}
+/* 用圖片填滿、而且沒有任何文字的圖形（常見於把整頁書頁截圖貼成內容框的背景）：當成圖片處理 */
+function isPicFillSp(sp){ if(!sp||sp.localName!=="sp")return false; for(let n=sp.parentNode;n&&n.nodeType===1;n=n.parentNode)if(n.localName==="AlternateContent"||n.localName==="Fallback")return false; const pr=kid(sp,NS.p,"spPr"); if(!pr||!kid(pr,NS.a,"blipFill"))return false; try{ return !shapeParas(sp).some(p=>paraText(p).trim()!=="") }catch(e){ return false } }
+function slidePics(slide){return [...slide.doc.getElementsByTagNameNS(NS.p,"pic")].filter(x=>!isOlePic(x)).concat([...slide.doc.getElementsByTagNameNS(NS.p,"sp")].filter(isPicFillSp))}
 function slideOles(slide){return [...slide.doc.getElementsByTagNameNS(NS.p,"graphicFrame")].filter(g=>g.getElementsByTagNameNS(NS.p,"oleObj").length)}
 async function downloadPic(path){
   try{
@@ -5052,7 +5074,7 @@ async function buildImagePane(){
     const img=document.createElement("img"); img.className="th";
     const blip=pic.getElementsByTagNameNS(NS.a,"blip")[0]; const rid=blip&&blip.getAttributeNS(NS.r,"embed"); const rel=rid&&slide.rels[rid];
     if(rel&&rel.path){imageUrl(rel.path).then(u=>{if(u)img.src=u})}
-    const cn=path(pic,"p:nvPicPr","p:cNvPr"); const meta=document.createElement("div"); meta.className="meta";
+    const cn=path(pic,"p:nvPicPr","p:cNvPr")||path(pic,"p:nvSpPr","p:cNvPr"); const meta=document.createElement("div"); meta.className="meta";
     meta.textContent=`圖片 ${i+1}　`+((cn&&cn.getAttribute("name"))||"")+(rel&&rel.path?"\n"+rel.path.split("/").pop():"");
     meta.style.whiteSpace="pre-line";
     const b=document.createElement("button"); b.textContent="更換圖片"; b.style.cssText="height:38px;padding:0 12px;border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:8px";
@@ -5550,6 +5572,7 @@ async function replacePicture(slide,pic,file,mode){
   const stillUsed=[...slide.doc.getElementsByTagName("*")].some(e=>[...e.attributes].some(a=>a.namespaceURI===NS.r&&a.value===old));
   if(old&&!stillUsed){const oe=[...rd.documentElement.children].find(r=>r.getAttribute("Id")===old); if(oe)oe.remove(); delete slide.rels[old]}
   // 裁切／框大小
+  if(pic.localName==="sp"){ const bf2=kid(kid(pic,NS.p,"spPr"),NS.a,"blipFill"); for(const e of kids(bf2,NS.a,"srcRect"))e.remove(); markDirty(slide.path); await redrawCurrent(true); buildImagePane(); return } // 圖片填滿的圖形：只換圖，框的大小和位置不動
   const bf=pic.getElementsByTagNameNS(NS.p,"blipFill")[0]; const spPr=kid(pic,NS.p,"spPr"); const xf=kid(spPr,NS.a,"xfrm");
   for(const e of kids(bf,NS.a,"srcRect"))e.remove();
   const ext=kid(xf,NS.a,"ext"), off=kid(xf,NS.a,"off"); const fw=+ext.getAttribute("cx"), fh=+ext.getAttribute("cy"); const ir=img.w/img.h;
