@@ -1853,7 +1853,7 @@ const NS = {
 };
 const REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/";
 const EMU_PT = 12700;
-const BUILD="2026-12-20 23:10"; // 打包時間（在「i」說明最下面），用來確認載入的是不是最新版
+const BUILD="2026-12-21 03:42"; // 打包時間（在「i」說明最下面），用來確認載入的是不是最新版
 const store = {get(k,d){try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 /* 教學性質的提示：同一次開啟只出現第一次 */
 const _once=new Set(); function toastOnce(key,msg,ms){ if(_once.has(key))return; _once.add(key); toast(msg,ms) }
@@ -4110,7 +4110,7 @@ async function renderPic(parent,pic,slideObj,grp){
   const src=path(pic,"p:blipFill","a:srcRect"); const g=n=>src?+(src.getAttribute(n)||0)/100000:0;
   const l=g("l"),t=g("t"),r=g("r"),bt=g("b"); const w=1-l-r,h=1-t-bt;
   img.style.cssText=`position:absolute;left:${-l/w*100}%;top:${-t/h*100}%;width:${100/w}%;height:${100/h}%`;
-  {const am=blip&&kid(blip,NS.a,"alphaModFix"); if(am){const v=+am.getAttribute("amt"); if(v>=0&&v<100000)img.style.opacity=String(v/100000)}} // 圖片透明度
+  {const am=blip&&kid(blip,NS.a,"alphaModFix"); if(am){const v=am.hasAttribute("amt")?+am.getAttribute("amt"):100000; if(v>=0&&v<100000)img.style.opacity=String(v/100000)}} // 圖片透明度
   box.appendChild(img);
   const geom=path(spPr,"a:prstGeom"); if(geom&&geom.getAttribute("prst")==="ellipse")box.style.borderRadius="50%";
   softEdge(box,spPr);
@@ -4140,7 +4140,7 @@ async function renderSp(parent,sp,slideObj,grp,collect){
     if(rel&&rel.path){ const img=document.createElement("img"); img.draggable=false; img.decoding="async"; const u=S.imgCache.get(rel.path); if(u)img.src=u; else if(u!==null)img.dataset.p=rel.path;
       const sr=kid(bf,NS.a,"srcRect"); const g=n=>sr?+(sr.getAttribute(n)||0)/100000:0; const l=g("l"),t=g("t"),r=g("r"),bt=g("b"); const w=1-l-r||1,h=1-t-bt||1;
       img.style.cssText=`position:absolute;left:${-l/w*100}%;top:${-t/h*100}%;width:${100/w}%;height:${100/h}%;z-index:-1;pointer-events:none`;
-      {const am=kid(blip,NS.a,"alphaModFix"); if(am){const v=+am.getAttribute("amt"); if(v>=0&&v<100000)img.style.opacity=String(v/100000)}} // 圖片透明度
+      {const am=kid(blip,NS.a,"alphaModFix"); if(am){const v=am.hasAttribute("amt")?+am.getAttribute("amt"):100000; if(v>=0&&v<100000)img.style.opacity=String(v/100000)}} // 圖片透明度
       box.style.isolation="isolate"; box.style.background="none"; box.appendChild(img) }
   }
   const ln=spPr&&kid(spPr,NS.a,"ln");
