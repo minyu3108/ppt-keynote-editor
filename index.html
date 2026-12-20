@@ -1850,7 +1850,7 @@ const NS = {
 };
 const REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/";
 const EMU_PT = 12700;
-const BUILD="2026-12-20 17:38"; // 打包時間（在「i」說明最下面），用來確認載入的是不是最新版
+const BUILD="2026-12-20 17:44"; // 打包時間（在「i」說明最下面），用來確認載入的是不是最新版
 const store = {get(k,d){try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 /* 教學性質的提示：同一次開啟只出現第一次 */
 const _once=new Set(); function toastOnce(key,msg,ms){ if(_once.has(key))return; _once.add(key); toast(msg,ms) }
@@ -3401,11 +3401,22 @@ async function wmfToBlob(buf){
     if(!window.__tinosCss){let c="";try{for(const sh of document.styleSheets)for(const r of sh.cssRules)if(r.type===CSSRule.FONT_FACE_RULE&&/TinosEmb/.test(r.style.fontFamily))c+=r.cssText+"\n"}catch(e){} window.__tinosCss=c}
     if(window.__tinosCss){const st=document.createElementNS("http://www.w3.org/2000/svg","style"); st.textContent=window.__tinosCss; svg.insertBefore(st,svg.firstChild)}
   }
+  /* 文字改成直接畫在 canvas 上，不放在 SVG 圖片裡：SVG 圖片是獨立的環境，內嵌字型載入完之前畫出來的字會是空白
+     （有些瀏覽器的某些網址下，正體（非斜體）的字和 Symbol 符號會整個消失，斜體的卻正常）。canvas 用的是頁面本身已載入的字型。 */
+  const cvTexts=[]; svg.querySelectorAll("text").forEach(tx=>{
+    if(tx.children.length||tx.hasAttribute("transform")||tx.hasAttribute("dx")||tx.hasAttribute("rotate"))return;
+    cvTexts.push({x:+tx.getAttribute("x"),y:+tx.getAttribute("y"),sz:+tx.getAttribute("font-size"),it:/italic|oblique/.test(tx.getAttribute("font-style")||""),bd:/bold|[6-9]00/.test(tx.getAttribute("font-weight")||""),fill:tx.getAttribute("fill")||"#000",str:tx.textContent}); tx.remove() });
   const px=Math.min(1600,Math.max(400,w/4)), py=px*h/w;
   svg.setAttribute("width",px); svg.setAttribute("height",py); svg.setAttribute("xmlns","http://www.w3.org/2000/svg");
   const img=new Image(); img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(new XMLSerializer().serializeToString(svg));
   await img.decode();
-  const cv=document.createElement("canvas"); cv.width=Math.round(px); cv.height=Math.max(1,Math.round(py)); cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
+  const cv=document.createElement("canvas"); cv.width=Math.round(px); cv.height=Math.max(1,Math.round(py)); const cx=cv.getContext("2d"); cx.drawImage(img,0,0,cv.width,cv.height);
+  if(cvTexts.length){
+    const fam=TNR.map(f=>/\s/.test(f)?`"${f}"`:f).join(",")+",serif";
+    try{ await Promise.all([...new Set(cvTexts.map(t=>(t.it?"italic ":"")+(t.bd?"bold ":"")))].map(st=>document.fonts.load(`${st}20px ${fam}`,"0Aa+.≈∇"))) }catch(e){}
+    cx.save(); cx.scale(cv.width/w,cv.height/h); cx.textBaseline="alphabetic";
+    for(const t of cvTexts){ cx.font=`${t.it?"italic ":""}${t.bd?"bold ":""}${t.sz}px ${fam}`; cx.fillStyle=t.fill; cx.fillText(t.str,t.x,t.y) }
+    cx.restore() }
   return await new Promise(res=>cv.toBlob(res,"image/png"));
 }
 /* TIFF：瀏覽器多半不能直接顯示（Safari 以外），用 UTIF 解碼成 PNG */
