@@ -1875,7 +1875,7 @@ const NS = {
 };
 const REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/";
 const EMU_PT = 12700;
-const BUILD="2026-12-21 19:18"; // 打包時間（在「i」說明最下面），用來確認載入的是不是最新版
+const BUILD="2026-12-21 19:34"; // 打包時間（在「i」說明最下面），用來確認載入的是不是最新版
 const store = {get(k,d){try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 /* 教學性質的提示：同一次開啟只出現第一次 */
 const _once=new Set(); function toastOnce(key,msg,ms){ if(_once.has(key))return; _once.add(key); toast(msg,ms) }
@@ -3188,7 +3188,7 @@ function fontFamilyFor(lat,ea){
 /* 項目符號：Wingdings／Symbol 等符號字型的字元對照成 Unicode（只列 PowerPoint 常見的項目符號） */
 const DING={
  "wingdings":{0x6C:"●",0x6E:"■",0x6F:"□",0x71:"❑",0x75:"◆",0x76:"❖",0x77:"⬥",0xA1:"○",0xA2:"○",0xA7:"▪",0xD8:"➢",0xFC:"✓",0xFE:"☑",0xE8:"➔",0xDE:"⇨",0x4A:"☺",0x2E:"▪"},
- "wingdings 2":{0x97:"•",0xA2:"■",0xA3:"●",0xF7:"⧓"},
+ "wingdings 2":{0x97:"•",0xA2:"■",0xA3:"●",0xF7:"✦"},
  "wingdings 3":{0x75:"▶",0x7D:"▸"},
  "symbol":{0x20:" ",0x21:"!",0x22:"∀",0x23:"#",0x24:"∃",0x25:"%",0x26:"&",0x27:"∋",0x28:"(",0x29:")",0x2A:"∗",0x2B:"+",0x2C:",",0x2D:"−",0x2E:".",0x2F:"/",0x30:"0",0x31:"1",0x32:"2",0x33:"3",0x34:"4",0x35:"5",0x36:"6",0x37:"7",0x38:"8",0x39:"9",0x3A:":",0x3B:";",0x3C:"<",0x3D:"=",0x3E:">",0x3F:"?",0x40:"≅",0x41:"Α",0x42:"Β",0x43:"Χ",0x44:"Δ",0x45:"Ε",0x46:"Φ",0x47:"Γ",0x48:"Η",0x49:"Ι",0x4A:"ϑ",0x4B:"Κ",0x4C:"Λ",0x4D:"Μ",0x4E:"Ν",0x4F:"Ο",0x50:"Π",0x51:"Θ",0x52:"Ρ",0x53:"Σ",0x54:"Τ",0x55:"Υ",0x56:"ς",0x57:"Ω",0x58:"Ξ",0x59:"Ψ",0x5A:"Ζ",0x5B:"[",0x5C:"∴",0x5D:"]",0x5E:"⊥",0x5F:"_",0x60:"‾",0x61:"α",0x62:"β",0x63:"χ",0x64:"δ",0x65:"ε",0x66:"φ",0x67:"γ",0x68:"η",0x69:"ι",0x6A:"ϕ",0x6B:"κ",0x6C:"λ",0x6D:"μ",0x6E:"ν",0x6F:"ο",0x70:"π",0x71:"θ",0x72:"ρ",0x73:"σ",0x74:"τ",0x75:"υ",0x76:"ϖ",0x77:"ω",0x78:"ξ",0x79:"ψ",0x7A:"ζ",0x7B:"{",0x7C:"|",0x7D:"}",0x7E:"∼",0xA1:"ϒ",0xA2:"′",0xA3:"≤",0xA4:"⁄",0xA5:"∞",0xA6:"ƒ",0xA7:"♣",0xA8:"♦",0xA9:"♥",0xAA:"♠",0xAB:"↔",0xAC:"←",0xAD:"↑",0xAE:"→",0xAF:"↓",0xB0:"°",0xB1:"±",0xB2:"″",0xB3:"≥",0xB4:"×",0xB5:"∝",0xB6:"∂",0xB7:"•",0xB8:"÷",0xB9:"≠",0xBA:"≡",0xBB:"≈",0xBC:"…",0xBD:"⏐",0xBE:"⎯",0xBF:"↵",0xC0:"ℵ",0xC1:"ℑ",0xC2:"ℜ",0xC3:"℘",0xC4:"⊗",0xC5:"⊕",0xC6:"∅",0xC7:"∩",0xC8:"∪",0xC9:"⊃",0xCA:"⊇",0xCB:"⊄",0xCC:"⊂",0xCD:"⊆",0xCE:"∈",0xCF:"∉",0xD0:"∠",0xD1:"∇",0xD2:"®",0xD3:"©",0xD4:"™",0xD5:"∏",0xD6:"√",0xD7:"⋅",0xD8:"¬",0xD9:"∧",0xDA:"∨",0xDB:"⇔",0xDC:"⇐",0xDD:"⇑",0xDE:"⇒",0xDF:"⇓",0xE0:"◊",0xE1:"〈",0xE2:"®",0xE3:"©",0xE4:"™",0xE5:"∑",0xF1:"〉",0xF2:"∫",0x22:"∀"},
  "webdings":{0x3D:"•"}
@@ -4385,7 +4385,7 @@ function renderText(box,sp,tx,slideObj,inh){
       const k=+pct.getAttribute("val")/100000; div.dataset.lh=1.2; div.style.lineHeight="1.2"; div.style.paddingTop=((k-1)*1.2*sizeOf(firstRPr)*fscale).toFixed(2)+"px"; div.dataset.pt=div.style.paddingTop;
     }
     if(bullet){const m=document.createElement("span"); const sz=sizeOf(firstRPr); m.dataset.base=sz;
-      const bpc=chainChild(chain,pPr,"buSzPct"); const bpv=bpc&&bpc.getAttribute("val")?+bpc.getAttribute("val")/100000:1; m.dataset.base=sz*bpv;
+      const bpc=chainChild(chain,pPr,"buSzPct"); const bpv=(bpc&&bpc.getAttribute("val")?+bpc.getAttribute("val")/100000:1); m.dataset.base=sz*bpv;
       const bcl=chainChild(chain,pPr,"buClr"); const bclv=bcl?colorOf(bcl):null; if(bclv)m.style.color=bclv;
       m.textContent=bullet+" "; m.style.cssText+=`display:inline-block;text-indent:0;min-width:${ind<0?-ind:0}px;font-size:${sz*bpv*fscale}px`;
       div.appendChild(m)}
@@ -5115,8 +5115,8 @@ function makeRibbon(opts){
   document.addEventListener("pointerdown",e=>{if(pal.classList.contains("open")&&!pal.contains(e.target)&&!bC.contains(e.target))pal.classList.remove("open")});
   function refresh(){
     const e=eff(); el.classList.toggle("off",!e); if(!e)return;
-    const zl=ZH_FONTS.slice(); if(e.ea&&!zl.some(f=>f[0]===e.ea))zl.unshift([e.ea,e.ea]); fill(zh,zl); zh.value=e.ea||"";
-    const nl=EN_FONTS.map(f=>[f,f]); if(e.latin&&!EN_FONTS.includes(e.latin))nl.unshift([e.latin,e.latin]); fill(en,nl); en.value=e.latin||"";
+    const zl=ZH_FONTS.slice(); for(const n of ufListNames([...ZH_FONTS.map(f=>f[0]),...EN_FONTS]))zl.push([n,n]); if(e.ea&&!zl.some(f=>f[0]===e.ea))zl.unshift([e.ea,e.ea]); fill(zh,zl); zh.value=e.ea||"";
+    const nl=EN_FONTS.map(f=>[f,f]); for(const n of ufListNames([...ZH_FONTS.map(f=>f[0]),...EN_FONTS]))nl.push([n,n]); if(e.latin&&!nl.some(f=>f[0]===e.latin))nl.unshift([e.latin,e.latin]); fill(en,nl); en.value=e.latin||"";
     if(!e.ea)zh.selectedIndex=-1; if(!e.latin)en.selectedIndex=-1;
     if(!SIZES.includes(e.sz)){const o=document.createElement("option");o.value=e.sz;o.textContent=e.sz;sz.insertBefore(o,sz.firstChild)} sz.value=e.sz;
     for(const [b,on] of [[bB,e.b],[bI,e.i],[bU,e.u]])b.classList.toggle("on",on);
@@ -5798,6 +5798,7 @@ store.set("pptxnotes.nopv","0"); document.body.classList.remove("nopv");
 $("#btnUndo").onclick=()=>undo(); $("#btnRedo").onclick=()=>redo();
 /* ============ 字體管理：載入自己的字體檔（例如 kaiu.ttf），存在這個瀏覽器的 IndexedDB ============ */
 const UF={list:[],faces:[]};
+const ufListNames=ex=>{const o=[];for(const u of UF.list)for(const n of u.names)if(!ex.includes(n)&&!o.includes(n))o.push(n);return o};
 function ufNames(buf){ // 從字體檔讀出字型名稱（TTF／OTF／TTC）；讀不到（woff）就回傳空陣列
   try{ const dv=new DataView(buf); let off=0; if(dv.getUint32(0)===0x74746366)off=dv.getUint32(12);
     const sg=dv.getUint32(off); if(sg!==0x00010000&&sg!==0x4F54544F&&sg!==0x74727565)return [];
@@ -5889,7 +5890,7 @@ function ufFontCss(xml,text){ // 這一頁用到的使用者字體 → @font-fac
 }
 $("#btnGF").onclick=()=>{
   if(!document.body.classList.contains("loaded")){toast("請先開啟簡報");return}
-  const zl=[["","不變"],...ZH_FONTS], el=[["","不變"],...EN_FONTS.map(f=>[f,f])];
+  const un=ufListNames([...ZH_FONTS.map(f=>f[0]),...EN_FONTS]).map(n=>[n,n]), zl=[["","不變"],...ZH_FONTS,...un], el=[["","不變"],...EN_FONTS.map(f=>[f,f]),...un];
   for(const [id,items] of [["#gfZh",zl],["#gfEn",el]]){const x=$(id);x.innerHTML="";for(const [v,t] of items){const o=document.createElement("option");o.value=v;o.textContent=t;x.appendChild(o)}}
   $("#gf").hidden=false;
 };
