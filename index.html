@@ -1853,7 +1853,7 @@ const NS = {
 };
 const REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/";
 const EMU_PT = 12700;
-const BUILD="2026-12-21 15:30"; // 打包時間（在「i」說明最下面），用來確認載入的是不是最新版
+const BUILD="2026-12-21 15:36"; // 打包時間（在「i」說明最下面），用來確認載入的是不是最新版
 const store = {get(k,d){try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 /* 教學性質的提示：同一次開啟只出現第一次 */
 const _once=new Set(); function toastOnce(key,msg,ms){ if(_once.has(key))return; _once.add(key); toast(msg,ms) }
@@ -5470,7 +5470,13 @@ $("#btnInfo").onclick=()=>{
     b.appendChild(el);
   }
   {const a=document.createElement("div"); a.className="grp"; a.textContent="專案"; b.appendChild(a);
-   {const v=document.createElement("div"); v.className="it"; v.innerHTML='<span class="k">版本</span><div><b>'+BUILD+'</b><span class="d">和另一個網址的版本不同，代表其中一個不是最新版</span></div>'; b.appendChild(v)}
+   {const v=document.createElement("div"); v.className="it"; v.innerHTML='<span class="k">版本</span><div><b>'+BUILD+'</b><span class="d" id="verMsg"></span></div>'; b.appendChild(v);
+     // 顯示這個版本對應的 GitHub commit 訊息：找出打包時間之後最早的一次 index.html 提交。離線或抓不到就什麼都不顯示
+     (async()=>{ try{ const ctl=new AbortController(), tm=setTimeout(()=>ctl.abort(),5000);
+       const r=await fetch("https://api.github.com/repos/minyu3108/ppt-keynote-editor/commits?path=index.html&per_page=50",{signal:ctl.signal}); clearTimeout(tm); if(!r.ok)return;
+       const list=await r.json(); const t0=Date.parse(BUILD.replace(" ","T")+":00+08:00"); if(!Array.isArray(list)||!isFinite(t0))return;
+       const cand=list.filter(c=>Date.parse(c.commit.committer.date)>=t0-60000); const c=cand[cand.length-1]; if(!c)return;
+       const el=document.getElementById("verMsg"); if(el)el.textContent=c.commit.message.trim() }catch(e){} })() }
    const l=document.createElement("div"); l.className="it"; l.innerHTML='<span class="k">GitHub</span><div><b>專案頁面</b><span class="d"><a href="https://github.com/minyu3108/ppt-keynote-editor" target="_blank" rel="noopener noreferrer">github.com/minyu3108/ppt-keynote-editor</a></span></div>'; b.appendChild(l)}
   $("#ihelp").hidden=false;
 };
