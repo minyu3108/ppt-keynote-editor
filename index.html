@@ -146,7 +146,7 @@ body.sideW #side{flex:none;width:var(--sideW);min-width:0;max-width:none}
 #pShape{overflow-y:auto;padding:8px 10px 40px}
 #pShape.on{display:block}
 .pane:not(#pNotes)>*{flex-shrink:0}
-.mvSel .rz::after{content:"";position:absolute;inset:calc(-12px / var(--k,1))}
+.mvSel .rz::after{content:"";position:absolute;inset:calc(-12px / (var(--k,1) * var(--z,1)))}
 
 #pShape>*{flex:none}
 .shpH{font-weight:600;margin:12px 4px 6px;font-size:14px;word-break:break-all}
@@ -307,21 +307,21 @@ body.reading.rFocus #rTop{padding:5px 10px}
 #fsLab{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);color:#fff;background:#0009;border-radius:12px;padding:3px 12px;font-size:13px;opacity:0;transition:opacity .25s;pointer-events:none}
 #fsView.ui #fsX,#fsView.ui #fsLab{opacity:1}
 body.fsOn #mvPad,body.fsOn #cornerNote{display:none}
-.mvSel{position:absolute;border:2px dashed #3b82f6;box-sizing:border-box;pointer-events:none;z-index:50}
-.mvSel .mvH{position:absolute;right:calc(12px / var(--k,1));top:calc(12px / var(--k,1));width:calc(30px / var(--k,1));height:calc(30px / var(--k,1));border-radius:50%;background:#3b82f6;color:#fff;display:flex;align-items:center;justify-content:center;font-size:calc(18px / var(--k,1));line-height:1;pointer-events:auto;cursor:grab;touch-action:none;box-shadow:0 1px 4px #0006;user-select:none}
+.mvSel{position:absolute;border:calc(2px / (var(--k,1) * var(--z,1))) dashed #3b82f6;box-sizing:border-box;pointer-events:none;z-index:50}
+.mvSel .mvH{position:absolute;right:calc(12px / (var(--k,1) * var(--z,1)));top:calc(12px / (var(--k,1) * var(--z,1)));width:calc(30px / (var(--k,1) * var(--z,1)));height:calc(30px / (var(--k,1) * var(--z,1)));border-radius:50%;background:#3b82f6;color:#fff;display:flex;align-items:center;justify-content:center;font-size:calc(18px / (var(--k,1) * var(--z,1)));line-height:1;pointer-events:auto;cursor:grab;touch-action:none;box-shadow:0 1px 4px #0006;user-select:none}
 .mvSel.on .mvH{background:#f59e0b}
-.mvSel .mvBar{position:absolute;left:0;top:calc(-38px / var(--k,1));display:flex;gap:calc(6px / var(--k,1));pointer-events:auto;z-index:3}
-.mvSel .mvBar.in{top:calc(6px / var(--k,1));left:calc(6px / var(--k,1))}
-.mvSel .mvBar button{height:calc(30px / var(--k,1));padding:0 calc(12px / var(--k,1));font-size:calc(14px / var(--k,1));border-radius:calc(8px / var(--k,1));border:calc(1px / var(--k,1)) solid #94a3b8;background:#fff;color:#111;box-shadow:0 1px 4px #0004;cursor:pointer;white-space:nowrap}
+.mvSel .mvBar{position:absolute;left:0;top:calc(-38px / (var(--k,1) * var(--z,1)));display:flex;gap:calc(6px / (var(--k,1) * var(--z,1)));pointer-events:auto;z-index:3}
+.mvSel .mvBar.in{top:calc(6px / (var(--k,1) * var(--z,1)));left:calc(6px / (var(--k,1) * var(--z,1)))}
+.mvSel .mvBar button{height:calc(30px / (var(--k,1) * var(--z,1)));padding:0 calc(12px / (var(--k,1) * var(--z,1)));font-size:calc(14px / (var(--k,1) * var(--z,1)));border-radius:calc(8px / (var(--k,1) * var(--z,1)));border:calc(1px / (var(--k,1) * var(--z,1))) solid #94a3b8;background:#fff;color:#111;box-shadow:0 1px 4px #0004;cursor:pointer;white-space:nowrap}
 .mvSel .mvBar button:last-child{color:#b91c1c}
-.mvSel .rz{display:none;position:absolute;width:calc(12px / var(--k,1));height:calc(12px / var(--k,1));background:#fff;border:calc(2px / var(--k,1)) solid #f59e0b;border-radius:30%;box-sizing:border-box;pointer-events:auto;touch-action:none;z-index:2}
+.mvSel .rz{display:none;position:absolute;width:calc(12px / (var(--k,1) * var(--z,1)));height:calc(12px / (var(--k,1) * var(--z,1)));background:#fff;border:calc(2px / (var(--k,1) * var(--z,1))) solid #f59e0b;border-radius:30%;box-sizing:border-box;pointer-events:auto;touch-action:none;z-index:2}
 .mvSel.on .rz{display:block}
-.mvSel .adjH{position:absolute;width:calc(16px / var(--k,1));height:calc(16px / var(--k,1));transform:translate(-50%,-50%) rotate(45deg);background:#facc15;border:calc(2px / var(--k,1)) solid #a16207;box-sizing:border-box;pointer-events:auto;touch-action:none;z-index:52;cursor:pointer}
-.mvSel .adjH::after{content:"";position:absolute;inset:calc(-12px / var(--k,1))} /* 手指好按：實際可點範圍比看到的大 */
+.mvSel .adjH{position:absolute;width:calc(16px / (var(--k,1) * var(--z,1)));height:calc(16px / (var(--k,1) * var(--z,1)));transform:translate(-50%,-50%) rotate(45deg);background:#facc15;border:calc(2px / (var(--k,1) * var(--z,1))) solid #a16207;box-sizing:border-box;pointer-events:auto;touch-action:none;z-index:52;cursor:pointer}
+.mvSel .adjH::after{content:"";position:absolute;inset:calc(-12px / (var(--k,1) * var(--z,1)))} /* 手指好按：實際可點範圍比看到的大 */
 .mvSel.line{border:0}
 .mvSel.line .rz,.mvSel.line.on .rz{display:none}
-.mvSel .ep{position:absolute;width:calc(18px / var(--k,1));height:calc(18px / var(--k,1));transform:translate(-50%,-50%);border-radius:50%;background:rgba(255,255,255,.2);border:calc(3px / var(--k,1)) solid #2563eb;box-sizing:border-box;pointer-events:auto;touch-action:none;cursor:crosshair;z-index:4;box-shadow:0 1px 4px #0006}
-.mvSel .ep::after{content:"";position:absolute;inset:calc(-14px / var(--k,1));border-radius:50%}
+.mvSel .ep{position:absolute;width:calc(18px / (var(--k,1) * var(--z,1)));height:calc(18px / (var(--k,1) * var(--z,1)));transform:translate(-50%,-50%);border-radius:50%;background:rgba(255,255,255,.2);border:calc(3px / (var(--k,1) * var(--z,1))) solid #2563eb;box-sizing:border-box;pointer-events:auto;touch-action:none;cursor:crosshair;z-index:4;box-shadow:0 1px 4px #0006}
+.mvSel .ep::after{content:"";position:absolute;inset:calc(-14px / (var(--k,1) * var(--z,1)));border-radius:50%}
 .mvSel .ep:last-of-type{border-color:#f59e0b}
 .rz-nw{left:0;top:0;transform:translate(-50%,-50%);cursor:nwse-resize}.rz-ne{right:0;top:0;transform:translate(50%,-50%);cursor:nesw-resize}.rz-se{right:0;bottom:0;transform:translate(50%,50%);cursor:nwse-resize}.rz-sw{left:0;bottom:0;transform:translate(-50%,50%);cursor:nesw-resize}
 .rz-n{left:50%;top:0;transform:translate(-50%,-50%);cursor:ns-resize}.rz-s{left:50%;bottom:0;transform:translate(-50%,50%);cursor:ns-resize}.rz-w{left:0;top:50%;transform:translate(-50%,-50%);cursor:ew-resize}.rz-e{right:0;top:50%;transform:translate(50%,-50%);cursor:ew-resize}
@@ -446,8 +446,8 @@ body.fsOn #mvPad,body.fsOn #cornerNote{display:none}
   .shpVal input[type=number]{width:84px;height:40px}
   .shpVal input[type=text],.shpVal select,.shpVal button{height:40px}
   .shpVal input[type=color]{width:52px;height:40px}
-  .mvSel .mvBar button{height:calc(36px / var(--k,1));font-size:calc(15px / var(--k,1))}
-  .mvSel .mvH{width:calc(36px / var(--k,1));height:calc(36px / var(--k,1))}
+  .mvSel .mvBar button{height:calc(36px / (var(--k,1) * var(--z,1)));font-size:calc(15px / (var(--k,1) * var(--z,1)))}
+  .mvSel .mvH{width:calc(36px / (var(--k,1) * var(--z,1)));height:calc(36px / (var(--k,1) * var(--z,1)))}
 }
 @media (max-width:700px),(max-width:900px) and (orientation:portrait){
   #rTop{gap:6px;padding:6px 8px;row-gap:6px}
@@ -1853,7 +1853,7 @@ const NS = {
 };
 const REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/";
 const EMU_PT = 12700;
-const BUILD="2026-12-21 15:36"; // 打包時間（在「i」說明最下面），用來確認載入的是不是最新版
+const BUILD="2026-12-21 18:47"; // 打包時間（在「i」說明最下面），用來確認載入的是不是最新版
 const store = {get(k,d){try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 /* 教學性質的提示：同一次開啟只出現第一次 */
 const _once=new Set(); function toastOnce(key,msg,ms){ if(_once.has(key))return; _once.add(key); toast(msg,ms) }
@@ -3098,6 +3098,42 @@ function eaSymbols(span,lat,ea){
     const s2=document.createElement("span"); s2.style.fontFamily=fam; s2.textContent=m[0]; span.appendChild(s2); last=m.index+m[0].length }
   if(last<t.length)span.appendChild(document.createTextNode(t.slice(last)));
 }
+/* 標楷體英數寬度模擬：標楷體（kaiu.ttf）的英文、數字、半形符號每個字固定 0.5em 寬。裝置沒有標楷體時（例如 Android），
+   改用別的字型會讓英數字寬度不同、斷行跟 PowerPoint 不一樣；這裡把每個半形字元放進 0.5em 的格子裡，寬度就一致。*/
+let _kaiOK=null,_spW=0.28;
+function kaiInstalled(){
+  if(window.FORCE_KAIW)return false;
+  if(_kaiOK===null){ try{ const c=document.createElement("canvas").getContext("2d"); c.font='40px "DFKai-SB","標楷體"'; const i=c.measureText("i").width,w=c.measureText("W").width;
+      _kaiOK=Math.abs(i-w)<0.5; // 標楷體的英文是等寬：i 和 W 一樣寬；沒有這個字型時兩者不同
+      c.font='40px "Noto Serif TC","Noto Serif CJK TC",serif'; _spW=c.measureText(" ").width/40||0.28 }catch(e){_kaiOK=true} }
+  return _kaiOK;
+}
+const _kaiSc=new Map();
+function kaiW(span,ch){
+  const ff=span.style.fontFamily, fw=span.style.fontWeight||"", fs=span.style.fontStyle||"", key=ff+"|"+fw+"|"+fs+"|"+ch;
+  let v=_kaiSc.get(key); if(v!==undefined)return v;
+  try{ const c=(kaiW.cv||(kaiW.cv=document.createElement("canvas").getContext("2d"))); c.font=`${fs} ${fw||"normal"} 100px ${ff}`; v=c.measureText(ch).width/100 }catch(e){v=0.5}
+  _kaiSc.set(key,v); return v }
+function kaiWiden(span,lat){
+  const L=themeFont(lat); const al=L&&FA[L.toLowerCase()]; if(!al||al.l!==KAI)return;
+  if(kaiInstalled())return;
+  const tw=document.createTreeWalker(span,NodeFilter.SHOW_TEXT), nodes=[]; for(let n;(n=tw.nextNode());)if(/[\x21-\x7e]/.test(n.nodeValue))nodes.push(n);
+  for(const n of nodes){
+    if(n.parentNode!==span&&n.parentNode.style&&n.parentNode.style.fontFamily&&n.parentNode.style.fontFamily!==span.style.fontFamily)continue; // 另一種字型的符號
+    const t=n.nodeValue, f=document.createDocumentFragment(); let last=0; const re=/[\x21-\x7e]+/g;
+    for(let m;(m=re.exec(t));){
+      if(m.index>last)f.appendChild(document.createTextNode(t.slice(last,m.index)));
+      const w=document.createElement("span"); w.style.whiteSpace="nowrap";
+      for(const ch of m[0]){const c=document.createElement("span"); const wd=kaiW(span,ch), al=("([{".includes(ch)?"r":")]}".includes(ch)||",.;:!?".includes(ch)?"l":"c");
+        // 字形放進 0.5em 的格子：窄的字依對齊方式留白，寬的字（m、W 等）橫向壓窄到剛好 0.5em
+        c.style.cssText="display:inline-block;width:.5em;text-align:left;white-space:nowrap;text-indent:0;transform-origin:0 50%";
+        if(wd>0.5)c.style.transform="scaleX("+(0.5/wd).toFixed(3)+")"; else{const pad=al==="l"?0:al==="r"?0.5-wd:(0.5-wd)/2; if(pad>0.001)c.style.paddingLeft=pad.toFixed(3)+"em"; c.style.width=(0.5-(pad>0.001?pad:0)).toFixed(3)+"em"}
+        c.textContent=ch; w.appendChild(c)}
+      f.appendChild(w); last=m.index+m[0].length }
+    if(last<t.length)f.appendChild(document.createTextNode(t.slice(last)));
+    n.parentNode.replaceChild(f,n) }
+  span.style.wordSpacing=(0.5-_spW).toFixed(3)+"em"; // 空白也是 0.5em
+}
 function fontFamilyFor(lat,ea){
   let faces=[themeFont(lat),themeFont(ea)].filter(Boolean);
   // 英文字型本身就是中文字型（如微軟正黑體）時，它會連中文一起包辦，後面指定的中文字型永遠輪不到；此時改成中文字型優先
@@ -3111,8 +3147,8 @@ function fontFamilyFor(lat,ea){
 }
 /* 項目符號：Wingdings／Symbol 等符號字型的字元對照成 Unicode（只列 PowerPoint 常見的項目符號） */
 const DING={
- "wingdings":{0x6C:"●",0x6E:"■",0x6F:"□",0x71:"❑",0x75:"◆",0x76:"❖",0x77:"⬥",0xA7:"▪",0xD8:"➢",0xFC:"✓",0xFE:"☑",0xE8:"➔",0xDE:"⇨",0x4A:"☺",0x2E:"▪"},
- "wingdings 2":{0x97:"▪",0xA2:"■",0xA3:"●"},
+ "wingdings":{0x6C:"●",0x6E:"■",0x6F:"□",0x71:"❑",0x75:"◆",0x76:"❖",0x77:"⬥",0xA1:"○",0xA2:"○",0xA7:"▪",0xD8:"➢",0xFC:"✓",0xFE:"☑",0xE8:"➔",0xDE:"⇨",0x4A:"☺",0x2E:"▪"},
+ "wingdings 2":{0x97:"•",0xA2:"■",0xA3:"●",0xF7:"⧓"},
  "wingdings 3":{0x75:"▶",0x7D:"▸"},
  "symbol":{0x20:" ",0x21:"!",0x22:"∀",0x23:"#",0x24:"∃",0x25:"%",0x26:"&",0x27:"∋",0x28:"(",0x29:")",0x2A:"∗",0x2B:"+",0x2C:",",0x2D:"−",0x2E:".",0x2F:"/",0x30:"0",0x31:"1",0x32:"2",0x33:"3",0x34:"4",0x35:"5",0x36:"6",0x37:"7",0x38:"8",0x39:"9",0x3A:":",0x3B:";",0x3C:"<",0x3D:"=",0x3E:">",0x3F:"?",0x40:"≅",0x41:"Α",0x42:"Β",0x43:"Χ",0x44:"Δ",0x45:"Ε",0x46:"Φ",0x47:"Γ",0x48:"Η",0x49:"Ι",0x4A:"ϑ",0x4B:"Κ",0x4C:"Λ",0x4D:"Μ",0x4E:"Ν",0x4F:"Ο",0x50:"Π",0x51:"Θ",0x52:"Ρ",0x53:"Σ",0x54:"Τ",0x55:"Υ",0x56:"ς",0x57:"Ω",0x58:"Ξ",0x59:"Ψ",0x5A:"Ζ",0x5B:"[",0x5C:"∴",0x5D:"]",0x5E:"⊥",0x5F:"_",0x60:"‾",0x61:"α",0x62:"β",0x63:"χ",0x64:"δ",0x65:"ε",0x66:"φ",0x67:"γ",0x68:"η",0x69:"ι",0x6A:"ϕ",0x6B:"κ",0x6C:"λ",0x6D:"μ",0x6E:"ν",0x6F:"ο",0x70:"π",0x71:"θ",0x72:"ρ",0x73:"σ",0x74:"τ",0x75:"υ",0x76:"ϖ",0x77:"ω",0x78:"ξ",0x79:"ψ",0x7A:"ζ",0x7B:"{",0x7C:"|",0x7D:"}",0x7E:"∼",0xA1:"ϒ",0xA2:"′",0xA3:"≤",0xA4:"⁄",0xA5:"∞",0xA6:"ƒ",0xA7:"♣",0xA8:"♦",0xA9:"♥",0xAA:"♠",0xAB:"↔",0xAC:"←",0xAD:"↑",0xAE:"→",0xAF:"↓",0xB0:"°",0xB1:"±",0xB2:"″",0xB3:"≥",0xB4:"×",0xB5:"∝",0xB6:"∂",0xB7:"•",0xB8:"÷",0xB9:"≠",0xBA:"≡",0xBB:"≈",0xBC:"…",0xBD:"⏐",0xBE:"⎯",0xBF:"↵",0xC0:"ℵ",0xC1:"ℑ",0xC2:"ℜ",0xC3:"℘",0xC4:"⊗",0xC5:"⊕",0xC6:"∅",0xC7:"∩",0xC8:"∪",0xC9:"⊃",0xCA:"⊇",0xCB:"⊄",0xCC:"⊂",0xCD:"⊆",0xCE:"∈",0xCF:"∉",0xD0:"∠",0xD1:"∇",0xD2:"®",0xD3:"©",0xD4:"™",0xD5:"∏",0xD6:"√",0xD7:"⋅",0xD8:"¬",0xD9:"∧",0xDA:"∨",0xDB:"⇔",0xDC:"⇐",0xDD:"⇑",0xDE:"⇒",0xDF:"⇓",0xE0:"◊",0xE1:"〈",0xE2:"®",0xE3:"©",0xE4:"™",0xE5:"∑",0xF1:"〉",0xF2:"∫",0x22:"∀"},
  "webdings":{0x3D:"•"}
@@ -4337,11 +4373,12 @@ function renderText(box,sp,tx,slideObj,inh){
       {const spc=chainDefRPr(chain,pPr,rPr,s=>s.getAttribute("spc")); if(spc&&+spc) span.style.letterSpacing=(+spc/100)+"px"} // 字元間距（spc，單位 1/100 pt）
       eaSymbols(span,lat,ea);
       {const lg=chainDefRPr(chain,pPr,rPr,s=>s.getAttribute("lang")); // 語言不是中日韓（例如 en-US）時 PowerPoint 不套用避頭尾：標點可以出現在行首、左括號可以留在行尾
-       if(lg&&!/^(zh|ja|ko)/i.test(lg)&&span.firstChild&&span.firstChild.nodeType===3&&/[，。、；：！？．）」』】》〕（「『【《〔]/.test(span.firstChild.nodeValue)){
+       if(((lg&&!/^(zh|ja|ko)/i.test(lg))||chainAttr(chain,pPr,"eaLnBrk")==="0")&&span.firstChild&&span.firstChild.nodeType===3&&/[，。、；：！？．）」』】》〕（「『【《〔]/.test(span.firstChild.nodeValue)){
          span.firstChild.nodeValue=span.firstChild.nodeValue.replace(/(?=[，。、；：！？．）」』】》〕])/g,"\u200B").replace(/(?<=[（「『【《〔])/g,"\u200B")}}
       if(span.firstChild&&span.firstChild.nodeType===3&&/https?:\/\/\S{12,100}(\s|$)/.test(span.firstChild.nodeValue)&&!/\t/.test(span.firstChild.nodeValue)){ // 網址：PowerPoint 不會在網址中間換行（太長放不下一行才硬切），整串一起移到下一行
         const tv=span.firstChild.nodeValue, mu=/https?:\/\/\S{12,100}(?=\s|$)/.exec(tv), u=document.createElement("span"); u.style.cssText="white-space:nowrap"; u.textContent=mu[0];
         span.firstChild.nodeValue=tv.slice(0,mu.index); span.appendChild(u); if(tv.slice(mu.index+mu[0].length))span.appendChild(document.createTextNode(tv.slice(mu.index+mu[0].length))) }
+      kaiWiden(span,lat);
       if(bullet&&div.firstChild&&div.firstChild.nodeType===1&&div.firstChild.textContent===bullet+" "&&div.firstChild.style.color===""){div.firstChild.style.color=col||"#000"}
       div.appendChild(span);
     }
@@ -4362,6 +4399,8 @@ function renderText(box,sp,tx,slideObj,inh){
     }
     inner.appendChild(div);
   }
+  {const f0=inner.firstElementChild; if(f0&&f0.dataset.mt){f0.style.marginTop="0px";f0.dataset.mt="0"}} // PowerPoint 不計算文字框第一段的段落前間距
+  if(bpa("anchorCtr","0")==="1"){inner.style.width="fit-content";inner.style.maxWidth="100%";inner.style.alignSelf="center"} // 文字區塊整體水平置中（行內仍照段落對齊）
   box.appendChild(inner);
 }
 function bgOf(slideObj){
@@ -4514,6 +4553,8 @@ function zApply(){
   Z.z=Math.min(5,Math.max(1,Z.z)); Z.x=Math.min(0,Math.max(W-W*Z.z,Z.x)); Z.y=Math.min(0,Math.max(H-H*Z.z,Z.y));
   p.style.transformOrigin="0 0"; p.style.transform=Z.z<=1.001?"":`translate(${Z.x}px,${Z.y}px) scale(${Z.z})`;
   $("#pvZ").hidden=Z.z<=1.001;
+  p.style.setProperty("--z",Z.z<=1.001?1:Z.z); // 選取框的控制點不跟著放大，維持固定大小
+  if(typeof mvHandle==="function")try{mvHandle()}catch(e){}
 }
 (function(){
   const w=$("#pvWrap"); if(!w)return;
@@ -4701,7 +4742,7 @@ UI.mvStep=5;
 /* 移動鈕（✥）：預設在選取框右上角內側；物件貼近或超出投影片邊緣時，把它拉回投影片範圍內，才摸得到 */
 function mvHandle(){
   const ov=UI.mvOv; if(!ov||!ov.isConnected)return; const h=ov.querySelector(".mvH"), sl=ov.parentNode; if(!h||!sl)return;
-  const k=parseFloat(sl.style.getPropertyValue("--k"))||parseFloat(getComputedStyle(sl).getPropertyValue("--k"))||1;
+  const k=(parseFloat(sl.style.getPropertyValue("--k"))||parseFloat(getComputedStyle(sl).getPropertyValue("--k"))||1)*(Z.z>1.001?Z.z:1);
   const W=S.size.cx/EMU_PT, H=S.size.cy/EMU_PT, L=parseFloat(ov.style.left)||0, T=parseFloat(ov.style.top)||0, w=parseFloat(ov.style.width)||0, hh=parseFloat(ov.style.height)||0;
   const sz=30/k, pad=6/k, cl=(v,a,b)=>Math.max(a,Math.min(b,v));
   const ax=cl(L+w-sz-12/k,pad,W-sz-pad), ay=cl(T+12/k,pad,H-sz-pad);
@@ -4818,7 +4859,7 @@ function addLineHandles(el,ov,box){
   const node=box._node, pe=lineEnds(node,box); if(!pe)return; ov.classList.add("line");
   const L=parseFloat(box.style.left), T=parseFloat(box.style.top);
   ov.style.width=Math.max(1,parseFloat(box.style.width))+"px"; ov.style.height=Math.max(1,parseFloat(box.style.height))+"px";
-  const hMv=ov.querySelector(".mvH"); if(hMv){ hMv.style.right="auto"; hMv.style.left=`calc(${(pe[0][0]+pe[1][0])/2-L}px - 15px / var(--k,1))`; hMv.style.top=`calc(${(pe[0][1]+pe[1][1])/2-T}px - 15px / var(--k,1))` }
+  const hMv=ov.querySelector(".mvH"); if(hMv){ hMv.style.right="auto"; hMv.style.left=`calc(${(pe[0][0]+pe[1][0])/2-L}px - 15px / (var(--k,1) * var(--z,1)))`; hMv.style.top=`calc(${(pe[0][1]+pe[1][1])/2-T}px - 15px / (var(--k,1) * var(--z,1)))` }
   const hs=pe.map((p,i)=>{ const h=document.createElement("div"); h.className="ep"; h.title=i?"終點：拖動調整":"起點：拖動調整"; h.style.left=(p[0]-L)+"px"; h.style.top=(p[1]-T)+"px"; ov.appendChild(h);
     for(const ev of ["touchstart","touchmove","touchend","mousedown","click"])h.addEventListener(ev,e=>e.stopPropagation()); return h });
   hs.forEach((h,i)=>{ let sx=0,sy=0,sc=1,orig=null,cur=null,svg=null,ln=null;
