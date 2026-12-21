@@ -1875,7 +1875,7 @@ const NS = {
 };
 const REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/";
 const EMU_PT = 12700;
-const BUILD="2026-12-21 19:11"; // 打包時間（在「i」說明最下面），用來確認載入的是不是最新版
+const BUILD="2026-12-21 19:18"; // 打包時間（在「i」說明最下面），用來確認載入的是不是最新版
 const store = {get(k,d){try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 /* 教學性質的提示：同一次開啟只出現第一次 */
 const _once=new Set(); function toastOnce(key,msg,ms){ if(_once.has(key))return; _once.add(key); toast(msg,ms) }
@@ -3155,6 +3155,24 @@ function kaiWiden(span,lat){
     if(last<t.length)f.appendChild(document.createTextNode(t.slice(last)));
     n.parentNode.replaceChild(f,n) }
   span.style.wordSpacing=(0.5-_spW).toFixed(3)+"em"; // 空白也是 0.5em
+  kaiPunct(span);
+}
+/* 全形標點：標楷體的左括號類字形在格子右半、右括號類在左半，逗號句號在中間；替代字型（思源宋體）的位置不同，
+   這裡量出替代字型字形實際墨跡的位置，再用相對位移對到標楷體的位置（不改變排版寬度與斷行） */
+const KAI_PUNCT={"（":.653,"）":.346,"「":.656,"」":.34,"『":.656,"』":.34,"【":.683,"】":.306,"《":.683,"》":.317,"〈":.635,"〉":.361,"〔":.621,"〕":.371,"，":.5,"。":.49,"、":.498,"；":.493,"：":.493,"！":.493,"？":.498,"．":.492};
+const _kpD=new Map();
+function kaiPunctDelta(span,ch){
+  const ff=span.style.fontFamily, fw=span.style.fontWeight||"", key=ff+"|"+fw+"|"+ch; let v=_kpD.get(key); if(v!==undefined)return v;
+  try{ const c=(kaiW.cv||(kaiW.cv=document.createElement("canvas").getContext("2d"))); c.font=`${fw||"normal"} 100px ${ff}`; c.textAlign="left"; const m=c.measureText(ch);
+    const l=-m.actualBoundingBoxLeft/100, r=m.actualBoundingBoxRight/100; v=(r>l)?KAI_PUNCT[ch]-(l+r)/2:0; if(Math.abs(v)<0.02||Math.abs(v)>0.4)v=0 }catch(e){v=0}
+  _kpD.set(key,v); return v }
+function kaiPunct(span){
+  const tw=document.createTreeWalker(span,NodeFilter.SHOW_TEXT), nodes=[]; for(let n;(n=tw.nextNode());){ if(n.parentNode.style&&n.parentNode.style.display==="inline-block")continue; if(/[（）「」『』【】《》〈〉〔〕，。、；：！？．]/.test(n.nodeValue))nodes.push(n) }
+  for(const n of nodes){ const t=n.nodeValue, f=document.createDocumentFragment(); let last=0; const re=/[（）「」『』【】《》〈〉〔〕，。、；：！？．]/g;
+    for(let m;(m=re.exec(t));){ const d=kaiPunctDelta(span,m[0]); if(!d)continue;
+      if(m.index>last)f.appendChild(document.createTextNode(t.slice(last,m.index)));
+      const e=document.createElement("span"); e.style.cssText="position:relative;left:"+d.toFixed(3)+"em"; e.textContent=m[0]; f.appendChild(e); last=m.index+1 }
+    if(last){ if(last<t.length)f.appendChild(document.createTextNode(t.slice(last))); n.parentNode.replaceChild(f,n) } }
 }
 function fontFamilyFor(lat,ea){
   let faces=[themeFont(lat),themeFont(ea)].filter(Boolean);
@@ -5793,7 +5811,7 @@ function ufNames(buf){ // 從字體檔讀出字型名稱（TTF／OTF／TTC）；
 async function ufRegister(){
   for(const f of UF.faces)try{document.fonts.delete(f)}catch(e){} UF.faces=[];
   for(const u of UF.list)for(const nm of u.names){ try{ const ff=new FontFace(nm,u.data.slice(0)); await ff.load(); document.fonts.add(ff); UF.faces.push(ff) }catch(e){console.warn("字體載入失敗",nm,e)} }
-  _kaiOK=null; _kaiSc.clear();
+  _kaiOK=null; _kaiSc.clear(); _kpD.clear();
 }
 async function ufSave(){ try{ await DB.set("userFonts",UF.list.map(u=>({id:u.id,file:u.file,names:u.names,data:u.data}))) }catch(e){toast("字體存不下來："+(e.message||e),4000)} }
 async function ufRefresh(){ await ufRegister(); if(document.body.classList.contains("loaded")){ try{S.deco.clear()}catch(e){} await goto(S.cur); buildThumbs() } }
