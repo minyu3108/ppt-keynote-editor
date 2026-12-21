@@ -1853,7 +1853,7 @@ const NS = {
 };
 const REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/";
 const EMU_PT = 12700;
-const BUILD="2026-12-21 15:02"; // 打包時間（在「i」說明最下面），用來確認載入的是不是最新版
+const BUILD="2026-12-21 15:30"; // 打包時間（在「i」說明最下面），用來確認載入的是不是最新版
 const store = {get(k,d){try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 /* 教學性質的提示：同一次開啟只出現第一次 */
 const _once=new Set(); function toastOnce(key,msg,ms){ if(_once.has(key))return; _once.add(key); toast(msg,ms) }
@@ -2540,6 +2540,10 @@ async function insertXml(xml,label){
   histSnap([slide.path]); const node=slide.doc.importNode(wrap.documentElement.firstElementChild,true);
   const ext=kids(tree,NS.p,"extLst")[0]; tree.insertBefore(node,ext||null); markDirty(slide.path);
   await goto(S.cur); refreshThumb(S.cur); UI.mvNode=node; UI.mvOn=true; mvShow($("#preview .slide")); toastOnce("ins","已插入"+label+"，可以拖動或調整大小",2500);
+  { const k=shpKind(node); // 插入後直接切到能編輯它的分頁
+    if(k==="圖片"){ const pics=[...tree.children].filter(c=>c.localName==="pic"); UI.picSel=Math.max(0,pics.indexOf(node)); showTab("image"); buildImagePane() }
+    else if(k==="表格")showTab("table");
+    else if(k){ buildShapePane(); showTab("shape") } }
 }
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 function xfrmXml(x,y,w,h,tag="a:xfrm"){ return `<${tag}><a:off x="${x}" y="${y}"/><a:ext cx="${w}" cy="${h}"/></${tag}>` }
@@ -2651,14 +2655,14 @@ function insMenu(anchor){
   shapePicker(anchor);
 }
 const LINE_ICON=(d,dash,h1,t1)=>`<svg width="44" height="32" viewBox="0 0 44 32"><defs><marker id="ia" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 Z" fill="#3b5f94"/></marker></defs><path d="${d}" fill="none" stroke="#3b5f94" stroke-width="2.4"${dash?' stroke-dasharray="5 3"':""}${h1?' marker-start="url(#ia)"':""}${t1?' marker-end="url(#ia)"':""}/></svg>`;
+const CAL_ITEM=["cal","說明標註",()=>insCallout(),`<svg width="44" height="32"><path d="M4,3 H40 V21 H18 L11,29 L12,21 H4 Z" fill="#fff" stroke="#4472c4" stroke-width="1.6"/></svg>`];
 const INS_SPECIAL=[
  ["文字",[["T","文字方塊",()=>insTextBox(),`<svg width="44" height="32"><rect x="3" y="5" width="38" height="22" fill="none" stroke="#3b5f94" stroke-dasharray="3 2"/><text x="22" y="22" text-anchor="middle" font-size="15" font-weight="bold" fill="#3b5f94">T</text></svg>`],
    ["num","編號圓圈",()=>insNumCircle(),`<svg width="44" height="32"><circle cx="22" cy="16" r="12" fill="#4472c4"/><text x="22" y="21" text-anchor="middle" font-size="14" font-weight="bold" fill="#fff">1</text></svg>`],
    ["ban","重點橫幅",()=>insBanner(),`<svg width="44" height="32"><rect x="1" y="9" width="42" height="14" fill="#dae3f3"/><rect x="9" y="14" width="26" height="4" fill="#2f5597"/></svg>`],
-   ["pg","頁碼",a=>pageNumAsk(a),`<svg width="44" height="32"><rect x="3" y="4" width="38" height="24" rx="3" fill="#fff" stroke="#3b5f94" stroke-width="1.4"/><text x="34" y="24" text-anchor="end" font-size="13" font-weight="bold" fill="#3b5f94">#</text><rect x="8" y="9" width="18" height="3" fill="#b8c7de"/><rect x="8" y="15" width="12" height="3" fill="#b8c7de"/></svg>`],
-   ["cal","說明標註",()=>insCallout(),`<svg width="44" height="32"><path d="M4,3 H40 V21 H18 L11,29 L12,21 H4 Z" fill="#fff" stroke="#4472c4" stroke-width="1.6"/></svg>`]]],
+   ["pg","頁碼",a=>pageNumAsk(a),`<svg width="44" height="32"><rect x="3" y="4" width="38" height="24" rx="3" fill="#fff" stroke="#3b5f94" stroke-width="1.4"/><text x="34" y="24" text-anchor="end" font-size="13" font-weight="bold" fill="#3b5f94">#</text><rect x="8" y="9" width="18" height="3" fill="#b8c7de"/><rect x="8" y="15" width="12" height="3" fill="#b8c7de"/></svg>`]]],
  ["線條與箭頭",[["l","直線",()=>insLine("line"),LINE_ICON("M5,26 L39,6")],["a","箭頭",()=>insLine("arrow"),LINE_ICON("M5,26 L37,7",0,0,1)],["da","雙向箭頭",()=>insLine("darrow"),LINE_ICON("M7,25 L37,7",0,1,1)],
-   ["ds","虛線",()=>insLine("dash"),LINE_ICON("M5,26 L39,6",1)],["el","肘形箭頭",()=>insLine("elbow"),LINE_ICON("M4,6 H22 V26 H38",0,0,1)],["cv","曲線箭頭",()=>insLine("curve"),LINE_ICON("M4,6 C22,6 22,26 38,26",0,0,1)]]],
+   ["ds","虛線",()=>insLine("dash"),LINE_ICON("M5,26 L39,6",1)],["el","肘形箭頭",()=>insLine("elbow"),LINE_ICON("M4,6 H22 V26 H38",0,0,1)],["cv","曲線箭頭",()=>insLine("curve"),LINE_ICON("M3,7 H9 C21,7 19,25 31,25 H36",0,0,1)]]],
  ["圖片與表格",[["img","圖片",()=>$("#insImg").click(),`<svg width="44" height="32"><rect x="3" y="3" width="38" height="26" rx="3" fill="#eef3fb" stroke="#3b5f94" stroke-width="1.6"/><circle cx="14" cy="12" r="3.5" fill="#f2b84b"/><path d="M5,27 L17,16 L25,23 L31,18 L40,27 Z" fill="#7fa7d9"/></svg>`],
    ["tbl","表格",a=>tableAsk(a),`<svg width="44" height="32"><rect x="3" y="4" width="38" height="24" fill="#fff" stroke="#3b5f94" stroke-width="1.6"/><rect x="3" y="4" width="38" height="7" fill="#d9d9d9" stroke="#3b5f94" stroke-width="1.6"/><path d="M16,4 V28 M29,4 V28 M3,19.5 H41" stroke="#3b5f94" stroke-width="1.2"/></svg>`]]]];
 /* 更多形狀：分組的圖示格，點一下插入（手機上也好按：每格 56px 以上） */
@@ -2678,7 +2682,7 @@ function shapePicker(anchor,opt={}){
   const geoBtns=list=>grid(list.map(([k,n])=>`<button data-p="${k}" title="${n}" ${B} class="${k===opt.current?"cur":""}"><span>${shapeIcon(k)}</span><span style="font-size:10.5px;color:var(--sub);white-space:nowrap;overflow:hidden;max-width:100%">${n}</span></button>`).join(""));
   const tabs=change?GEOM_GROUPS.map(([g,list])=>[g,()=>geoBtns(list)])
     :[["常用",()=>INS_SPECIAL.map(([g,list],gi)=>cap(g)+grid(list.map(([k,n,fn,ic],ii)=>`<button data-s="${gi}.${ii}" title="${n}" ${B}><span>${ic}</span><span style="font-size:10.5px;color:var(--sub);white-space:nowrap">${n}</span></button>`).join(""))).join("")+cap(GEOM_GROUPS[0][0])+geoBtns(GEOM_GROUPS[0][1])],
-      ...GEOM_GROUPS.slice(1).map(([g,list])=>[g,()=>geoBtns(list)])];
+      ...GEOM_GROUPS.slice(1).map(([g,list])=>[g,g==="標註"?()=>grid(`<button data-cal title="${CAL_ITEM[1]}" ${B}><span>${CAL_ITEM[3]}</span><span style="font-size:10.5px;color:var(--sub);white-space:nowrap">${CAL_ITEM[1]}</span></button>`+list.map(([k,n])=>`<button data-p="${k}" title="${n}" ${B}><span>${shapeIcon(k)}</span><span style="font-size:10.5px;color:var(--sub);white-space:nowrap;overflow:hidden;max-width:100%">${n}</span></button>`).join("")):()=>geoBtns(list)])];
   let ti=change?Math.max(0,GEOM_GROUPS.findIndex(g=>g[1].some(x=>x[0]===opt.current))):Math.min(tabs.length-1,UI.pickTab||0);
   const draw=()=>{ pn.innerHTML=`<div style="display:flex;align-items:center;margin-bottom:8px"><b style="flex:1;font-size:16px">${change?"換形狀":"插入"}</b><button data-x style="height:40px;min-width:48px;border:1px solid var(--line);border-radius:8px;background:none;font-size:18px">✕</button></div>`+
     `<div class="spTabs">${tabs.map(([g],i)=>`<button data-t="${i}" class="${i===ti?"on":""}">${g}</button>`).join("")}</div><div class="spBody">${tabs[ti][1]()}</div>` };
@@ -2686,6 +2690,7 @@ function shapePicker(anchor,opt={}){
   ov.addEventListener("click",e=>{ if(e.target===ov||e.target.closest("[data-x]")){ov.remove();return}
     const t=e.target.closest("[data-t]"); if(t){ ti=+t.dataset.t; if(!change)UI.pickTab=ti; draw(); return }
     const b=e.target.closest("[data-p]"); if(b){ov.remove(); if(change)opt.onPick(b.dataset.p); else insShape(b.dataset.p); return}
+    if(e.target.closest("[data-cal]")){ov.remove(); CAL_ITEM[2](anchor||document.body); return}
     const sb=e.target.closest("[data-s]"); if(sb){ const [gi,ii]=sb.dataset.s.split(".").map(Number); ov.remove(); INS_SPECIAL[gi][1][ii][2](anchor||document.body) } });
 }
 function tableAsk(anchor){
@@ -2964,7 +2969,11 @@ function buildShapePane0(pane){ const slide=S.slides[S.cur]; const node=UI.mvNod
     if(ln==="cxnSp"){ const ends=[["none","無"],["triangle","三角箭頭"],["arrow","線形箭頭"],["stealth","尖箭頭"],["oval","圓點"],["diamond","菱形"]];
       const gv=t=>{const e=L&&kid(L,NS.a,t); return e?(e.getAttribute("type")||"none"):"none"};
       const setEnd=(t,v)=>shpChange(n=>{ const l=lnOf(spPrOf(n),true); const old=kid(l,NS.a,t); if(old)old.remove(); if(v==="none")return; const e=n.ownerDocument.createElementNS(NS.a,"a:"+t); e.setAttribute("type",v); lnInsert(l,e,t==="headEnd"?["tailEnd","extLst"]:["extLst"]) });
-      row("起點／終點",sel(ends,gv("headEnd"),v=>setEnd("headEnd",v)),sel(ends,gv("tailEnd"),v=>setEnd("tailEnd",v)));
+      const endIc=(t,fl)=>{ const g={triangle:'<path d="M21,4 L33,11 L21,18 Z" fill="currentColor"/>',stealth:'<path d="M20,4 L33,11 L20,18 L24,11 Z" fill="currentColor"/>',arrow:'<path d="M22,4 L32,11 L22,18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',oval:'<circle cx="28" cy="11" r="5" fill="currentColor"/>',diamond:'<path d="M22,11 L28,5 L34,11 L28,17 Z" fill="currentColor"/>',none:""}[t];
+        return `<svg width="38" height="22" viewBox="0 0 38 22" style="${fl?"transform:scaleX(-1)":""}"><path d="M3,11 H${t==="none"?35:t==="arrow"?31:24}" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>${g}</svg>` };
+      const endPick=(tag)=>{ const w=document.createElement("div"); w.style.cssText="display:flex;gap:4px;flex-wrap:wrap"; const cur=gv(tag);
+        for(const [v,nm] of ends){ const b=btn("",()=>setEnd(tag,v)); b.innerHTML=endIc(v,tag==="headEnd"); b.title=nm; b.className="flipB"+(cur===v?" on":""); b.style.width="46px"; b.style.padding="0"; w.appendChild(b) } return w };
+      row("起點",endPick("headEnd")); row("終點",endPick("tailEnd"));
       const setBoth=(h,t)=>shpChange(n=>{ const l=lnOf(spPrOf(n),true); for(const [tag,v] of [["headEnd",h],["tailEnd",t]]){ const old=kid(l,NS.a,tag), sz=old&&old.getAttribute("w"); if(old)old.remove(); if(v==="none")continue; const e=n.ownerDocument.createElementNS(NS.a,"a:"+tag); e.setAttribute("type",v); if(sz){e.setAttribute("w",sz);e.setAttribute("len",sz)} lnInsert(l,e,tag==="headEnd"?["tailEnd","extLst"]:["extLst"]) } });
       row("快速套用",btn("—",()=>setBoth("none","none")),btn("→",()=>setBoth("none","triangle")),btn("←",()=>setBoth("triangle","none")),btn("↔",()=>setBoth("triangle","triangle")));
       const szNow=(L&&(kid(L,NS.a,"tailEnd")||kid(L,NS.a,"headEnd")))?(kid(L,NS.a,"tailEnd")||kid(L,NS.a,"headEnd")).getAttribute("w")||"med":"med";
