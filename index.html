@@ -339,16 +339,31 @@ body.fsOn #mvPad,body.fsOn #cornerNote{display:none}
 #gf .card,#ihelp .card{background:var(--panel);color:var(--text);border-radius:14px;padding:18px;width:min(92vw,380px);display:flex;flex-direction:column;gap:12px;box-shadow:0 10px 40px rgba(0,0,0,.3)}
 #gf h3,#ihelp h3{margin:0;font-size:17px}
 #ihelp .card{max-height:86vh;overflow-y:auto;width:min(94vw,440px)}
-#ihelp .it{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.55}
-#ihelp .it .k{flex:none;min-width:40px;height:32px;border:1px solid var(--line);border-radius:8px;background:var(--bg);display:inline-flex;align-items:center;justify-content:center;gap:2px;padding:0 6px;font-size:13px}
-#ihelp .it .k .ic{width:18px;height:18px}
-#ihelp .it b{display:block}
-#ihelp .it span.d{color:var(--sub);font-size:13px}
+#ihelp .it{display:flex;gap:14px;align-items:center;font-size:14px;line-height:1.45;padding:6px 0}
+#ihelp .it .k{flex:none;width:68px;height:30px;border-radius:8px;background:var(--bg);display:inline-flex;align-items:center;justify-content:center;gap:2px;font-size:13px;color:var(--text)}
+#ihelp .it .k .ic{width:17px;height:17px}
+#ihelp .it b{display:block;font-weight:600}
+#ihelp .it span.d{color:var(--sub);font-size:12.5px}
 #ihelp .card>.acts{position:sticky;bottom:-18px;background:var(--panel);padding:8px 0 2px}
-#ihelp .grp{font-size:12px;color:var(--sub);margin:4px 0 -4px}
+#ihelp .grp{font-size:12px;font-weight:600;color:var(--accent);margin:16px 0 0;padding-bottom:4px;border-bottom:1px solid var(--line);letter-spacing:.04em}
+#ihelp .grp:first-child{margin-top:0}
 #gf .sub{margin:0;font-size:13px;color:var(--sub);line-height:1.6}
 #gf label{display:flex;flex-direction:column;gap:4px;font-size:13px}
 #gf select{height:38px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);padding:0 8px;font-size:15px}
+#fm{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:60;display:flex;align-items:center;justify-content:center}
+#fm[hidden]{display:none}
+#fm .card{background:var(--panel);color:var(--text);border-radius:14px;padding:18px;width:min(94vw,460px);max-height:88vh;display:flex;flex-direction:column;gap:12px;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+#fm .acts{display:flex;gap:8px;justify-content:space-between}
+#fm h3{margin:0;font-size:17px} #fm .sub{margin:0;font-size:13px;color:var(--sub);line-height:1.6}
+#fm .acts button,#fm .fr button{height:38px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);font-size:14px}
+#fm .acts button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+#fmList{display:flex;flex-direction:column;gap:10px;overflow:auto;min-height:40px}
+#fmList .fe{border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px}
+#fmList .fs{font-size:22px;line-height:1.3;word-break:break-all}
+#fmList .fm{font-size:12px;color:var(--sub)}
+#fmList .fr{display:flex;gap:8px;align-items:center}
+#fmList input{flex:1;min-width:0;height:36px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);padding:0 8px;font-size:14px}
+#fmList .empty{color:var(--sub);font-size:14px;padding:8px 2px}
 #gf .acts{display:flex;gap:8px;justify-content:flex-end}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:10px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50;max-width:90vw;text-align:center}
 #toast.show{opacity:.92}
@@ -561,7 +576,7 @@ html.dark #mBar,body.dark #mBar{background:#3a3220;color:#f3dc9b;border-color:#5
   <button id="btnPdf" class="ib" title="匯出 PDF"><b style="font-size:12px">PDF</b></button>
   <button id="btnInfo" class="ib" title="圖示說明"><b style="font-family:Georgia,serif;font-style:italic">i</b></button>
   <button id="btnMore" class="ib" title="更多"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ><circle cx="4" cy="9" r="1"/><circle cx="9" cy="9" r="1"/><circle cx="14" cy="9" r="1"/></svg></button>
-  <div id="moreMenu"><div class="mmH">匯出</div><button id="mmPdf"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2h7l3 3v11H4z"/><path d="M11 2v3h3"/><path d="M7 10h4M7 13h4"/></svg><span>匯出 PDF<small>這份簡報</small></span></button><button id="mmBatch"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h7l3 3v9H6z"/><path d="M3 7v10h9"/></svg><span>批量轉 PDF<small>一次選多個 .pptx</small></span></button><div class="mmH">編輯</div><button id="mmMaster"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="3" width="13" height="10" rx="1.5"/><path d="M2.5 6h13M5 16h8"/></svg><span>母片設定<small>每一頁共用的背景、logo、頁尾</small></span></button><button id="mmGF"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 15L7.5 3h1L13 15M5 11h6"/></svg><span>全域字型<small>整份簡報一起換字型</small></span></button><button id="mmPad" class="tg"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v14M2 9h14M9 2l-2 2M9 2l2 2M9 16l-2-2M9 16l2-2M2 9l2-2M2 9l2 2M16 9l-2-2M16 9l-2 2"/></svg><span>移動方向鍵<small>移動物件時顯示方向按鈕</small></span><b class="sw"></b></button><div class="mmH">顯示</div><button id="mmDark" class="tg"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 11.5A6 6 0 016.5 3.5a6 6 0 108 8z"/></svg><span>深色模式</span><b class="sw"></b></button><button id="mmCenter" class="tg"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="2" width="12" height="14" rx="1.5"/><rect x="5.5" y="6.5" width="7" height="5" rx=".5"/></svg><span>收起編輯區時置中<small>投影片放在畫面中間</small></span><b class="sw"></b></button><div class="mmSep"></div><button id="mmInfo"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="7"/><path d="M9 8v5M9 5.5v.1"/></svg><span>圖示說明<small>每個按鈕是做什麼的</small></span></button></div>
+  <div id="moreMenu"><div class="mmH">匯出</div><button id="mmPdf"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2h7l3 3v11H4z"/><path d="M11 2v3h3"/><path d="M7 10h4M7 13h4"/></svg><span>匯出 PDF<small>這份簡報</small></span></button><button id="mmBatch"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h7l3 3v9H6z"/><path d="M3 7v10h9"/></svg><span>批量轉 PDF<small>一次選多個 .pptx</small></span></button><div class="mmH">編輯</div><button id="mmMaster"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="3" width="13" height="10" rx="1.5"/><path d="M2.5 6h13M5 16h8"/></svg><span>母片設定<small>每一頁共用的背景、logo、頁尾</small></span></button><button id="mmGF"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 15L7.5 3h1L13 15M5 11h6"/></svg><span>全域字型<small>整份簡報一起換字型</small></span></button><button id="mmFonts"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2h7l3 3v11H4z"/><path d="M11 2v3h3"/><path d="M7 13l2-5 2 5M7.7 11.5h2.6"/></svg><span>字體管理<small>載入自己的字體檔（例如標楷體）</small></span></button><button id="mmPad" class="tg"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v14M2 9h14M9 2l-2 2M9 2l2 2M9 16l-2-2M9 16l2-2M2 9l2-2M2 9l2 2M16 9l-2-2M16 9l-2 2"/></svg><span>移動方向鍵<small>移動物件時顯示方向按鈕</small></span><b class="sw"></b></button><div class="mmH">顯示</div><button id="mmDark" class="tg"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 11.5A6 6 0 016.5 3.5a6 6 0 108 8z"/></svg><span>深色模式</span><b class="sw"></b></button><button id="mmCenter" class="tg"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="2" width="12" height="14" rx="1.5"/><rect x="5.5" y="6.5" width="7" height="5" rx=".5"/></svg><span>收起編輯區時置中<small>投影片放在畫面中間</small></span><b class="sw"></b></button><div class="mmSep"></div><button id="mmInfo"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="7"/><path d="M9 8v5M9 5.5v.1"/></svg><span>圖示說明<small>每個按鈕是做什麼的</small></span></button></div>
   <div id="gf" hidden><div class="card">
   <h3>全域字型</h3>
   <p class="sub">一次改整份簡報所有投影片、版面、母片與佈景主題的字型。選「不變」就保留原本的字型。可以用上方「上一步」還原。</p>
@@ -569,7 +584,14 @@ html.dark #mBar,body.dark #mBar{background:#3a3220;color:#f3dc9b;border-color:#5
   <label>英數字型<select id="gfEn"></select></label>
   <div class="acts"><button id="gfCancel">取消</button><button id="gfOk" class="primary">套用到全部</button></div>
 </div></div>
-<div id="ihelp" hidden><div class="card"><h3>圖示說明</h3><div id="ihBody" style="display:flex;flex-direction:column;gap:10px"></div><div class="acts" style="display:flex;justify-content:flex-end"><button id="ihClose" class="primary">關閉</button></div></div></div>
+<div id="fm" hidden><div class="card">
+  <h3>字體管理</h3>
+  <p class="sub">裝置沒有的字體（例如 Android 沒有標楷體），可以把字體檔載入進來。字體檔只存在這個瀏覽器裡，不會上傳，也不會放進 .pptx。簡報用到下面的名稱時，就會用這個字體顯示。</p>
+  <div id="fmList"></div>
+  <div class="acts" style="justify-content:space-between"><button id="fmAdd" class="primary">加入字體檔…</button><button id="fmClose">關閉</button></div>
+  <input type="file" id="fmFile" accept=".ttf,.otf,.ttc,.woff,.woff2" multiple hidden>
+</div></div>
+<div id="ihelp" hidden><div class="card"><h3>圖示說明</h3><div id="ihBody" style="display:flex;flex-direction:column"></div><div class="acts" style="display:flex;justify-content:flex-end"><button id="ihClose" class="primary">關閉</button></div></div></div>
 <div id="pdfDlg" hidden><div class="card">
   <h3>匯出 PDF</h3>
   <label class="opt"><input type="radio" name="pdfm" value="file" checked><span>只有投影片（直接產生）<small>頁面大小一定同投影片，不會問紙張；文字可選取、可搜尋（畫面是圖片）</small></span></label>
@@ -1853,7 +1875,7 @@ const NS = {
 };
 const REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/";
 const EMU_PT = 12700;
-const BUILD="2026-12-21 18:47"; // 打包時間（在「i」說明最下面），用來確認載入的是不是最新版
+const BUILD="2026-12-21 19:11"; // 打包時間（在「i」說明最下面），用來確認載入的是不是最新版
 const store = {get(k,d){try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 /* 教學性質的提示：同一次開啟只出現第一次 */
 const _once=new Set(); function toastOnce(key,msg,ms){ if(_once.has(key))return; _once.add(key); toast(msg,ms) }
@@ -5480,34 +5502,32 @@ async function eqToText(i){
 const SV=d=>`<svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const HELP=[
  ["格式工具列",null,null],
- [SV('<rect x="3" y="3" width="12" height="12" rx="1.5" stroke-dasharray="2.5 2"/><path d="M6.5 7h5M9 7v5"/>'),"整個文字框","開啟（藍底）後，字型、顏色、粗體、對齊、符號等操作會套用到這個文字框的所有段落。關閉時，只改選取的文字；沒有選取就改目前這一段。"],
- [SV('<path d="M4 11l5-5 5 5"/>')+SV('<path d="M4 7l5 5 5-5"/>'),"收合／展開工具列","收合後只留粗體、斜體、底線、顏色、對齊這一排，省下畫面空間。"],
- ["中 英","中文字型／英數字型","中文用左邊那個，英文字母與數字用右邊那個，可以各選不同字型。"],
- ["A▲ A▼","放大／縮小字級","每按一下換到下一個常用字級。"],
- ["⇤ ⇥","減少／增加縮排","改變目前段落的層級（項目符號會跟著縮進）。"],
- ["↑ ↓","上移／下移段落","把目前這一段往上或往下換位置。"],
- [IC_PLUS+IC_TRASH,"新增／刪除段落","＋ 在目前段落下方加一段，垃圾桶刪除目前這一段。"],
- ["上方列與預覽",null,null],
- [SV('<path d="M6 4L3 7l3 3M3 7h7a4 4 0 010 8H7"/>')+SV('<path d="M12 4l3 3-3 3M15 7H8a4 4 0 000 8h3"/>'),"上一步／下一步","還原或重做修改，最多保留 50 步。換圖片之後，之前的步驟無法再還原。"],
- ["Aa","全域字型","一次改整份簡報所有頁面的中文與英數字型。"],
- ["Σ","公式分頁","本頁有用公式編輯器插入的公式時才會出現。可看放大圖，或改成一般文字框；公式本身無法在網頁修改。"],
- ["PDF","匯出 PDF","把投影片、講稿或兩者一起存成 PDF（透過列印視窗的「另存為 PDF」）。"],
- [SV('<circle cx="9" cy="9" r="6.5"/><path d="M9 2.5a6.5 6.5 0 010 13z" fill="currentColor"/>'),"深色模式","切換淺色與深色。"],
- ["●","右上角的圓點","橘色：有修改，正在暫存；綠色：已自動暫存在這個裝置（游標停上去可看時間）；紅色：暫存失敗。暫存不等於下載，請定期按下載。"],
- [SV('<path d="M1 9s3-5 8-5 8 5 8 5-3 5-8 5-8-5-8-5z"/><circle cx="9" cy="9" r="2"/>'),"收合預覽","隱藏或顯示投影片預覽，讓文字編輯有更多空間。"],
- [SV('<circle cx="4" cy="9" r="1"/><circle cx="9" cy="9" r="1"/><circle cx="14" cy="9" r="1"/>'),"更多","畫面窄時，全域字型與深色模式收在這裡。"],
- [SV('<rect x="2" y="2.5" width="5" height="4.5" rx="1"/><rect x="2" y="11" width="5" height="4.5" rx="1"/><path d="M10.5 4.5h5.5M10.5 13h5.5"/>'),"頁面預覽","顯示或收起縮圖（電腦在左邊，手機在上方一排）。亮藍色表示目前顯示中，狀態會記住。"],
- [SV('<path d="M5 13l8-8M8 5h5v5"/>'),"摺疊編輯視窗","在編輯分頁列最右邊。收起後投影片變大；要再打開，按畫面右下角的圓形鉛筆按鈕。"],
- ["操作小技巧",null,null],
- [SV('<path d="M3 9h12M12 6l3 3-3 3"/>'),"滑動換頁","手機、平板在投影片上左右滑動換頁；電腦可用滑鼠滾輪。放大時改成平移，需先按「1×」還原。"],
- [SV('<path d="M3 4h12M9 4v11M6 15h6"/>'),"點投影片上的文字","直接點預覽上的文字框，右邊會跳到對應的編輯框。"],
+ [SV('<rect x="3" y="3" width="12" height="12" rx="1.5" stroke-dasharray="2.5 2"/><path d="M6.5 7h5M9 7v5"/>'),"整個文字框","開啟（藍底）：格式套用到整個文字框；關閉：只改選取的文字或目前這一段。"],
+ [SV('<path d="M4 11l5-5 5 5"/>')+SV('<path d="M4 7l5 5 5-5"/>'),"收合／展開工具列",""],
+ ["中 英","中文字型／英數字型","中文與英數字可各選不同字型。"],
+ ["A▲ A▼","放大／縮小字級",""],
+ ["⇤ ⇥","減少／增加縮排",""],
+ ["↑ ↓","上移／下移段落",""],
+ [IC_PLUS+IC_TRASH,"新增／刪除段落","＋ 在下方加一段；垃圾桶刪除目前這一段。"],
+ ["上方列",null,null],
+ [SV('<path d="M6 4L3 7l3 3M3 7h7a4 4 0 010 8H7"/>')+SV('<path d="M12 4l3 3-3 3M15 7H8a4 4 0 000 8h3"/>'),"上一步／下一步","最多 50 步；換圖片後，之前的步驟無法還原。"],
+ ["Aa","全域字型","一次改整份簡報的中文與英數字型。"],
+ ["PDF","匯出 PDF",""],
+ [SV('<circle cx="9" cy="9" r="6.5"/><path d="M9 2.5a6.5 6.5 0 010 13z" fill="currentColor"/>'),"深色模式",""],
+ ["●","右上角的圓點","橘：暫存中；綠：已暫存在這個裝置；紅：暫存失敗。暫存不等於下載，請記得按下載。"],
+ [SV('<circle cx="4" cy="9" r="1"/><circle cx="9" cy="9" r="1"/><circle cx="14" cy="9" r="1"/>'),"更多","畫面窄時收納的功能，以及字體管理（載入標楷體等字體檔）。"],
+ [SV('<rect x="2" y="2.5" width="5" height="4.5" rx="1"/><rect x="2" y="11" width="5" height="4.5" rx="1"/><path d="M10.5 4.5h5.5M10.5 13h5.5"/>'),"頁面預覽","顯示或收起縮圖。"],
+ [SV('<path d="M5 13l8-8M8 5h5v5"/>'),"摺疊編輯視窗","收起後投影片變大；按右下角的鉛筆鈕再打開。"],
+ ["操作",null,null],
+ [SV('<path d="M3 9h12M12 6l3 3-3 3"/>'),"滑動換頁","在投影片上左右滑動。放大時改成平移，先按「1×」還原。"],
+ [SV('<path d="M3 4h12M9 4v11M6 15h6"/>'),"點投影片上的文字","右邊會跳到對應的編輯框。"],
 ];
 $("#btnInfo").onclick=()=>{
   const b=$("#ihBody"); b.innerHTML="";
   for(const [k,t,d] of HELP){
     const el=document.createElement("div");
     if(t===null){el.className="grp";el.textContent=k}
-    else{el.className="it";el.innerHTML=`<span class="k">${k}</span><div><b>${t}</b><span class="d">${d}</span></div>`}
+    else{el.className="it";el.innerHTML=`<span class="k">${k}</span><div><b>${t}</b>${d?`<span class="d">${d}</span>`:""}</div>`}
     b.appendChild(el);
   }
   {const a=document.createElement("div"); a.className="grp"; a.textContent="專案"; b.appendChild(a);
@@ -5598,7 +5618,7 @@ async function slideToJpeg(i,host,W,Hh,sc,css,q){
   let xml=new XMLSerializer().serializeToString(el);
   const urls=[...new Set(xml.match(/blob:[^"')\s&<]+/g)||[])];
   for(const u of urls){let d=""; try{d=await blobToDataUrl(u)}catch(e){console.warn("PDF 圖片轉檔失敗",e)} xml=xml.split(u).join(d)}
-  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W*sc}" height="${Hh*sc}" viewBox="0 0 ${W} ${Hh}"><foreignObject width="${W}" height="${Hh}"><div xmlns="http://www.w3.org/1999/xhtml" style="width:${W}px;height:${Hh}px;position:relative;overflow:hidden;background:#fff"><style>${css}</style>${xml}</div></foreignObject></svg>`;
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W*sc}" height="${Hh*sc}" viewBox="0 0 ${W} ${Hh}"><foreignObject width="${W}" height="${Hh}"><div xmlns="http://www.w3.org/1999/xhtml" style="width:${W}px;height:${Hh}px;position:relative;overflow:hidden;background:#fff"><style>${css}${ufFontCss(xml,el.textContent)}</style>${xml}</div></foreignObject></svg>`;
   const img=new Image(); img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);
   await img.decode();
   const cv=document.createElement("canvas"); cv.width=Math.round(W*sc); cv.height=Math.round(Hh*sc);
@@ -5758,6 +5778,97 @@ store.set("pptxnotes.nopv","0"); document.body.classList.remove("nopv");
     e.preventDefault(); e.stopImmediatePropagation(); bump() },true);
 })();
 $("#btnUndo").onclick=()=>undo(); $("#btnRedo").onclick=()=>redo();
+/* ============ 字體管理：載入自己的字體檔（例如 kaiu.ttf），存在這個瀏覽器的 IndexedDB ============ */
+const UF={list:[],faces:[]};
+function ufNames(buf){ // 從字體檔讀出字型名稱（TTF／OTF／TTC）；讀不到（woff）就回傳空陣列
+  try{ const dv=new DataView(buf); let off=0; if(dv.getUint32(0)===0x74746366)off=dv.getUint32(12);
+    const sg=dv.getUint32(off); if(sg!==0x00010000&&sg!==0x4F54544F&&sg!==0x74727565)return [];
+    const n=dv.getUint16(off+4); let nt=0; for(let i=0;i<n;i++){const q=off+12+16*i; if(dv.getUint32(q)===0x6E616D65){nt=dv.getUint32(q+8);break}}
+    if(!nt)return []; const cnt=dv.getUint16(nt+2), so=nt+dv.getUint16(nt+4), out=new Set();
+    for(let i=0;i<cnt;i++){const r=nt+6+12*i, pid=dv.getUint16(r), id=dv.getUint16(r+6), len=dv.getUint16(r+8), o=so+dv.getUint16(r+10);
+      if(![1,4,16].includes(id))continue; let t=""; if(pid===3||pid===0){for(let k=0;k+1<len;k+=2)t+=String.fromCharCode(dv.getUint16(o+k))} else if(pid===1){for(let k=0;k<len;k++)t+=String.fromCharCode(dv.getUint8(o+k))} else continue;
+      t=t.trim(); if(t)out.add(t)}
+    return [...out]; }catch(e){return []}
+}
+async function ufRegister(){
+  for(const f of UF.faces)try{document.fonts.delete(f)}catch(e){} UF.faces=[];
+  for(const u of UF.list)for(const nm of u.names){ try{ const ff=new FontFace(nm,u.data.slice(0)); await ff.load(); document.fonts.add(ff); UF.faces.push(ff) }catch(e){console.warn("字體載入失敗",nm,e)} }
+  _kaiOK=null; _kaiSc.clear();
+}
+async function ufSave(){ try{ await DB.set("userFonts",UF.list.map(u=>({id:u.id,file:u.file,names:u.names,data:u.data}))) }catch(e){toast("字體存不下來："+(e.message||e),4000)} }
+async function ufRefresh(){ await ufRegister(); if(document.body.classList.contains("loaded")){ try{S.deco.clear()}catch(e){} await goto(S.cur); buildThumbs() } }
+function ufRender(){
+  const box=$("#fmList"); box.innerHTML="";
+  if(!UF.list.length){const d=document.createElement("div"); d.className="empty"; d.textContent="還沒有載入字體。按下面的「加入字體檔」，選擇手機或平板裡的 .ttf／.otf 檔。"; box.appendChild(d); return}
+  for(const u of UF.list){
+    const e=document.createElement("div"); e.className="fe";
+    const sm=document.createElement("div"); sm.className="fs"; sm.style.fontFamily=`"${u.names[0]||"x"}",serif`; sm.textContent="標楷體字樣 Aa 123（範例）";
+    const mt=document.createElement("div"); mt.className="fm"; mt.textContent=`${u.file}　${(u.data.byteLength/1048576).toFixed(1)} MB`;
+    const r=document.createElement("div"); r.className="fr"; const inp=document.createElement("input"); inp.value=u.names.join("、"); inp.placeholder="這個字體要代替哪些字型名稱（用頓號或逗號分開）"; inp.title="簡報裡用到這些名稱時，就會用這個字體";
+    inp.onchange=async()=>{ const nm=inp.value.split(/[、,，;；]/).map(x=>x.trim()).filter(Boolean); if(!nm.length){inp.value=u.names.join("、");return} u.names=nm; await ufSave(); await ufRefresh(); ufRender() };
+    const del=document.createElement("button"); del.textContent="刪除"; del.onclick=async()=>{ if(!confirm(`刪除「${u.file}」？`))return; UF.list=UF.list.filter(x=>x!==u); await ufSave(); await ufRefresh(); ufRender() };
+    r.append(inp,del); e.append(sm,mt,r); box.appendChild(e) }
+}
+$("#mmFonts").onclick=()=>{ $("#moreMenu").classList.remove("open"); ufRender(); $("#fm").hidden=false };
+$("#fmClose").onclick=()=>{$("#fm").hidden=true};
+$("#fm").addEventListener("click",e=>{if(e.target.id==="fm")$("#fm").hidden=true});
+$("#fmAdd").onclick=()=>$("#fmFile").click();
+$("#fmFile").onchange=async e=>{
+  const fs=[...e.target.files]; e.target.value=""; if(!fs.length)return;
+  toast("載入字體中…",8000);
+  for(const f of fs){
+    try{ const data=await f.arrayBuffer(); let names=ufNames(data); if(!names.length)names=[f.name.replace(/\.[^.]+$/,"")];
+      UF.list=UF.list.filter(u=>u.file!==f.name); UF.list.push({id:Date.now()+Math.random(),file:f.name,names,data}) }
+    catch(err){toast("讀不了這個檔案："+f.name,3500)} }
+  await ufSave(); await ufRefresh(); ufRender(); toast("已載入字體",2500);
+};
+(async()=>{ try{ const v=await DB.get("userFonts"); if(Array.isArray(v)&&v.length){UF.list=v; await ufRefresh()} }catch(e){} })();
+/* PDF 匯出：SVG 圖片用不到頁面載入的字體，所以把這頁用到的字（TrueType 字體檔才能裁剪）裁出來嵌進去，檔案才不會太大 */
+function ttfSubset(buf,chars){
+  const dv=new DataView(buf), u8=new Uint8Array(buf), sg=dv.getUint32(0); if(sg!==0x00010000&&sg!==0x74727565)return null;
+  const n=dv.getUint16(4), T={}; for(let i=0;i<n;i++){const q=12+16*i; T[String.fromCharCode(u8[q],u8[q+1],u8[q+2],u8[q+3])]=[dv.getUint32(q+8),dv.getUint32(q+12)]}
+  if(!T.glyf||!T.loca||!T.cmap||!T.head||!T.maxp||!T.hhea||!T.hmtx)return null;
+  const ng=dv.getUint16(T.maxp[0]+4), long=dv.getInt16(T.head[0]+50)===1;
+  const loca=new Uint32Array(ng+1); for(let i=0;i<=ng;i++)loca[i]=long?dv.getUint32(T.loca[0]+4*i):dv.getUint16(T.loca[0]+2*i)*2;
+  // cmap（格式 4 與 12）
+  const cm=T.cmap[0], nt=dv.getUint16(cm+2); let sub=-1,best=-1;
+  for(let i=0;i<nt;i++){const pid=dv.getUint16(cm+4+8*i),eid=dv.getUint16(cm+6+8*i),o=cm+dv.getUint32(cm+8+8*i),fm=dv.getUint16(o); const sc=(fm===12?3:0)+(pid===3&&(eid===10||eid===1)?2:pid===0?1:0); if((fm===4||fm===12)&&sc>best){best=sc;sub=o}}
+  if(sub<0)return null; const fmt=dv.getUint16(sub);
+  const gidOf=c=>{
+    if(fmt===12){const ng2=dv.getUint32(sub+12); for(let i=0;i<ng2;i++){const g=sub+16+12*i,s=dv.getUint32(g),e=dv.getUint32(g+4); if(c>=s&&c<=e)return dv.getUint32(g+8)+c-s} return 0}
+    const sc=dv.getUint16(sub+6)/2, ends=sub+14, starts=ends+2*sc+2, deltas=starts+2*sc, ro=deltas+2*sc;
+    for(let i=0;i<sc;i++){ if(c<=dv.getUint16(ends+2*i)){ const st=dv.getUint16(starts+2*i); if(c<st)return 0; const rr=dv.getUint16(ro+2*i), dl=dv.getInt16(deltas+2*i);
+        if(rr===0)return (c+dl)&0xFFFF; const gi=dv.getUint16(ro+2*i+rr+2*(c-st)); return gi?((gi+dl)&0xFFFF):0 } } return 0 };
+  const need=new Set([0]), q=[]; for(const ch of chars){const g=gidOf(ch.codePointAt(0)); if(g&&!need.has(g)){need.add(g);q.push(g)}}
+  while(q.length){const g=q.pop(), o=T.glyf[0]+loca[g]; if(loca[g+1]-loca[g]<10)continue; if(dv.getInt16(o)>=0)continue; let p=o+10;
+    for(;;){const fl=dv.getUint16(p), cg=dv.getUint16(p+2); p+=4; if(!need.has(cg)&&cg<ng){need.add(cg);q.push(cg)} p+=(fl&1)?4:2; if(fl&8)p+=2; else if(fl&0x40)p+=4; else if(fl&0x80)p+=8; if(!(fl&0x20))break}}
+  const parts=[], nl=new Uint32Array(ng+1); let cur=0;
+  for(let g=0;g<ng;g++){nl[g]=cur; if(need.has(g)){const a=loca[g],b=loca[g+1]; if(b>a){const sl=u8.subarray(T.glyf[0]+a,T.glyf[0]+b); parts.push(sl); cur+=sl.length; const pad=(4-(cur&3))&3; if(pad){parts.push(new Uint8Array(pad));cur+=pad}}}} nl[ng]=cur;
+  const glyf=new Uint8Array(cur); {let o=0; for(const x of parts){glyf.set(x,o);o+=x.length}}
+  const locaN=new Uint8Array(4*(ng+1)), lv=new DataView(locaN.buffer); for(let i=0;i<=ng;i++)lv.setUint32(4*i,nl[i]);
+  const cp=t=>u8.slice(T[t][0],T[t][0]+T[t][1]); const out={};
+  out.head=cp("head"); new DataView(out.head.buffer).setInt16(50,1); new DataView(out.head.buffer).setUint32(8,0);
+  for(const t of ["hhea","maxp","hmtx","cmap"])out[t]=cp(t); for(const t of ["OS/2","fpgm","prep","cvt ","gasp"])if(T[t])out[t]=cp(t); /* 字型提示（hinting）要用到 fpgm／prep／cvt，不留會變形 */ if(T.name)out.name=cp("name");
+  if(T.post){out.post=u8.slice(T.post[0],T.post[0]+32); new DataView(out.post.buffer).setUint32(0,0x00030000)}
+  out.loca=locaN; out.glyf=glyf;
+  const tags=Object.keys(out).sort(), nT=tags.length; let size=12+16*nT; for(const t of tags)size+=(out[t].length+3)&~3;
+  const res=new Uint8Array(size), rv=new DataView(res.buffer); rv.setUint32(0,0x00010000); rv.setUint16(4,nT); let sr=1,es=0; while(sr*2<=nT){sr*=2;es++} rv.setUint16(6,sr*16); rv.setUint16(8,es); rv.setUint16(10,nT*16-sr*16);
+  let off=12+16*nT;
+  tags.forEach((t,i)=>{const d=out[t], q=12+16*i; for(let k=0;k<4;k++)res[q+k]=t.charCodeAt(k); let cs=0; const pd=new Uint8Array((d.length+3)&~3); pd.set(d); const pv=new DataView(pd.buffer); for(let k=0;k<pd.length;k+=4)cs=(cs+pv.getUint32(k))>>>0;
+    rv.setUint32(q+4,cs); rv.setUint32(q+8,off); rv.setUint32(q+12,d.length); res.set(pd,off); off+=pd.length});
+  return res;
+}
+function u8b64(u){let s="";for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)}
+const _ufSub=new Map();
+function ufFontCss(xml,text){ // 這一頁用到的使用者字體 → @font-face（只含這頁會用到的字）
+  let css=""; if(!UF.list.length)return css;
+  const chars=[...new Set(text+"0123456789 abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ")];
+  for(const u of UF.list){ if(!u.names.some(n=>xml.includes(n)))continue;
+    let b64; const key=u.id+"|"+chars.sort().join(""); b64=_ufSub.get(key);
+    if(!b64){ let sub=null; try{sub=ttfSubset(u.data,chars)}catch(e){console.warn("字體裁剪失敗",e)} b64=u8b64(sub||new Uint8Array(u.data)); if(_ufSub.size>8)_ufSub.clear(); _ufSub.set(key,b64) }
+    for(const n of u.names)css+=`@font-face{font-family:"${n}";src:url(data:font/ttf;base64,${b64})}\n` }
+  return css;
+}
 $("#btnGF").onclick=()=>{
   if(!document.body.classList.contains("loaded")){toast("請先開啟簡報");return}
   const zl=[["","不變"],...ZH_FONTS], el=[["","不變"],...EN_FONTS.map(f=>[f,f])];
