@@ -1875,7 +1875,7 @@ const NS = {
 };
 const REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/";
 const EMU_PT = 12700;
-const BUILD="2026-12-21 19:34"; // 打包時間（在「i」說明最下面），用來確認載入的是不是最新版
+const BUILD="2026-12-21 20:04"; // 打包時間（在「i」說明最下面），用來確認載入的是不是最新版
 const store = {get(k,d){try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 /* 教學性質的提示：同一次開啟只出現第一次 */
 const _once=new Set(); function toastOnce(key,msg,ms){ if(_once.has(key))return; _once.add(key); toast(msg,ms) }
@@ -2253,8 +2253,10 @@ async function histApply(e,useBefore){
   for(const sl of S.slides)if(sl.notesPath&&e.parts.some(x=>x.path===sl.notesPath))sl.notes=await readNotes(sl);
   if(global)S.deco.clear();
   if(idx<0||e.group)idx=S.cur;
+  rcReset();
+  if(global||e.group)buildThumbs(); else { const sb=$("#thumbs").children[idx]?.querySelector(".slidebox"); if(sb)sb._stale=true } /* 先讓舊縮圖作廢，閱讀模式才不會複製到舊畫面 */
   await goto(idx); updateThumbBadges();
-  if(global||e.group)buildThumbs(); else refreshThumb(idx);
+  if(!(global||e.group))refreshThumb(idx);
   updateUndoUI();
 }
 async function undo(){histFlush(); const e=H.undo.pop(); if(!e){toast("沒有可以還原的步驟");return} H.bytes-=histSize(e); H.redo.push(e); await histApply(e,true)}
@@ -4543,7 +4545,7 @@ async function buildThumbs(){
 }
 /* 折疊中的縮圖是 display:none，量不到尺寸，排出來的版面會是錯的：先跳過，展開後再補 */
 async function thumbPump(){
-  if(thumbPump.run)return; thumbPump.run=true;
+  if(thumbPump.run){thumbPump.again=true;return} thumbPump.run=true; thumbPump.again=false; /* 畫到一半縮圖被重建（例如全部字體、上一步）：舊的這輪會中止，要記得重跑，否則縮圖會一直空白 */
   try{
     const box=$("#thumbs");
     for(let i=0;i<S.slides.length;i++){
@@ -4554,7 +4556,7 @@ async function thumbPump(){
       if(d.classList.contains("secHide")||d.classList.contains("secColl"))continue;
       try{await renderSlide(i,host); host._done=1}catch(e){console.warn("縮圖失敗",i,e)}
     }
-  }finally{thumbPump.run=false}
+  }finally{thumbPump.run=false; if(thumbPump.again){thumbPump.again=false; thumbPump()}}
 }
 function updateThumbBadges(){
   S.sec=sectionsInfo();
@@ -4570,7 +4572,7 @@ function updateThumbBadges(){
   if(!UI.master&&S.sec){ let need=0; [...$("#thumbs").children].forEach(d=>{ if(d.classList.contains("secHide")||d.classList.contains("secColl"))return; const h=d.querySelector(".slidebox"); if(!h)return; if(h._done){ if(h.style.height==="0px"||!h.style.height){ h._fitRetry=1; const el=h.querySelector(".slide"); if(el)el._k=null; fit(h) } } else need=1 }); if(need)thumbPump() }
 }
 async function refreshThumb(i){
-  const host=$("#thumbs").children[i]?.querySelector(".slidebox"); if(host)await renderSlide(i,host);
+  const host=$("#thumbs").children[i]?.querySelector(".slidebox"); if(host){host._stale=true; try{await renderSlide(i,host)}finally{host._stale=false}}
 }
 
 /* 點頁碼 → 輸入頁數跳轉 */
@@ -5815,7 +5817,7 @@ async function ufRegister(){
   _kaiOK=null; _kaiSc.clear(); _kpD.clear();
 }
 async function ufSave(){ try{ await DB.set("userFonts",UF.list.map(u=>({id:u.id,file:u.file,names:u.names,data:u.data}))) }catch(e){toast("字體存不下來："+(e.message||e),4000)} }
-async function ufRefresh(){ await ufRegister(); if(document.body.classList.contains("loaded")){ try{S.deco.clear()}catch(e){} await goto(S.cur); buildThumbs() } }
+async function ufRefresh(){ await ufRegister(); if(document.body.classList.contains("loaded")){ try{S.deco.clear()}catch(e){} rcReset(); buildThumbs(); await goto(S.cur) } }
 function ufRender(){
   const box=$("#fmList"); box.innerHTML="";
   if(!UF.list.length){const d=document.createElement("div"); d.className="empty"; d.textContent="還沒有載入字體。按下面的「加入字體檔」，選擇手機或平板裡的 .ttf／.otf 檔。"; box.appendChild(d); return}
@@ -5900,7 +5902,7 @@ $("#gfOk").onclick=async()=>{
   const zh=$("#gfZh").value,en=$("#gfEn").value; $("#gf").hidden=true;
   if(!zh&&!en){toast("兩個都選「不變」，沒有改動");return}
   toast("套用中…",6000);
-  const n=applyGlobalFont(zh,en); await goto(S.cur); buildThumbs();
+  const n=applyGlobalFont(zh,en); rcReset(); buildThumbs(); await goto(S.cur);
   toast(n?"已套用到全部投影片（可按「上一步」還原）":"沒有需要改的地方",3000);
 };
 $("#imgFile").onchange=async e=>{
@@ -6274,6 +6276,7 @@ function rMiniW(){ const sl=$("#rSlide"); if(!S.slides||!S.slides.length||!docum
 function fitW(host,bw){ const w=S.size.cx/EMU_PT,h=S.size.cy/EMU_PT, k=bw/w, ks=String(k); host.style.width=bw+"px"; host.style.height=(h*k)+"px";
   for(const el of host.children){ if(!el.classList.contains("slide")||el._k===ks)continue; el._k=ks; el.style.transform=`scale(${k})`; el.style.setProperty("--k",k) } }
 /* 閱讀模式：前後頁先在背景排好版、藏起來，翻頁時只要切換顯示，不用當下重新排版 */
+function rcReset(){ try{$("#rMini").replaceChildren()}catch(e){} } /* 內容改了（上一步、全部字體、載入字體）：閱讀模式預先排好的頁面全部作廢 */
 function rcGet(i){ for(const x of $("#rMini").children)if(+x.dataset.ri===i)return x; return null }
 function rcMake(i,bw){ const th=$("#thumbs").children[i], src=th&&th.querySelector(".slidebox"); if(!(src&&src._done&&src.firstElementChild&&!src._stale))return null;
   const c=src.firstElementChild.cloneNode(true); c.dataset.ri=i; c.style.visibility="hidden"; c._k="";
