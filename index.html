@@ -1853,7 +1853,7 @@ const NS = {
 };
 const REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/";
 const EMU_PT = 12700;
-const BUILD="2026-12-21 03:42"; // 打包時間（在「i」說明最下面），用來確認載入的是不是最新版
+const BUILD="2026-12-21 15:02"; // 打包時間（在「i」說明最下面），用來確認載入的是不是最新版
 const store = {get(k,d){try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 /* 教學性質的提示：同一次開啟只出現第一次 */
 const _once=new Set(); function toastOnce(key,msg,ms){ if(_once.has(key))return; _once.add(key); toast(msg,ms) }
@@ -2655,6 +2655,7 @@ const INS_SPECIAL=[
  ["文字",[["T","文字方塊",()=>insTextBox(),`<svg width="44" height="32"><rect x="3" y="5" width="38" height="22" fill="none" stroke="#3b5f94" stroke-dasharray="3 2"/><text x="22" y="22" text-anchor="middle" font-size="15" font-weight="bold" fill="#3b5f94">T</text></svg>`],
    ["num","編號圓圈",()=>insNumCircle(),`<svg width="44" height="32"><circle cx="22" cy="16" r="12" fill="#4472c4"/><text x="22" y="21" text-anchor="middle" font-size="14" font-weight="bold" fill="#fff">1</text></svg>`],
    ["ban","重點橫幅",()=>insBanner(),`<svg width="44" height="32"><rect x="1" y="9" width="42" height="14" fill="#dae3f3"/><rect x="9" y="14" width="26" height="4" fill="#2f5597"/></svg>`],
+   ["pg","頁碼",a=>pageNumAsk(a),`<svg width="44" height="32"><rect x="3" y="4" width="38" height="24" rx="3" fill="#fff" stroke="#3b5f94" stroke-width="1.4"/><text x="34" y="24" text-anchor="end" font-size="13" font-weight="bold" fill="#3b5f94">#</text><rect x="8" y="9" width="18" height="3" fill="#b8c7de"/><rect x="8" y="15" width="12" height="3" fill="#b8c7de"/></svg>`],
    ["cal","說明標註",()=>insCallout(),`<svg width="44" height="32"><path d="M4,3 H40 V21 H18 L11,29 L12,21 H4 Z" fill="#fff" stroke="#4472c4" stroke-width="1.6"/></svg>`]]],
  ["線條與箭頭",[["l","直線",()=>insLine("line"),LINE_ICON("M5,26 L39,6")],["a","箭頭",()=>insLine("arrow"),LINE_ICON("M5,26 L37,7",0,0,1)],["da","雙向箭頭",()=>insLine("darrow"),LINE_ICON("M7,25 L37,7",0,1,1)],
    ["ds","虛線",()=>insLine("dash"),LINE_ICON("M5,26 L39,6",1)],["el","肘形箭頭",()=>insLine("elbow"),LINE_ICON("M4,6 H22 V26 H38",0,0,1)],["cv","曲線箭頭",()=>insLine("curve"),LINE_ICON("M4,6 C22,6 22,26 38,26",0,0,1)]]],
@@ -2692,6 +2693,79 @@ function tableAsk(anchor){
   m.innerHTML=`<div style="font-weight:600;margin-bottom:8px">插入表格</div><label style="display:flex;gap:8px;align-items:center;margin:4px 0">列數 <input type="number" min="1" max="30" value="3" style="width:70px;height:36px;font-size:16px"></label><label style="display:flex;gap:8px;align-items:center;margin:4px 0">欄數 <input type="number" min="1" max="15" value="3" style="width:70px;height:36px;font-size:16px"></label>`;
   const ok=document.createElement("button"); ok.textContent="插入"; ok.style.cssText="margin-top:8px;text-align:center;background:var(--accent);color:#fff"; m.appendChild(ok);
   ok.onclick=()=>{ const [r,c]=[...m.querySelectorAll("input")].map(i=>Math.max(1,Math.min(+i.max,parseInt(i.value)||1))); m.remove(); insTable(r,c) };
+  placeMenu(m,anchor);
+}
+/* ============ 頁碼：插入／編輯／移除 ============ */
+function firstSlideNum(){ const d=presDoc(); const v=d&&parseInt(d.documentElement.getAttribute("firstSlideNum")); return Number.isFinite(v)?v:1 }
+const isNumSp=sp=>[...sp.getElementsByTagNameNS(NS.a,"fld")].some(f=>/^slidenum/i.test(f.getAttribute("type")||""));
+function slideNumSps(doc){ const tree=doc.getElementsByTagNameNS(NS.p,"spTree")[0]; return tree?kids(tree,NS.p,"sp").filter(isNumSp):[] }
+function isTitleSlide(i){ const sl=S.slides[i]; const L=sl.layoutPath&&S.layouts[sl.layoutPath]; const t=L&&L.doc.documentElement.getAttribute("type"); return t?t==="title":i===0 }
+function newGuid(){ return "{"+(crypto.randomUUID?crypto.randomUUID():"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c=>{const r=Math.random()*16|0;return (c==="x"?r:(r&3|8)).toString(16)})).toUpperCase()+"}" }
+function numRunXml(txt){ return txt?`<a:r><a:rPr lang="zh-TW" altLang="en-US"/><a:t>${esc(txt)}</a:t></a:r>`:"" }
+function pageNumXml(i,o,id){
+  const sl=S.slides[i]; const L=sl.layoutPath&&S.layouts[sl.layoutPath];
+  let lph=null; if(L){ lph=kids(path(L.doc.documentElement,"p:cSld","p:spTree"),NS.p,"sp").find(sp=>{const f=phInfo(sp);return f&&f.type==="sldNum"}) }
+  const mph=!lph&&L&&L.masterPath&&S.masters&&S.masters[L.masterPath]; // 版面沒有、母片有時，仍可沿用母片的位置與字型
+  const ph=lph?phInfo(lph):null;
+  let xf="", ppr="";
+  const W=S.size.cx, H=S.size.cy;
+  if((o.pos!=="layout"&&o.pos!=="keep")||(!lph&&!mph)){
+    const w=Math.round(W*0.2), h=Math.round(H*0.065), m=Math.round(W*0.03);
+    const x=o.pos==="left"?m:o.pos==="center"?Math.round((W-w)/2):W-w-m, y=H-h-Math.round(H*0.02);
+    xf=`<a:xfrm><a:off x="${x}" y="${y}"/><a:ext cx="${w}" cy="${h}"/></a:xfrm>`;
+    ppr=`<a:pPr algn="${o.pos==="left"?"l":o.pos==="center"?"ctr":"r"}"/>`;
+  }
+  const phTag=(lph||mph)?`<p:ph type="sldNum" sz="quarter"${ph&&ph.idx!==null?` idx="${ph.idx}"`:' idx="12"'}/>`:"";
+  const noLay=!(lph||mph); const rpr=noLay?`<a:rPr lang="en-US" sz="1200"><a:solidFill><a:srgbClr val="595959"/></a:solidFill></a:rPr>`:`<a:rPr lang="en-US"/>`;
+  const n=i+firstSlideNum();
+  return `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="投影片編號 ${id-1}"/><p:cNvSpPr>${phTag?'<a:spLocks noGrp="1"/>':'<a:spLocks noGrp="1"/>'}</p:cNvSpPr><p:nvPr>${phTag}</p:nvPr></p:nvSpPr><p:spPr>${xf}</p:spPr><p:txBody><a:bodyPr${noLay?' wrap="square" anchor="ctr"':""}/><a:lstStyle/><a:p>${ppr}${numRunXml(o.prefix)}<a:fld id="${newGuid()}" type="slidenum">${rpr}<a:t>${n}</a:t></a:fld>${numRunXml(o.suffix)}</a:p></p:txBody></p:sp>`;
+}
+async function applyPageNum(o){
+  const targets=o.scope==="all"?S.slides.map((_,i)=>i):[S.cur];
+  histFlush(); const pdoc=presDoc();
+  const docs=[...targets.map(i=>[S.slides[i].path,S.slides[i].doc]),["ppt/presentation.xml",pdoc]].filter(x=>x[1]);
+  const before=new Map(docs.map(([pth,d])=>[pth,ser(d)]));
+  let add=0, rem=0; H.lock=true;
+  try{
+    for(const i of targets){
+      const sl=S.slides[i]; const tree=sl.doc.getElementsByTagNameNS(NS.p,"spTree")[0]; if(!tree)continue;
+      const old=slideNumSps(sl.doc); const skip=o.remove||(o.scope==="all"&&o.skipTitle&&isTitleSlide(i));
+      for(const sp of old){ sp.remove(); if(skip)rem++ }
+      if(skip)continue;
+      const wrap=new DOMParser().parseFromString(`<r xmlns:a="${NS.a}" xmlns:p="${NS.p}" xmlns:r="${NS.r}">${pageNumXml(i,o,nextShapeId(sl.doc))}</r>`,"application/xml");
+      if(wrap.getElementsByTagName("parsererror").length){toast("頁碼建立失敗");return}
+      const node=sl.doc.importNode(wrap.documentElement.firstElementChild,true);
+      const oldX=old[0]&&path(old[0],"p:spPr","a:xfrm"); if(oldX&&o.pos==="keep"){ const sp=kid(node,NS.p,"spPr"); sp.innerHTML=""; sp.appendChild(sl.doc.importNode(oldX,true)) } // 保留使用者拖動過的位置、大小
+      const ext=kids(tree,NS.p,"extLst")[0]; tree.insertBefore(node,ext||null); add++;
+    }
+    if(pdoc){ if(o.first!==1)pdoc.documentElement.setAttribute("firstSlideNum",String(o.first)); else pdoc.documentElement.removeAttribute("firstSlideNum") }
+    const parts=[]; for(const [pth,d] of docs){const a=ser(d); if(a!==before.get(pth)){parts.push({path:pth,before:before.get(pth),after:a}); H.snap.set(pth,a); markDirty(pth)}}
+    if(parts.length){histPush({t:Date.now(),group:true,parts}); H.redo=[]; updateUndoUI()} // 整批只算一步，按一次上一步就全部還原
+  }finally{H.lock=false}
+  await buildThumbs(); await goto(S.cur);
+  toast(o.remove?(rem?"已移除頁碼":"這裡沒有頁碼"):`已設定頁碼（${add} 頁）`);
+}
+function pageNumAsk(anchor){
+  const cur=slideNumSps(S.slides[S.cur].doc)[0]; let pre="", suf="";
+  if(cur){ const p=cur.getElementsByTagNameNS(NS.a,"p")[0]; if(p){ let seen=false; for(const c of p.children){ if(c.localName==="fld")seen=true; else if(c.localName==="r"){const t=(kid(c,NS.a,"t")||{}).textContent||""; if(seen)suf+=t; else pre+=t} } } }
+  const any=S.slides.some(sl=>slideNumSps(sl.doc).length);
+  const FMT=[["","","1、2、3"],["第 "," 頁","第 1 頁"],["- "," -","- 1 -"],["Page ","","Page 1"]];
+  let fi=FMT.findIndex(f=>f[0]===pre&&f[1]===suf); const custom=fi<0; if(custom)fi=FMT.length;
+  const m=document.createElement("div"); m.className="pgMenu"; m.style.cssText+=";padding:12px;min-width:240px";
+  const row="display:flex;gap:8px;align-items:center;margin:6px 0", inp="height:36px;font-size:16px;box-sizing:border-box";
+  m.innerHTML=`<div style="font-weight:600;margin-bottom:6px">${cur?"編輯頁碼":"插入頁碼"}</div>
+  <div style="${row}"><label><input type="radio" name="pnsc" value="all" ${S.slides.length>1?"checked":""}> 全部頁面</label><label style="margin-left:10px"><input type="radio" name="pnsc" value="one" ${S.slides.length>1?"":"checked"}> 這一頁</label></div>
+  <label style="${row}"><input type="checkbox" id="pnSkip" ${any&&!isTitleSlide(0)?"":"checked"}> 標題頁不顯示</label>
+  <div style="${row}">樣式 <select id="pnFmt" style="${inp}">${FMT.map((f,k)=>`<option value="${k}">${f[2]}</option>`).join("")}${custom?`<option value="${FMT.length}">目前的樣式</option>`:""}</select></div>
+  <div style="${row}">封面為第 <input id="pnFirst" type="number" min="0" max="9999" value="${firstSlideNum()}" style="width:70px;${inp}"> 頁</div>
+  <div style="${row}">位置 <select id="pnPos" style="${inp}"><option value="layout">預設</option><option value="right">右下</option><option value="center">中下</option><option value="left">左下</option>${cur?'<option value="keep">不變</option>':""}</select></div>
+  <div style="display:flex;gap:8px;margin-top:8px"><button id="pnOk" style="flex:1;background:var(--accent);color:#fff;text-align:center">套用</button>${any?'<button id="pnDel" style="flex:1;text-align:center">移除</button>':""}</div>`;
+  m.querySelector("#pnFmt").value=String(fi);
+  if(cur)m.querySelector("#pnPos").value="keep";
+  const get=rm=>{const k=+m.querySelector("#pnFmt").value, f=k<FMT.length?FMT[k]:[pre,suf]; const n=parseInt(m.querySelector("#pnFirst").value);
+    return {scope:m.querySelector('input[name=pnsc]:checked').value,skipTitle:m.querySelector("#pnSkip").checked,prefix:f[0],suffix:f[1],first:Number.isFinite(n)?Math.max(0,Math.min(9999,n)):1,pos:m.querySelector("#pnPos").value,remove:rm}};
+  m.querySelector("#pnOk").onclick=()=>{const o=get(false); if(!o)return; m.remove(); applyPageNum(o)};
+  const d=m.querySelector("#pnDel"); if(d)d.onclick=()=>{const o=get(true); m.remove(); applyPageNum(o)};
   placeMenu(m,anchor);
 }
 function placeMenu(m,anchor){
@@ -4235,6 +4309,7 @@ function renderText(box,sp,tx,slideObj,inh){
       if(isMathEl(r)){const sp=document.createElement("span"); sp.innerHTML=ommlHtml(r); sp.style.fontFamily='"Cambria Math","Times New Roman","Liberation Serif",TinosEmb,serif'; sp.style.whiteSpace=wrap?"pre-wrap":"pre"; sp.dataset.base=sizeOf(firstRPr); sp.style.fontSize=(sizeOf(firstRPr)*fscale)+"px"; div.appendChild(sp); continue}
       const rPr=kid(r,NS.a,"rPr"); const t=kid(r,NS.a,"t"); const span=document.createElement("span");
       span.textContent=t?t.textContent:"";
+      if(r.localName==="fld"&&/^slidenum/i.test(r.getAttribute("type")||"")){const si=S.slides.indexOf(slideObj); if(si>=0)span.textContent=String(si+firstSlideNum())} // 頁碼欄位：依目前順序計算，換順序、增刪頁都會跟著變
       {const sy=rPr&&kid(rPr,NS.a,"sym"); const sf=sy&&(sy.getAttribute("typeface")||"").toLowerCase(); // 符號字型的文字（Wingdings 等，字元在 U+F0xx）改成對應的 Unicode 符號
         if(sf&&sf in DING&&/[\uF020-\uF0FF]/.test(span.textContent)){span.textContent=span.textContent.replace(/[\uF020-\uF0FF]/g,c=>DING[sf][c.charCodeAt(0)&0xFF]||"•"); if(sf!=="symbol")span.style.fontWeight="700"}}
       span.style.whiteSpace=wrap?"pre-wrap":"pre";
