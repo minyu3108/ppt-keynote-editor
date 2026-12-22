@@ -1875,7 +1875,7 @@ const NS = {
 };
 const REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/";
 const EMU_PT = 12700;
-const BUILD="2026-12-21 20:04"; // 打包時間（在「i」說明最下面），用來確認載入的是不是最新版
+const BUILD="2026-12-22 16:11"; // 打包時間（在「i」說明最下面），用來確認載入的是不是最新版
 const store = {get(k,d){try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 /* 教學性質的提示：同一次開啟只出現第一次 */
 const _once=new Set(); function toastOnce(key,msg,ms){ if(_once.has(key))return; _once.add(key); toast(msg,ms) }
@@ -1927,7 +1927,9 @@ async function openPptx(buf,name,id,draft){
     for(const [pth,ab] of Object.entries(draft.files||{}))zip.file(pth,ab);
     for(const [pth,str] of Object.entries(draft.parts||{}))zip.file(pth,str);
   }
+  const oldZip=S.zip;
   Object.assign(S,{zip,name,docId:id||null,origNames,_fc:new Map(Object.entries(draft&&draft.files||{})),lastDl:draft&&draft.dl||0,xml:new Map(),dirty:new Set(draft?Object.keys(draft.parts||{}):[]),changed:!!draft,slides:[],cur:0,imgCache:new Map(),imgP:new Map(),deco:new Map()});
+  if(oldZip!==zip&&!batchBusy)freeZip(oldZip); // 批量轉換是借用狀態，正在編輯的那份不能清
   const pres=await loadXml("ppt/presentation.xml");
   {const dr=pres&&pres.getElementsByTagNameNS(NS.a,"defaultTextStyle")[0]; const l1=dr&&kid(dr,NS.a,"lvl1pPr"); const dd=l1&&kid(l1,NS.a,"defRPr"); S.defSzPres=dd&&dd.getAttribute("sz")?+dd.getAttribute("sz")/100:18}
   if(!pres)throw new Error("找不到 ppt/presentation.xml，這可能不是有效的 .pptx");
@@ -3636,23 +3638,25 @@ async function tiffToBlob(buf){
   cx.putImageData(new ImageData(new Uint8ClampedArray(rgba.buffer,rgba.byteOffset,w*h*4),w,h),0,0);
   return await new Promise(r=>cv.toBlob(r,"image/png"));
 }
-const BLOBS=new Map(); function mkUrl(b){const u=URL.createObjectURL(b); BLOBS.set(u,b); return u} // 記下網址對應的 Blob：匯出 PDF 時直接取用，不必 fetch（本機開啟的 file:// 頁面 fetch blob 網址可能失敗，圖就會全部消失）
-async function loadImage(path){
-  const f=S.zip.file(path); if(!f)return null;
+const BLOBS=new Map(), BOWN=new Map(), ZDEAD=new WeakSet(); /* BOWN：每個圖片網址屬於哪一份簡報；ZDEAD：已經關掉的簡報 */
+function freeZip(z){ if(!z)return; ZDEAD.add(z); for(const [u,o] of BOWN)if(o===z){URL.revokeObjectURL(u); BLOBS.delete(u); BOWN.delete(u)} } // 換檔、批量轉完一份後，釋放那份簡報的圖片
+function mkUrl(b,z){ if(ZDEAD.has(z))return null; const u=URL.createObjectURL(b); BLOBS.set(u,b); BOWN.set(u,z); return u} // 記下網址對應的 Blob：匯出 PDF 時直接取用，不必 fetch（本機開啟的 file:// 頁面 fetch blob 網址可能失敗，圖就會全部消失）
+async function loadImage(path,zip){
+  if(ZDEAD.has(zip))return null; const f=zip.file(path); if(!f)return null;
   const ext=path.split(".").pop().toLowerCase();
-  if(ext==="wmf"){try{const bl=await wmfToBlob(await f.async("arraybuffer"));return bl?mkUrl(bl):null}catch(e){console.warn("WMF 轉換失敗",path,e);return null}}
-  if(ext==="tif"||ext==="tiff"){try{const bl=await tiffToBlob(await f.async("arraybuffer"));return bl?mkUrl(await shrinkBlob(bl,"image/png")):null}catch(e){console.warn("TIFF 轉換失敗",path,e);return null}}
+  if(ext==="wmf"){try{const bl=await wmfToBlob(await f.async("arraybuffer"));return bl?mkUrl(bl,zip):null}catch(e){console.warn("WMF 轉換失敗",path,e);return null}}
+  if(ext==="tif"||ext==="tiff"){try{const bl=await tiffToBlob(await f.async("arraybuffer"));return bl?mkUrl(await shrinkBlob(bl,"image/png"),zip):null}catch(e){console.warn("TIFF 轉換失敗",path,e);return null}}
   const mime={png:"image/png",jpg:"image/jpeg",jpeg:"image/jpeg",gif:"image/gif",svg:"image/svg+xml",bmp:"image/bmp",webp:"image/webp"}[ext];
   if(!mime)return null;
   let b=await fileBlob(f); b=new Blob([b],{type:mime}); b=await shrinkBlob(b,mime);
-  return mkUrl(b);
+  return mkUrl(b,zip);
 }
 function imageUrl(path,level){ // level: "hi" | "mid" | 預設 lo
   if(S.imgCache.has(path))return Promise.resolve(S.imgCache.get(path));
   let e=S.imgP.get(path);
-  const zip=S.zip;
+  const zip=S.zip, cache=S.imgCache, imgP=S.imgP; /* 記住是哪一份簡報要的圖：排隊期間換了檔，也不會讀到別份的圖 */
   if(!e){
-    const task={job:async()=>{const u=await loadImage(path); if(S.zip===zip)S.imgCache.set(path,u); S.imgP.delete(path); return u},lv:"lo"};
+    const task={job:async()=>{const u=await loadImage(path,zip); cache.set(path,u); imgP.delete(path); return u},lv:"lo"};
     e={task,p:new Promise((res,rej)=>{task.res=res;task.rej=rej})};
     S.imgP.set(path,e); IQ.lo.push(task); iqPump();
   }
@@ -4549,10 +4553,10 @@ async function thumbPump(){
   try{
     const box=$("#thumbs");
     for(let i=0;i<S.slides.length;i++){
-      const d=box.children[i], host=d&&d.querySelector(".slidebox"); if(!host)return;
+      if(batchBusy)return; const d=box.children[i], host=d&&d.querySelector(".slidebox"); if(!host)return;
       if(host.firstElementChild&&host._done)continue;
       if(d.classList.contains("secHide")||d.classList.contains("secColl"))continue;
-      await idleGate(); if(!host.isConnected)return;
+      await idleGate(); if(!host.isConnected||batchBusy)return;
       if(d.classList.contains("secHide")||d.classList.contains("secColl"))continue;
       try{await renderSlide(i,host); host._done=1}catch(e){console.warn("縮圖失敗",i,e)}
     }
@@ -5716,6 +5720,7 @@ async function exportPdfFile(){
 let batchBusy=false;
 async function batchPdf(files){
   if(batchBusy||!files.length)return; batchBusy=true;
+  const thLeft=[...document.querySelectorAll("#thumbs .slidebox")].some(h=>!h._done); // 縮圖還沒畫完：先停下，轉完再重畫
   // 轉檔會借用目前的簡報狀態；先備份，結束後還原，正在編輯的簡報不受影響
   const bakS=Object.assign({},S), bakH=Object.assign({},H);
   const out=[], fails=[];
@@ -5739,6 +5744,7 @@ async function batchPdf(files){
         const blob=await makePdfBlob(`(${k+1}/${files.length}) ${f.name.slice(0,18)}`);
         out.push({name:f.name.replace(/\.pptx$/i,"")+".pdf",blob});
       }catch(e){console.error(e);fails.push(f.name+"（"+(e.message||e)+"）")}
+      finally{ if(S.zip!==bakS.zip)freeZip(S.zip) }
     }
   }finally{
     for(const key of Object.keys(S))if(!(key in bakS))delete S[key];
@@ -5753,7 +5759,7 @@ async function batchPdf(files){
     for(const o of out){let n=o.name,c=1;while(used.has(n))n=o.name.replace(/\.pdf$/,`(${++c}).pdf`);used.add(n);z.file(n,o.blob,{compression:"STORE"})}
     saveBlob(await z.generateAsync({type:"blob"}),"批量轉PDF.zip");
   }
-  if(S.slides&&S.slides.length)try{await goto(S.cur)}catch(e){}
+  if(S.slides&&S.slides.length)try{if(thLeft)buildThumbs(); await goto(S.cur)}catch(e){}
   toast(`完成：成功 ${out.length} 個`+(fails.length?`，失敗 ${fails.length} 個：`+fails.join("、"):""),fails.length?9000:4000);
 }
 window.addEventListener("afterprint",()=>{document.getElementById("printRoot")?.remove();document.getElementById("printStyle")?.remove()});
