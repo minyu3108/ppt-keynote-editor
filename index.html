@@ -136,6 +136,15 @@ html,body{touch-action:pan-x pan-y}
 body.hasSel #selBar{display:flex} body.hasSel #btnPv,body.hasSel #btnIns,body.hasSel #btnPage{display:none}
 @media (max-width:420px){#selBar .sb{padding:0 9px}#nav .pos{min-width:52px}}
 .pos{cursor:pointer}.pos input{width:3.2em;font:inherit;text-align:center;color:var(--text);background:var(--bg);border:1px solid var(--sub);border-radius:6px;padding:2px 0}
+#numPad{position:fixed;z-index:9500;width:272px;box-sizing:border-box;padding:8px;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.22);touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#numPad[hidden]{display:none} #numPad.thru{pointer-events:none} input.kpOn{outline:2px solid var(--accent)!important;outline-offset:-1px;caret-color:transparent}
+#numPad.sheet{left:0;right:0;bottom:0;width:auto;border-radius:12px 12px 0 0;border-width:1px 0 0;padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+#numPad .kv{display:flex;align-items:center;justify-content:space-between;gap:10px;height:32px;padding:0 6px 4px}
+#numPad .kv span{font-size:13px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#numPad .kv b{font-size:20px;font-weight:600;border-radius:4px;padding:0 4px;font-variant-numeric:tabular-nums} #numPad .kv b.sel{background:color-mix(in srgb,var(--accent) 24%,transparent)}
+#numPad .kk{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+#numPad button{height:44px;border:0;border-radius:8px;background:var(--bg);color:var(--text);font-size:19px;padding:0} #numPad button:nth-child(4n){font-size:14px} #numPad [data-k=bk]{font-size:19px!important}
+#numPad button.dn{filter:brightness(.88)} #numPad button:disabled{opacity:.3} #numPad [data-k=ok]{background:var(--accent);color:#fff}
 #side{flex:1;min-width:300px;max-width:560px;display:flex;flex-direction:column;background:var(--panel);border-left:1px solid var(--line);min-height:0}
 #eDiv{flex:none;width:16px;cursor:col-resize;touch-action:none;display:flex;align-items:center;justify-content:center;background:var(--panel);border-left:1px solid var(--line);user-select:none}
 #eDiv i{display:block;width:5px;height:44px;border-radius:3px;background:var(--sub);opacity:.6}
@@ -1875,7 +1884,7 @@ const NS = {
 };
 const REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/";
 const EMU_PT = 12700;
-const BUILD="2026-12-23 09:05"; // 打包時間（在「i」說明最下面），用來確認載入的是不是最新版
+const BUILD="2026-12-23 11:09"; // 打包時間（在「i」說明最下面），用來確認載入的是不是最新版
 const store = {get(k,d){try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 /* 教學性質的提示：同一次開啟只出現第一次 */
 const _once=new Set(); function toastOnce(key,msg,ms){ if(_once.has(key))return; _once.add(key); toast(msg,ms) }
@@ -4579,11 +4588,64 @@ async function refreshThumb(i){
   const host=$("#thumbs").children[i]?.querySelector(".slidebox"); if(host){host._stale=true; try{await renderSlide(i,host)}finally{host._stale=false}}
 }
 
+/* ============ 內建數字鍵盤：用手指或觸控筆點數字欄位時，不叫出系統鍵盤，畫面就不會跟著跳 ============ */
+const KP={el:null,down:false,buf:"",start:"",fresh:false,touch:false,timer:0};
+const kpIs=el=>!!el&&el.tagName==="INPUT"&&!el.disabled&&(!el.readOnly||el.dataset.kpr)&&(el.type==="number"||(el.type==="text"&&/^(decimal|numeric)$/.test(el.dataset.kp||el.inputMode)));
+const kpArm=el=>{ if(!kpIs(el))return; if(!KP.touch)return kpOff(el); // 用滑鼠：恢復成一般欄位
+  if(!el.dataset.kp)el.dataset.kp=el.inputMode||"auto"; el.inputMode="none"; el.dataset.kpr="1"; el.readOnly=true }; // 唯讀欄位一定不會叫出系統鍵盤（有些瀏覽器不理 inputmode=none），要在取得焦點之前設定
+const kpOff=el=>{ if(el.dataset.kpr){ delete el.dataset.kpr; el.readOnly=false; const m=el.dataset.kp; el.inputMode=/^(decimal|numeric)$/.test(m)?m:"" } };
+const kpAll=root=>[...root.querySelectorAll("input")].filter(e=>kpIs(e)&&e.getClientRects().length);
+{
+  const pad=document.createElement("div"); pad.id="numPad"; pad.hidden=true; document.body.appendChild(pad);
+  const K=[["7","7"],["8","8"],["9","9"],["⌫","bk"],["4","4"],["5","5"],["6","6"],["清除","clr"],["1","1"],["2","2"],["3","3"],["下一格","next"],["±","neg"],["0","0"],[".","dot"],["完成","ok"]];
+  pad.innerHTML='<div class="kv"><span></span><b></b></div><div class="kk">'+K.map(k=>`<button type="button" tabindex="-1" data-k="${k[1]}">${k[0]}</button>`).join("")+"</div>";
+  const lab=pad.querySelector(".kv span"), val=pad.querySelector(".kv b"), key=k=>pad.querySelector(`[data-k="${k}"]`);
+  const nameOf=el=>{ const tr=el.closest("tr"); if(tr){ const tx=c=>{const i=c&&c.querySelector("input"); return ((i?i.value:c&&c.textContent)||"").trim()}, h=tr.closest("table").rows[0]; return [tx(tr.cells[0]),h!==tr&&tx(h.cells[el.closest("td").cellIndex])].filter(Boolean).join("・") }
+    if(el.title)return el.title; const sr=el.closest(".shpRow"); if(sr){ const p=sr.firstElementChild.textContent.split("／"); const n=p[[...el.parentElement.children].indexOf(el)]||p[0], u=/（[^）]*）/.exec(sr.firstElementChild.textContent); return n+(u&&!n.includes("（")?u[0]:"") } // 一列有兩格，名稱用「／」分開
+    const own=n=>[...n.childNodes].filter(x=>x!==el&&!(x.contains&&x.contains(el))).map(x=>x.textContent).join(" ").replace(/\s+/g," ").trim();
+    let t=""; for(let n=el.parentElement,i=0;n&&i<2&&!t;n=n.parentElement,i++)t=own(n); return t.length<=14?t:"" };
+  const draw=()=>{ val.textContent=KP.buf||"\u00a0"; val.classList.toggle("sel",KP.fresh&&!!KP.buf) };
+  const put=()=>{ const el=KP.el, v=KP.buf; if(v===""||isFinite(+v)){ el.value=v.replace(/\.$/,""); el.dispatchEvent(new Event("input",{bubbles:true})) } draw() };
+  const commit=()=>{ const el=KP.el; if(!el)return; if(el.value===""&&el.type==="number"&&!el.placeholder)el.value=KP.start; // 清空又沒填：還原
+    if(el.value!==KP.start){ KP.start=el.value; el.dispatchEvent(new Event("change",{bubbles:true})) } };
+  const hide=()=>{ if(KP.el){KP.el.classList.remove("kpOn"); kpOff(KP.el)} KP.el=null; pad.hidden=true; clearInterval(KP.timer) };
+  const place=()=>{ const el=KP.el; pad.style.cssText=""; pad.classList.toggle("sheet",mvPhone()); if(mvPhone())return; // 手機：固定在最下方；平板：浮在欄位旁邊，不蓋住欄位
+    const r=el.getBoundingClientRect(), w=pad.offsetWidth, h=pad.offsetHeight; let y=r.bottom+8, x=r.left+r.width/2-w/2;
+    if(y+h>innerHeight-8)y=r.top-h-8; if(y<8){ y=Math.max(8,Math.min(innerHeight-h-8,r.top+r.height/2-h/2)); x=r.left-w-8; if(x<8)x=r.right+8 }
+    pad.style.left=Math.max(8,Math.min(innerWidth-w-8,x))+"px"; pad.style.top=y+"px" };
+  const group=el=>{ const tb=el.closest("table"); if(tb)return kpAll(tb); for(let n=el.parentElement;n&&n!==document.body&&n.id!=="side";n=n.parentElement){ const a=kpAll(n); if(a.length>1)return a } return [el] };
+  const show=el=>{ if(KP.el&&KP.el!==el)hide(); KP.el=el; KP.buf=KP.start=el.value; KP.fresh=true; lab.textContent=nameOf(el);
+    const whole=el.dataset.kp==="numeric"||(el.dataset.kp==="auto"&&el.step!=="any"&&Number.isInteger(+(el.step||1)));
+    key("dot").disabled=whole; key("neg").disabled=el.min!==""&&+el.min>=0; const g=group(el); key("next").disabled=g.indexOf(el)>=g.length-1;
+    pad.hidden=false; pad.classList.toggle("thru",!!KP.down); place(); el.classList.add("kpOn"); draw(); // thru：點欄位的那一下還沒放開，先讓它穿過鍵盤
+   
+    clearInterval(KP.timer); KP.timer=setInterval(()=>{ if(KP.el&&(!KP.el.isConnected||document.activeElement!==KP.el))hide() },250) }; // 面板重畫、欄位不見時一起收起
+  const press=k=>{ const el=KP.el; if(!el)return;
+    if(k==="ok"){ el.blur(); if(KP.el===el){commit();hide()} return }
+    if(k==="next"){ const g=group(el), nx=g[g.indexOf(el)+1], all=kpAll(document), at=all.indexOf(nx); commit(); if(!nx)return;
+      const go=()=>{ const t=nx.isConnected?nx:kpAll(document)[at]; if(t){kpArm(t); t.focus()} }; if(nx.isConnected)go(); setTimeout(()=>{ if(!nx.isConnected&&!KP.el)go() },300); return }
+    let b=KP.fresh?"":KP.buf;
+    if(k==="bk")b=KP.fresh?"":KP.buf.slice(0,-1); else if(k==="clr")b=""; else if(k==="neg"){ b=KP.buf; b=b[0]==="-"?b.slice(1):"-"+b }
+    else if(k==="dot"){ if(b.includes("."))return; b=(b===""||b==="-"?b+"0":b)+"." } else { if(b.replace(/\D/g,"").length>=12)return; b=(b==="0"?"":b==="-0"?"-":b)+k }
+    KP.buf=b; KP.fresh=false; put() };
+  // 按鍵在最外層就處理完，不傳給「點外面就關閉選單」等處理，欄位也不會失去焦點
+  for(const t of ["pointerdown","mousedown","mouseup","pointerup","touchstart","touchend","click"])addEventListener(t,e=>{ if(!pad.contains(e.target))return;
+    e.stopImmediatePropagation(); if(e.cancelable&&/down$|click/.test(t))e.preventDefault(); /* touchend 不能擋，否則不會有 click */ const b=e.target.closest("button"); if(!b||b.disabled)return; const late=/^(ok|next)$/.test(b.dataset.k); // 完成、下一格會讓鍵盤消失或移動，等手指放開再做，才不會點到底下的東西
+    if(t==="pointerdown"){ b.classList.add("dn"); setTimeout(()=>b.classList.remove("dn"),110) } if(t===(late?"click":"pointerdown"))press(b.dataset.k) },{capture:true,passive:false});
+  addEventListener("click",()=>pad.classList.remove("thru"),true);
+  addEventListener("pointerdown",e=>{ KP.down=true; setTimeout(()=>{KP.down=false; pad.classList.remove("thru")},400); KP.touch=e.pointerType!=="mouse"; const l=e.target.closest&&e.target.closest("label"); kpArm(e.target); if(l&&l.control)kpArm(l.control) },true);
+  document.addEventListener("focusin",e=>{ if(KP.touch&&kpIs(e.target)){ kpArm(e.target); if(KP.el!==e.target)show(e.target) } });
+  document.addEventListener("focusout",e=>{ if(KP.el&&e.target===KP.el){ commit(); hide() } },true);
+  addEventListener("keydown",e=>{ if(!KP.el||e.target!==KP.el||e.ctrlKey||e.metaKey||e.altKey)return; // 外接鍵盤照樣能打
+    const m={Backspace:"bk",Delete:"clr",Enter:"ok",Tab:"next","-":"neg",".":"dot"}[e.key]||(/^\d$/.test(e.key)?e.key:""); if(!m)return; const b=key(m); if(m==="next"&&b.disabled)return;
+    e.preventDefault(); e.stopImmediatePropagation(); if(!b.disabled)press(m) },true);
+  addEventListener("resize",()=>{ if(KP.el)place() });
+}
 /* 點頁碼 → 輸入頁數跳轉 */
 function pageJump(el){
   if(!S.slides||!S.slides.length||el.querySelector("input"))return;
   const total=S.slides.length, old=el.textContent, inp=document.createElement("input");
-  inp.type="number"; inp.min=1; inp.max=total; inp.inputMode="numeric"; inp.value=S.cur+1; el.textContent=""; el.appendChild(inp); inp.focus(); inp.select();
+  inp.type="number"; inp.min=1; inp.max=total; inp.inputMode="numeric"; inp.title=`第幾頁（1–${total}）`; inp.value=S.cur+1; el.textContent=""; el.appendChild(inp); kpArm(inp); inp.focus(); inp.select();
   let done=false;
   const end=go=>{ if(done)return; done=true; const n=parseInt(inp.value,10); el.textContent=old; if(go&&n>=1)goto(Math.min(total,n)-1) };
   inp.addEventListener("keydown",e=>{ if(e.key==="Enter"){e.preventDefault();end(true)} else if(e.key==="Escape")end(false); e.stopPropagation() });
