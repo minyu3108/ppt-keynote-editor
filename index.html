@@ -1884,7 +1884,7 @@ const NS = {
 };
 const REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/";
 const EMU_PT = 12700;
-const BUILD="2026-12-23 11:09"; // 打包時間（在「i」說明最下面），用來確認載入的是不是最新版
+const BUILD="2026-12-27 17:50"; // 打包時間（在「i」說明最下面），用來確認載入的是不是最新版
 const store = {get(k,d){try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 /* 教學性質的提示：同一次開啟只出現第一次 */
 const _once=new Set(); function toastOnce(key,msg,ms){ if(_once.has(key))return; _once.add(key); toast(msg,ms) }
@@ -2046,6 +2046,27 @@ function notesBodyShape(doc){
 
 /* ---- 行內數學式（PowerPoint 2010 以後的「公式」，a14:m / m:oMath）：轉成簡單的文字＋上下標 ---- */
 const escH=t=>String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+/* 沒有 Cambria Math 的裝置：數學斜體字母（U+1D400 起的特殊字元）會退回很不像的字型，改用一般字母加斜體／粗體 */
+let _camOK=null;
+function cambriaOK(){ if(_camOK===null){ try{ const c=document.createElement("canvas").getContext("2d"), w=f=>{c.font="40px "+f; return c.measureText("\u{1D44E}\u{1D44F}Wg\u2211").width}; _camOK=w('"Cambria Math",monospace')!==w("monospace") }catch(e){_camOK=true} } return _camOK }
+/* 公式排版：上下標不撐高行距、同時有上下標時疊在一起、運算符號兩側留空（只用樣式，不改文字內容） */
+function mathLayout(el){
+  for(const x of el.querySelectorAll("sub,sup")){ const up=x.localName==="sup"; if(x.parentNode.dataset&&x.parentNode.dataset.mss)x.style.cssText=`order:${up?0:1};font-size:1em;line-height:1.05;vertical-align:baseline;white-space:nowrap`; else x.style.cssText=`font-size:.7em;line-height:0;vertical-align:${up?".5em":"-.25em"}` }
+  for(const x of el.querySelectorAll("[data-mss]"))x.style.cssText="display:inline-flex;flex-direction:column;font-size:.7em;line-height:1;vertical-align:.62em;margin:-.5em 0;text-indent:0;text-align:left";
+  const tw=document.createTreeWalker(el,NodeFilter.SHOW_TEXT), ns=[]; for(let n;n=tw.nextNode();)if(!n.parentNode.closest("sub,sup"))ns.push(n);
+  let prev=""; for(const n of ns){ const parts=n.nodeValue.split(/([=+\u2212<>≤≥≠∈∉⊆⊂×⊗⨂⊕±≈→∪∩])/); if(parts.length<2){prev=n.nodeValue.trim().slice(-1)||prev;continue}
+    const fr=document.createDocumentFragment(); parts.forEach((t,i)=>{ if(!t)return; if(i%2){ const sp=document.createElement("span"); sp.textContent=t; sp.style.fontStyle="normal"; if(prev&&!/[(\[{,=+\u2212<>]/.test(prev)&&!/\s$/.test(fr.textContent)&&!/^\s/.test(parts[i+1]||""))sp.style.margin="0 .22em"; fr.appendChild(sp) } else fr.appendChild(document.createTextNode(t)); prev=t.trim().slice(-1)||prev }); n.replaceWith(fr) } }
+function mathLetters(el){ mathLayout(el); if(cambriaOK())return; const B=[[0x1D400,1,0],[0x1D434,0,1],[0x1D468,1,1]], G=[[0x1D6A8,1,0],[0x1D6E2,0,1],[0x1D71C,1,1]];
+  const map=cp=>{ if(cp===0x210E)return ["h",0,1]; for(const [s,b,i] of B)if(cp>=s&&cp<s+52)return [String.fromCharCode(cp-s<26?65+cp-s:71+cp-s),b,i]; for(const [s,b,i] of G){ if(cp>=s&&cp<s+25)return [String.fromCharCode(0x391+cp-s),b,i]; if(cp>=s+26&&cp<s+51)return [String.fromCharCode(0x3B1+cp-s-26),b,i] } if(cp>=0x1D7CE&&cp<0x1D7D8)return [String.fromCharCode(48+cp-0x1D7CE),1,0]; return null };
+  const tw=document.createTreeWalker(el,NodeFilter.SHOW_TEXT), ns=[]; for(let n;n=tw.nextNode();)ns.push(n);
+  for(const n of ns){ const fr=document.createDocumentFragment(); let cur=null, ck="";
+    for(const ch of n.nodeValue){ const m=map(ch.codePointAt(0)), up=!m&&/[0-9()\[\]{}=+\u2212<>|,.;:·×⋅∗*\/]/.test(ch), key=m?m[1]+"-"+m[2]:(up?"up":""); // 數字、括號、運算符號在公式裡是正體
+      if(!cur||key!==ck){ cur=document.createElement("span"); ck=key; if(m){cur.style.fontStyle=m[2]?"italic":"normal"; if(m[1])cur.style.fontWeight="700"} else if(up)cur.style.fontStyle="normal"; fr.appendChild(cur) }
+      cur.textContent+=m?m[0]:ch }
+    n.replaceWith(fr) } }
+/* PowerPoint 不讓中文後面的破折號「—」出現在行首，會連前一個字一起移到下一行；用看不見的 U+2060 黏住 */
+const CJK_END=/[\u3400-\u9FFF\u3000-\u303F\uFF00-\uFFEF]$/;
+const dashKeep=(t,prev)=>t.includes("\u2014")?t.replace(/\u2014+/g,(m,i)=>CJK_END.test(i?t.slice(0,i):prev||"")?[...m].map(c=>"\u2060"+c).join(""):m):t;
 function ommlHtml(n){
   let out="";
   for(const c of n.children){
@@ -2055,7 +2076,7 @@ function ommlHtml(n){
     if(t==="r"){const tx=[...c.getElementsByTagNameNS(NS.m,"t")].map(x=>x.textContent).join("").replace(/\u2217/g,"*"); const sty=c.getElementsByTagNameNS(NS.m,"sty")[0]; const plain=sty&&sty.getAttributeNS(NS.m,"val")==="p"; out+=plain?escH(tx):`<i>${escH(tx)}</i>`}
     else if(t==="sSub")out+=sub("e")+`<sub>${sub("sub")}</sub>`;
     else if(t==="sSup")out+=sub("e")+`<sup>${sub("sup")}</sup>`;
-    else if(t==="sSubSup")out+=sub("e")+`<sub>${sub("sub")}</sub><sup>${sub("sup")}</sup>`;
+    else if(t==="sSubSup")out+=sub("e")+`<span data-mss="1"><sub>${sub("sub")}</sub><sup>${sub("sup")}</sup></span>`;
     else if(t==="f")out+=`(${sub("num")})/(${sub("den")})`;
     else if(t==="rad")out+=`√(${sub("e")})`;
     else if(t==="d"){const pr=k("dPr"); const g=nm=>{const e=pr&&[...pr.children].find(x=>x.localName===nm);return e?e.getAttributeNS(NS.m,"val"):null};
@@ -3251,7 +3272,7 @@ function shiftIndent(ta,delta){
 function applyScale(box,s,lr){
   const inner=box.firstElementChild; if(!inner)return;
   inner.querySelectorAll("[data-base]").forEach(e=>{e.style.fontSize=(+e.dataset.base*s)+"px"});
-  inner.querySelectorAll("[data-lh]").forEach(d=>{d.style.lineHeight=d.dataset.lpx?(+d.dataset.lpx*s*(1-lr)).toFixed(2)+"px":(+d.dataset.lh*(1-lr)).toFixed(3); if(d.dataset.mt)d.style.marginTop=(+d.dataset.mt*s)+"px"; if(d.dataset.mb)d.style.marginBottom=(+d.dataset.mb*s)+"px"});
+  inner.querySelectorAll("[data-lh]").forEach(d=>{d.style.lineHeight=d.dataset.lpx?(+d.dataset.lpx*s*(1-lr)).toFixed(2)+"px":(+d.dataset.lh*(1-lr)).toFixed(3); if(d.dataset.mt)d.style.marginTop=(+d.dataset.mt*s)+"px"; if(d.dataset.mb)d.style.marginBottom=(+d.dataset.mb*s)+"px"; if(d.dataset.tp)d.style.top=(+d.dataset.tp*s).toFixed(2)+"px"});
 }
 
 /* 標點懸掛（hangingPunct）：行尾的標點可以掛在文字框右緣外面，所以「單字本體」放得下就不該換行 */
@@ -3289,9 +3310,10 @@ function layoutTabs(root){
     if(getComputedStyle(div).textAlign==="justify"&&!div.querySelector("br,.tgrp")){ const kids=[...div.childNodes]; const ti=kids.findIndex((n,i)=>n.nodeType===1&&n.classList.contains("tabc")&&kids.slice(0,i).map(x=>x.textContent).join("").trim().length>0);
       if(ti>0){ const lab=kids.slice(0,ti), txt=lab.map(x=>x.textContent).join("").trim(); if(txt.length<=12&&!lab.some(x=>x.nodeType===1&&x.querySelector&&x.querySelector(".eqn"))&&!/[\u4e00-\u9fff]/.test(txt)){
         const w=document.createElement("span"); w.className="tlab"; w.style.cssText="display:inline-block;white-space:pre;text-indent:0"; div.insertBefore(w,lab[0]); lab.forEach(x=>w.appendChild(x)) } } }
+    if(!div.textContent&&div.querySelector(".tabc")){ const c=div.querySelector(".tabc").cloneNode(false); c.className=""; c.style.display=""; c.style.width=""; c.textContent="\u200B"; div.appendChild(c) } // 只有 Tab 的空行也要佔一行高
     // 停駐點：文字框左緣起每 dts 一格（PowerPoint 的預設），加上凸排時的左邊界（marL）和自訂停駐點（tabLst）
     for(const t of div.querySelectorAll(".tabc"))t.style.width="0px"; // 重排時先歸零再量
-    const x0=div.offsetLeft, mL=parseFloat(div.style.paddingLeft)||0, right=div.offsetWidth;
+    const x0=div.style.position==="relative"?0:div.offsetLeft, /* 自己是定位基準時，裡面量到的就已經從自己左緣算起 */ mL=parseFloat(div.style.paddingLeft)||0, right=div.offsetWidth;
     for(const t of div.querySelectorAll(".tabc")){
       const x=t.offsetLeft-x0; const cand=[Math.floor((x+0.75)/dts+1e-6)*dts+dts]; /* offsetLeft 是四捨五入的整數，剛好落在停駐點上時可能差不到 0.5：容許 0.75 */ const cs=stops.find(v=>v>x+1); if(cs!=null)cand.push(cs); if(mL>x+1)cand.push(mL); /* 差不到 1pt 的停駐點 PowerPoint 不會停（第 21 頁：縮排 21.875 和 21 的格線只差 0.875，Tab 直接跳下一格） */
       let stop=Math.min(...cand);
@@ -3427,7 +3449,7 @@ function hangPunct(root){
       const right=div.getBoundingClientRect().right-parseFloat(getComputedStyle(div).paddingRight)*sc;
       let changed=false;
       for(let i=1;i<words.length&&!changed;i++){
-        const a=words[i-1], b=words[i]; if(b.rc.top<a.rc.bottom-2||b.rc.left>a.rc.left)continue; // 同一行或非換行位置
+        const a=words[i-1], b=words[i]; if(b.rc.top-a.rc.top<a.rc.height*0.5||b.rc.left>a.rc.left)continue; /* 用行首高度差判斷：行距小於 100% 時上下兩行會重疊 */ // 同一行或非換行位置
         const pm=PUN.exec(b.t); if(!pm)continue;
         const r=document.createRange(); r.setStart(b.ln,b.le-pm[0].length); r.setEnd(b.ln,b.le); const pw=r.getBoundingClientRect().width; if(!(pw>0))continue;
         const fs=parseFloat(getComputedStyle(b.n.parentNode).fontSize)*sc, gap=fs*0.25;
@@ -3447,9 +3469,11 @@ function fitAutofit(root){
     const inner=box.firstElementChild; if(!inner||!box.clientHeight)return;
     const cs=getComputedStyle(box); const avail=box.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);
     const s0=+box.dataset.fs||1, lr=+box.dataset.lr||0;
-    applyScale(box,s0,lr); if(inner.offsetHeight<=avail+0.5)return;
+    const last=[...inner.children].reverse().find(d=>d.textContent.replace(/[\s\u200B\u00A0]/g,"")||d.querySelector("img,svg")); // 最後面的空白段落超出框外沒關係，PowerPoint 不會為了它們縮小字
+    const need=()=>{ if(!last)return 0; const k=inner.offsetHeight?inner.getBoundingClientRect().height/inner.offsetHeight:1; return last===inner.lastElementChild?inner.offsetHeight:(last.getBoundingClientRect().bottom-inner.getBoundingClientRect().top)/(k||1) };
+    applyScale(box,s0,lr); if(need()<=avail+0.5)return;
     let lo=0.3,hi=s0;
-    for(let i=0;i<9;i++){const mid=(lo+hi)/2;applyScale(box,mid,lr); if(inner.offsetHeight<=avail+0.5)lo=mid;else hi=mid}
+    for(let i=0;i<9;i++){const mid=(lo+hi)/2;applyScale(box,mid,lr); if(need()<=avail+0.5)lo=mid;else hi=mid}
     applyScale(box,lo,lr);
   });
 }
@@ -3929,7 +3953,7 @@ async function renderShapes(parent,tree,slideObj,grp,collect){
       const complex=ch&&/<m:(m|f|nary|rad|eqArr|func|limLow|limUpp|bar|acc)[ >]/.test(new XMLSerializer().serializeToString(ch)); // 矩陣、分數等排不準的公式，直接用 PowerPoint 存的圖
       const pick=ch&&!complex&&(!req||/^(a14|v)$/.test(req))?ch:(fb||ch); if(pick===fb){ // Fallback 裡「用圖片填滿的文字方塊」是 PowerPoint 存的公式圖，轉成圖片來畫
         for(const sp of [...pick.children]){const spPr=sp.localName==="sp"&&kid(sp,NS.p,"spPr"), bf=spPr&&kid(spPr,NS.a,"blipFill");
-          if(bf){const pic=document.createElementNS(NS.p,"pic"), nbf=document.createElementNS(NS.p,"blipFill"); for(const c of [...bf.children])nbf.appendChild(c.cloneNode(true)); pic.appendChild(nbf); pic.appendChild(spPr.cloneNode(true)); await renderPic(parent,pic,{...slideObj,path:null},grp)}
+          if(bf){const pic=document.createElementNS(NS.p,"pic"), nbf=document.createElementNS(NS.p,"blipFill"); for(const c of [...bf.children])nbf.appendChild(c.cloneNode(true)); pic.appendChild(nbf); const sp2=spPr.cloneNode(true); if(!xfrmOf(sp2)&&phInfo(sp)){ const ih=inherit(slideObj,sp); for(const q of [ih.layoutSp,ih.masterSp]){ const qp=q&&kid(q,NS.p,"spPr"); if(qp&&xfrmOf(qp)){ sp2.insertBefore(sp2.ownerDocument.importNode(kid(qp,NS.a,"xfrm"),true),sp2.firstChild); break } } } /* 預留位置沒寫位置時，沿用版面配置的（之前會整塊不見） */ pic.appendChild(sp2); await renderPic(parent,pic,{...slideObj,path:null},grp)}
           else await renderShapes(parent,{children:[sp],_wrap:1},slideObj,grp,collect)}
       } else if(pick)await renderShapes(parent,pick,slideObj,grp,collect);
     }
@@ -3948,7 +3972,7 @@ async function renderShapes(parent,tree,slideObj,grp,collect){
       if(olePic){const before=parent.children.length; await renderPic(parent,olePic,slideObj,grp); for(let q=before;q<parent.children.length;q++){delete parent.children[q].dataset.pic;parent.children[q]._node=node;parent.children[q]._grp=grp;parent.children[q].dataset.eq="1";parent.children[q].style.cursor="pointer"} continue}
       const chEl=!tbl&&!olePic&&node.getElementsByTagNameNS(CNS,"chart")[0];
       let chOk=false; if(chEl){try{chOk=await renderChart(box,node,slideObj,+ext.getAttribute("cx")/EMU_PT*(grp?grp.sx:1),+ext.getAttribute("cy")/EMU_PT*(grp?grp.sy:1))}catch(e){console.warn("圖表繪製失敗",e)}}
-      if(chOk){box.dataset.chart=String([...(node.parentNode?node.parentNode.children:[])].filter(x=>x.localName==="graphicFrame"&&x.getElementsByTagNameNS(CNS,"chart").length).indexOf(node))} else if(tbl){box.dataset.tbl=String([...(node.parentNode?node.parentNode.children:[])].filter(x=>x.localName==="graphicFrame"&&x.getElementsByTagNameNS(NS.a,"tbl").length).indexOf(node));renderTable(box,tbl,box)} else{box.style.cssText+=";border:1px dashed #999;display:flex;align-items:center;justify-content:center;color:#888;font-size:14px";box.textContent="（圖表／物件，預覽不顯示）"}
+      if(chOk){box.dataset.chart=String([...(node.parentNode?node.parentNode.children:[])].filter(x=>x.localName==="graphicFrame"&&x.getElementsByTagNameNS(CNS,"chart").length).indexOf(node))} else if(tbl){box.dataset.tbl=String([...(node.parentNode?node.parentNode.children:[])].filter(x=>x.localName==="graphicFrame"&&x.getElementsByTagNameNS(NS.a,"tbl").length).indexOf(node));renderTable(box,tbl,slideObj.rels)} else{box.style.cssText+=";border:1px dashed #999;display:flex;align-items:center;justify-content:center;color:#888;font-size:14px";box.textContent="（圖表／物件，預覽不顯示）"}
       parent.appendChild(box);
     }
   }
@@ -4189,13 +4213,13 @@ function getTblStyle(id){
         const bd=kid(tc,NS.a,"tcBdr");
         if(bd){const pick=n=>{const b=kid(bd,NS.a,n),ln=b&&kid(b,NS.a,"ln"),sf=ln&&kid(ln,NS.a,"solidFill");return sf?colorOf(sf):null}; o.border=pick("insideH")||pick("insideV")||pick("left")||pick("top")||null}
       }
-      if(tx){o.bold=tx.getAttribute("b")==="on";{const ft=kid(tx,NS.a,"font"); if(ft){const l=kid(ft,NS.a,"latin"),e=kid(ft,NS.a,"ea"); if(l&&l.getAttribute("typeface"))o.fontL=l.getAttribute("typeface"); if(e&&e.getAttribute("typeface"))o.fontE=e.getAttribute("typeface")}}const direct=[...tx.children].find(c=>/Clr$/.test(c.localName)); const fr=kid(tx,NS.a,"fontRef"); const c=direct?colorOf({firstElementChild:direct}):(fr&&fr.firstElementChild?colorOf(fr):null); if(c)o.color=c}
+      if(tx){o.bold=tx.getAttribute("b")==="on";{const ft=kid(tx,NS.a,"font"); if(ft){const l=kid(ft,NS.a,"latin"),e=kid(ft,NS.a,"ea"); if(l&&l.getAttribute("typeface"))o.fontL=l.getAttribute("typeface"); if(e&&e.getAttribute("typeface"))o.fontE=e.getAttribute("typeface")}}const direct=[...tx.children].find(c=>/Clr$/.test(c.localName)); const fr=kid(tx,NS.a,"fontRef"); if(fr&&!o.fontL&&!o.fontE){const mj=fr.getAttribute("idx")==="major"?"+mj":"+mn"; o.fontL=mj+"-lt"; o.fontE=mj+"-ea"} const c=direct?colorOf({firstElementChild:direct}):(fr&&fr.firstElementChild?colorOf(fr):null); if(c)o.color=c}
       return o;
     };
     st={}; for(const n of ["wholeTbl","band1H","band2H","firstRow","lastRow","firstCol","lastCol"])st[n]=part(n);
   }else if(MS2_ACCENT[id]){
     const h=themeColor(MS2_ACCENT[id]); const ac=h?"#"+h:"#4472c4"; const head={fill:ac,color:"#ffffff",bold:true};
-    st={wholeTbl:{fill:tintHex(ac,0.2),border:"#ffffff"},band1H:{fill:tintHex(ac,0.4)},firstRow:head,lastRow:head,firstCol:head,lastCol:head};
+    st={wholeTbl:{fill:tintHex(ac,0.2),border:"#ffffff",fontL:"+mn-lt",fontE:"+mn-ea"},band1H:{fill:tintHex(ac,0.4)},firstRow:head,lastRow:head,firstCol:head,lastCol:head};
   }
   S._ts[id]=st; return st;
 }
@@ -4206,7 +4230,7 @@ function cellBorder(tcPr,name){
   const pd=kid(ln,NS.a,"prstDash"), dv=pd&&pd.getAttribute("val"); const style=!dv||dv==="solid"?"solid":(/^(dot|sysDot)$/.test(dv)?"dotted":"dashed");
   return `${Math.max(1,(+ln.getAttribute("w")||12700)/EMU_PT)}px ${style} ${c}`;
 }
-function renderTable(box,tbl){
+function renderTable(box,tbl,rels){
   {const os=S.master&&S.master.getElementsByTagNameNS(NS.p,"otherStyle")[0]; const l1=os&&kid(os,NS.a,"lvl1pPr"); const dd=l1&&kid(l1,NS.a,"defRPr"); S.defSz=dd&&dd.getAttribute("sz")?+dd.getAttribute("sz")/100:(S.defSzPres||18)}
   const cols=kids(kid(tbl,NS.a,"tblGrid"),NS.a,"gridCol").map(c=>+c.getAttribute("w")); const total=cols.reduce((x,y)=>x+y,0)||1;
   const pr=kid(tbl,NS.a,"tblPr"); const sidEl=pr&&kid(pr,NS.a,"tableStyleId"); const sid=sidEl?sidEl.textContent.trim():null;
@@ -4227,7 +4251,7 @@ function renderTable(box,tbl){
       if(gs>1)td.colSpan=gs; if(rs>1)td.rowSpan=rs;
       const tcPr=kid(tc,NS.a,"tcPr");
       const L=(n,d)=>(tcPr&&tcPr.hasAttribute(n)?+tcPr.getAttribute(n):d)/EMU_PT;
-      td.style.cssText=`border:${baseBorder};padding:${L("marT",45720)}px ${L("marR",91440)}px ${L("marB",45720)}px ${L("marL",91440)}px;vertical-align:${{ctr:"middle",b:"bottom"}[tcPr&&tcPr.getAttribute("anchor")]||"top"};overflow:hidden`;
+      td.style.cssText=`border:${baseBorder};padding:${L("marT",45720)}px ${Math.max(0,L("marR",91440)-.5)}px ${L("marB",45720)}px ${Math.max(0,L("marL",91440)-.5)}px;vertical-align:${{ctr:"middle",b:"bottom"}[tcPr&&tcPr.getAttribute("anchor")]||"top"};overflow:hidden`;
       for(const [n,css] of [["lnL","borderLeft"],["lnR","borderRight"],["lnT","borderTop"],["lnB","borderBottom"]]){const b=cellBorder(tcPr,n);if(b)td.style[css]=b}
       let ps=[]; if(st){
         if(whole)ps.push(whole);
@@ -4241,20 +4265,26 @@ function renderTable(box,tbl){
       for(const x of ps){if(x.fill!=null)fill=x.fill; if(x.color)defCol=x.color; if(x.bold)defBold=true; if(x.fontL)defL=x.fontL; if(x.fontE)defE=x.fontE}
       const sf=tcPr&&kid(tcPr,NS.a,"solidFill"), nf=tcPr&&kid(tcPr,NS.a,"noFill");
       if(sf){const c=colorOf(sf);if(c)fill=c} else if(nf)fill="transparent";
+      const bfl=tcPr&&kid(tcPr,NS.a,"blipFill"), bbl=bfl&&kid(bfl,NS.a,"blip"), brel=bbl&&rels&&rels[bbl.getAttributeNS(NS.r,"embed")];
+      if(brel&&brel.path){ fill=null; const u=S.imgCache.get(brel.path), im=document.createElement("img"), cl=document.createElement("div"); im.draggable=false; im.decoding="async"; if(u)im.src=u; else if(u!==null)im.dataset.p=brel.path; // 格子用圖片填滿（公式存成圖的簡報）
+        im.style.cssText=blipImgCss(bfl); cl.style.cssText="position:absolute;inset:0;overflow:hidden;z-index:-1;pointer-events:none"; cl.appendChild(im); td.style.position="relative"; td.style.zIndex="0"; td.appendChild(cl) }
       if(fill&&fill!=="transparent")td.style.background=fill;
       for(const p of kids(txBodyOf(tc),NS.a,"p")){
-        const d=document.createElement("div"); const pPr=kid(p,NS.a,"pPr"); d.style.textAlign={ctr:"center",r:"right",just:"justify"}[pPr&&pPr.getAttribute("algn")]||"left"; {const ls=pPr&&kid(pPr,NS.a,"lnSpc"),pc=ls&&kid(ls,NS.a,"spcPct"); d.style.lineHeight=pc?String(+pc.getAttribute("val")/100000*1.15):"1.1"}
+        const d=document.createElement("div"); const pPr=kid(p,NS.a,"pPr"); d.style.textAlign={ctr:"center",r:"right",just:"justify"}[pPr&&pPr.getAttribute("algn")]||"left"; {const ls=pPr&&kid(pPr,NS.a,"lnSpc"),pc=ls&&kid(ls,NS.a,"spcPct"); d.style.lineHeight=pc?String(+pc.getAttribute("val")/100000*1.15):"1.1"; const pt=ls&&kid(ls,NS.a,"spcPts"); if(pt&&+pt.getAttribute("val")>0)d.style.lineHeight=+pt.getAttribute("val")/100+"px"; // 固定行距
+          const gp=n=>{const e=pPr&&kid(pPr,NS.a,n),q=e&&kid(e,NS.a,"spcPts"); return q?+q.getAttribute("val")/100:0}, sb=gp("spcBef"), sa=gp("spcAft"); if(sb&&td.querySelector(".cp"))d.style.paddingTop=sb+"px"; if(sa)d.style.paddingBottom=sa+"px"; d.className="cp"} // 段落前後間距（第一段前面的不算）
+        {const mL=(pPr&&+pPr.getAttribute("marL")||0)/EMU_PT, nd=(pPr&&+pPr.getAttribute("indent")||0)/EMU_PT; if(mL)d.style.paddingLeft=mL+"px"; if(nd)d.style.textIndent=Math.max(nd,-mL)+"px"} // 段落縮排（第二行起對齊內文）
         const runs=[...p.children].filter(c=>["r","br","fld"].includes(c.localName)); const endPr=kid(p,NS.a,"endParaRPr");
         if(!runs.length){d.innerHTML="&nbsp;";const sz=endPr&&endPr.getAttribute("sz");d.style.fontSize=(sz?+sz/100:(S.defSz||18))+"px"}
         for(const r of runs){
           if(r.localName==="br"){d.appendChild(document.createElement("br"));continue}
-          const rPr=kid(r,NS.a,"rPr"); const sp=document.createElement("span"); const t2=kid(r,NS.a,"t"); sp.textContent=t2?t2.textContent:""; sp.style.whiteSpace="pre-wrap";
+          const rPr=kid(r,NS.a,"rPr"); const sp=document.createElement("span"); const t2=kid(r,NS.a,"t"); sp.textContent=(t2?t2.textContent:"").replace(/(\d-)(?=\d)/g,"$1\u2060"); sp.textContent=dashKeep(sp.textContent,d.textContent); /* PowerPoint 不會在「7-2」這種數字中間的連字號換行 */ sp.style.whiteSpace="pre-wrap";
           sp.style.fontSize=(rPr&&rPr.getAttribute("sz")?+rPr.getAttribute("sz")/100:(S.defSz||18))+"px";
+          {const sc=rPr&&+rPr.getAttribute("spc"); if(sc)sp.style.letterSpacing=sc/100+"px"} // 字元間距
           const rb=rPr&&rPr.getAttribute("b"); if(rb==="1"||(defBold&&rb!=="0"))sp.style.fontWeight="700";
           if(rPr&&rPr.getAttribute("i")==="1")sp.style.fontStyle="italic";
           const c=rPr&&kid(rPr,NS.a,"solidFill"); sp.style.color=(c&&colorOf(c))||defCol;
           const lat=rPr&&kid(rPr,NS.a,"latin"), ea=rPr&&kid(rPr,NS.a,"ea");
-          sp.style.fontFamily=fontFamilyFor((lat&&lat.getAttribute("typeface"))||defL,(ea&&ea.getAttribute("typeface"))||defE);
+          sp.style.fontFamily=fontFamilyFor((lat&&lat.getAttribute("typeface"))||defL,(ea&&ea.getAttribute("typeface"))||defE); if(!d.style.fontFamily)d.style.fontFamily=sp.style.fontFamily; // 段落和文字用同一個字型，行高才不會多出 1px
           d.appendChild(sp);
         }
         if(runs.length){let mx=0; for(const sp of d.children)if(sp.style&&sp.style.fontSize)mx=Math.max(mx,parseFloat(sp.style.fontSize)); if(mx)d.style.fontSize=mx+"px"}
@@ -4281,15 +4311,17 @@ async function renderPic(parent,pic,slideObj,grp){
   if(!ppath||url===null){box.style.background="#e5e7eb";parent.appendChild(box);return}
   const img=document.createElement("img"); img.draggable=false; img.decoding="async";
   if(url)img.src=url; else{img.dataset.p=ppath;box.style.background="#eef0f3";box.dataset.ph="1"}
-  const src=path(pic,"p:blipFill","a:srcRect"); const g=n=>src?+(src.getAttribute(n)||0)/100000:0;
-  const l=g("l"),t=g("t"),r=g("r"),bt=g("b"); const w=1-l-r,h=1-t-bt;
-  img.style.cssText=`position:absolute;left:${-l/w*100}%;top:${-t/h*100}%;width:${100/w}%;height:${100/h}%`;
+  img.style.cssText=blipImgCss(kid(pic,NS.p,"blipFill")||blip.parentNode);
   {const am=blip&&kid(blip,NS.a,"alphaModFix"); if(am){const v=am.hasAttribute("amt")?+am.getAttribute("amt"):100000; if(v>=0&&v<100000)img.style.opacity=String(v/100000)}} // 圖片透明度
   box.appendChild(img);
   const geom=path(spPr,"a:prstGeom"); if(geom&&geom.getAttribute("prst")==="ellipse")box.style.borderRadius="50%";
   softEdge(box,spPr);
   parent.appendChild(box);
 }
+/* 圖片填滿時的位置：srcRect 是裁掉圖的四邊，fillRect 是圖離外框四邊的距離（負數＝比外框大，超出的部分裁掉） */
+function blipImgCss(bf){ const n=(el,k)=>el?+(el.getAttribute(k)||0)/100000:0, sr=kid(bf,NS.a,"srcRect"), st=kid(bf,NS.a,"stretch"), fr=st&&kid(st,NS.a,"fillRect");
+  const sw=1-n(sr,"l")-n(sr,"r")||1, sh=1-n(sr,"t")-n(sr,"b")||1, fw=1-n(fr,"l")-n(fr,"r"), fh=1-n(fr,"t")-n(fr,"b");
+  return `position:absolute;left:${(n(fr,"l")-n(sr,"l")/sw*fw)*100}%;top:${(n(fr,"t")-n(sr,"t")/sh*fh)*100}%;width:${fw/sw*100}%;height:${fh/sh*100}%` }
 async function renderSp(parent,sp,slideObj,grp,collect){
   const spPr=kid(sp,NS.p,"spPr"); const info=phInfo(sp);
   let b=xfrmOf(spPr);
@@ -4312,10 +4344,9 @@ async function renderSp(parent,sp,slideObj,grp,collect){
     let bf=null,rels=null; for(const [s2,r2] of chain){ const pr=s2&&kid(s2,NS.p,"spPr"); if(!pr)continue; const f=[...pr.children].find(c=>FILLS.includes(c.localName)); if(!f)continue; if(f.localName==="blipFill"){bf=f;rels=r2} break }
     const blip=bf&&kid(bf,NS.a,"blip"), rid=blip&&blip.getAttributeNS(NS.r,"embed"), rel=rid&&rels&&rels[rid];
     if(rel&&rel.path){ const img=document.createElement("img"); img.draggable=false; img.decoding="async"; const u=S.imgCache.get(rel.path); if(u)img.src=u; else if(u!==null)img.dataset.p=rel.path;
-      const sr=kid(bf,NS.a,"srcRect"); const g=n=>sr?+(sr.getAttribute(n)||0)/100000:0; const l=g("l"),t=g("t"),r=g("r"),bt=g("b"); const w=1-l-r||1,h=1-t-bt||1;
-      img.style.cssText=`position:absolute;left:${-l/w*100}%;top:${-t/h*100}%;width:${100/w}%;height:${100/h}%;z-index:-1;pointer-events:none`;
+      img.style.cssText=blipImgCss(bf);
       {const am=kid(blip,NS.a,"alphaModFix"); if(am){const v=am.hasAttribute("amt")?+am.getAttribute("amt"):100000; if(v>=0&&v<100000)img.style.opacity=String(v/100000)}} // 圖片透明度
-      box.style.isolation="isolate"; box.style.background="none"; box.appendChild(img) }
+      box.style.isolation="isolate"; box.style.background="none"; const clip=document.createElement("div"); clip.style.cssText="position:absolute;inset:0;overflow:hidden;z-index:-1;pointer-events:none"; clip.appendChild(img); box.appendChild(clip) }
   }
   const ln=spPr&&kid(spPr,NS.a,"ln");
   if(ln&&!kid(ln,NS.a,"noFill")){const sf=kid(ln,NS.a,"solidFill");
@@ -4350,7 +4381,7 @@ function renderText(box,sp,tx,slideObj,inh){
     box.style.padding=`${pt}px ${pr}px ${pb}px ${pl}px`;
   }
   const anchor=bpa("anchor","t"); box.style.justifyContent=anchor==="ctr"?"center":anchor==="b"?"flex-end":"flex-start";
-  const na=bp&&kid(bp,NS.a,"normAutofit")||bpChain.map(e=>kid(e,NS.a,"normAutofit")).find(Boolean);
+  const na=(()=>{ for(const e of [bp,...bpChain]){ if(!e)continue; const f=[...e.children].find(c=>/^(normAutofit|noAutofit|spAutoFit)$/.test(c.localName)); if(f)return f.localName==="normAutofit"?f:null } return null })(); // 自己寫了「不自動縮小」就不再沿用版面的設定
   const fscale=na&&na.getAttribute("fontScale")?+na.getAttribute("fontScale")/100000:1;
   if(na){box.dataset.autofit="1";box.dataset.fs=fscale;box.dataset.lr=na.getAttribute("lnSpcReduction")?+na.getAttribute("lnSpcReduction")/100000:0}
   const wrap=bpa("wrap","square")!=="none";
@@ -4396,19 +4427,18 @@ function renderText(box,sp,tx,slideObj,inh){
       const mb=sap?+sap.getAttribute("val")/100:(sac?+sac.getAttribute("val")/100000*1.2*sizeOf(firstRPr):0);
       if(mb>0){div.dataset.mb=mb; div.style.marginBottom=(mb*fscale)+"px"}
     }
-    if(pct&&+pct.getAttribute("val")>130000){ // PowerPoint 的大行距是把多出的空間放在文字上方（公式頁常用）；CSS 預設會把文字置中，改用上方留白
-      const k=+pct.getAttribute("val")/100000; div.dataset.lh=1.2; div.style.lineHeight="1.2"; div.style.paddingTop=((k-1)*1.2*sizeOf(firstRPr)*fscale).toFixed(2)+"px"; div.dataset.pt=div.style.paddingTop;
-    }
+    if(pct&&+pct.getAttribute("val")!==100000){ // PowerPoint 的行距倍數是把「字的上半部」和「下半部」各自放大，所以多出的空間約 78% 在字的上面；CSS 是上下各半，整段往下移補回差距（每一行都適用）
+      const tp=(+pct.getAttribute("val")/100000-1)*1.2*sizeOf(firstRPr)*0.28; div.dataset.tp=tp; div.style.position="relative"; div.style.top=(tp*fscale).toFixed(2)+"px"; }
     if(bullet){const m=document.createElement("span"); const sz=sizeOf(firstRPr); m.dataset.base=sz;
       const bpc=chainChild(chain,pPr,"buSzPct"); const bpv=(bpc&&bpc.getAttribute("val")?+bpc.getAttribute("val")/100000:1); m.dataset.base=sz*bpv;
-      const bcl=chainChild(chain,pPr,"buClr"); const bclv=bcl?colorOf(bcl):null; if(bclv)m.style.color=bclv;
+      const bcl=chainChild(chain,pPr,"buClr"); const bclv=bcl?colorOf(bcl):null; if(bclv)m.style.color=bclv; if(firstRPr&&kid(firstRPr,NS.a,"noFill"))m.style.visibility="hidden"; // 文字設成無填滿時，符號也看不見
       m.textContent=bullet+" "; m.style.cssText+=`display:inline-block;text-indent:0;min-width:${ind<0?-ind:0}px;font-size:${sz*bpv*fscale}px`;
       div.appendChild(m)}
     for(const r of runs){
       if(r.localName==="br"){div.appendChild(document.createElement("br"));continue}
-      if(isMathEl(r)){const sp=document.createElement("span"); sp.innerHTML=ommlHtml(r); sp.style.fontFamily='"Cambria Math","Times New Roman","Liberation Serif",TinosEmb,serif'; sp.style.whiteSpace=wrap?"pre-wrap":"pre"; sp.dataset.base=sizeOf(firstRPr); sp.style.fontSize=(sizeOf(firstRPr)*fscale)+"px"; div.appendChild(sp); continue}
+      if(isMathEl(r)){const sp=document.createElement("span"); sp.innerHTML=ommlHtml(r); sp.style.fontFamily='"Cambria Math","Times New Roman","Liberation Serif",TinosEmb,serif'; sp.style.whiteSpace=wrap?"pre-wrap":"pre"; const mr=[...r.getElementsByTagNameNS(NS.a,"rPr")].find(e=>e.getAttribute("sz")), mz=sizeOf(mr||firstRPr); /* 公式有自己的字級 */ sp.dataset.base=mz; sp.style.fontSize=(mz*fscale)+"px"; mathLetters(sp); div.appendChild(sp); continue}
       const rPr=kid(r,NS.a,"rPr"); const t=kid(r,NS.a,"t"); const span=document.createElement("span");
-      span.textContent=t?t.textContent:"";
+      span.textContent=t?t.textContent:""; if(t&&chainAttr(chain,pPr,"eaLnBrk")!=="0")span.textContent=dashKeep(t.textContent,div.textContent);
       if(r.localName==="fld"&&/^slidenum/i.test(r.getAttribute("type")||"")){const si=S.slides.indexOf(slideObj); if(si>=0)span.textContent=String(si+firstSlideNum())} // 頁碼欄位：依目前順序計算，換順序、增刪頁都會跟著變
       {const sy=rPr&&kid(rPr,NS.a,"sym"); const sf=sy&&(sy.getAttribute("typeface")||"").toLowerCase(); // 符號字型的文字（Wingdings 等，字元在 U+F0xx）改成對應的 Unicode 符號
         if(sf&&sf in DING&&/[\uF020-\uF0FF]/.test(span.textContent)){span.textContent=span.textContent.replace(/[\uF020-\uF0FF]/g,c=>DING[sf][c.charCodeAt(0)&0xFF]||"•"); if(sf!=="symbol")span.style.fontWeight="700"}}
@@ -4421,6 +4451,7 @@ function renderText(box,sp,tx,slideObj,inh){
       const u=chainDefRPr(chain,pPr,rPr,s=>s.getAttribute("u")); if(u&&u!=="none")span.style.textDecoration="underline";
       const col=chainDefRPr(chain,pPr,rPr,s=>{const sf=kid(s,NS.a,"solidFill");return sf?colorOf(sf):null});
       span.style.color=col||"#000";
+      {const hk=rPr&&kid(rPr,NS.a,"hlinkClick"); if(hk&&hk.getAttributeNS(NS.r,"id")&&!/hlinkClr[^>]*val="tx"/.test(new XMLSerializer().serializeToString(hk))){ const hc=themeColor("hlink"); if(hc)span.style.color="#"+hc; span.style.textDecoration="underline" }} // 超連結：用佈景主題的超連結顏色加底線
       {const hl=rPr&&kid(rPr,NS.a,"highlight"); const hc=hl&&colorOf(hl); if(hc)span.style.backgroundColor=hc} // 螢光筆
       const ea=chainDefRPr(chain,pPr,rPr,s=>{const e=kid(s,NS.a,"ea");return e?e.getAttribute("typeface"):null});
       const lat=chainDefRPr(chain,pPr,rPr,s=>{const e=kid(s,NS.a,"latin");return e?e.getAttribute("typeface"):null});
@@ -4431,7 +4462,7 @@ function renderText(box,sp,tx,slideObj,inh){
        if(((lg&&!/^(zh|ja|ko)/i.test(lg))||chainAttr(chain,pPr,"eaLnBrk")==="0")&&span.firstChild&&span.firstChild.nodeType===3&&/[，。、；：！？．）」』】》〕（「『【《〔]/.test(span.firstChild.nodeValue)){
          span.firstChild.nodeValue=span.firstChild.nodeValue.replace(/(?=[，。、；：！？．）」』】》〕])/g,"\u200B").replace(/(?<=[（「『【《〔])/g,"\u200B")}}
       if(span.firstChild&&span.firstChild.nodeType===3&&/https?:\/\/\S{12,100}(\s|$)/.test(span.firstChild.nodeValue)&&!/\t/.test(span.firstChild.nodeValue)){ // 網址：PowerPoint 不會在網址中間換行（太長放不下一行才硬切），整串一起移到下一行
-        const tv=span.firstChild.nodeValue, mu=/https?:\/\/\S{12,100}(?=\s|$)/.exec(tv), u=document.createElement("span"); u.style.cssText="white-space:nowrap"; u.textContent=mu[0];
+        const tv=span.firstChild.nodeValue, mu=/https?:\/\/\S{12,100}(?=\s|$)/.exec(tv), u=document.createElement("span"); u.style.cssText="display:inline-block;max-width:100%;text-indent:0;word-break:break-all"; u.textContent=mu[0]; // 一行放得下就整串移到下一行，放不下才從中間切
         span.firstChild.nodeValue=tv.slice(0,mu.index); span.appendChild(u); if(tv.slice(mu.index+mu[0].length))span.appendChild(document.createTextNode(tv.slice(mu.index+mu[0].length))) }
       kaiWiden(span,lat);
       if(bullet&&div.firstChild&&div.firstChild.nodeType===1&&div.firstChild.textContent===bullet+" "&&div.firstChild.style.color===""){div.firstChild.style.color=col||"#000"}
