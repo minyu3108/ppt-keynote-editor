@@ -1,4 +1,4 @@
-"""功能檢查：開啟、改講稿、改文字、上一步／下一步、手機分頁、下載、批量轉 PDF。用法：python3 tests/run.py"""
+"""功能檢查：開啟、改講稿、改文字、上一步／下一步、手機分頁、表格、下載、批量轉 PDF。用法：python3 tests/run.py"""
 import asyncio, io, zipfile
 from pathlib import Path
 from playwright.async_api import async_playwright
@@ -30,6 +30,33 @@ async def main():
         await ph.set_input_files('#file',smp('long.pptx')); await ph.wait_for_timeout(1500)
         for t in ('tText','tTable','tShape','tNotes'): await ph.tap('#'+t); await ph.wait_for_timeout(250)
         ok('手機沒有橫向捲動',await ph.evaluate('document.documentElement.scrollWidth<=innerWidth+1'))
+        tb=await page(b,errs,viewport={'width':1180,'height':820}); await tb.set_input_files('#file',smp('table.pptx')); await tb.wait_for_timeout(1500)
+        t=await tb.evaluate("""()=>{const t=document.querySelector('#preview .slide table'),S=[...t.querySelectorAll('span')];return [S.some(e=>/underline/.test(getComputedStyle(e).textDecoration)),S.filter(e=>e.style.verticalAlign.endsWith('em')).length,/•/.test(t.textContent)&&/2\\./.test(t.textContent),/∇α≤β/.test(t.textContent),S.some(e=>e.style.backgroundColor)]}""")
+        ok('表格文字：底線、上下標、符號與編號、Symbol、螢光筆',t==[True,2,True,True,True],t)
+        C="()=>[...document.querySelectorAll('#preview .slide,#preview .slide *')].map(e=>getComputedStyle(e).color).join()"
+        await tb.evaluate('applyDark(false)'); c0=await tb.evaluate(C); await tb.evaluate('applyDark(true)'); ok('深色模式不影響投影片的文字顏色',await tb.evaluate(C)==c0 and await tb.evaluate("getComputedStyle(document.querySelector('#preview .slide')).color")=='rgb(0, 0, 0)')
+        await ph.set_viewport_size({'width':390,'height':360}); await ph.tap('#btnMore'); await ph.wait_for_timeout(200)
+        ok('分屏時「⋯」選單可以捲動',await ph.evaluate("()=>{const m=document.querySelector('#moreMenu');m.scrollTop=9999;return m.getBoundingClientRect().bottom<=innerHeight&&document.querySelector('#mmInfo').getBoundingClientRect().bottom<=innerHeight}"))
+        await ph.evaluate("document.querySelector('#moreMenu').classList.remove('open')"); await ph.set_viewport_size({'width':390,'height':844}); await ph.wait_for_timeout(300)
+        await ph.set_input_files('#file',smp('sample6.pptx')); await ph.wait_for_timeout(1500)
+        cdp=await ph.context.new_cdp_session(ph)
+        async def swipe(sel,dx,dy):
+            await ph.evaluate('goto(1)'); await ph.wait_for_timeout(400); x,y=await ph.evaluate("s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.left+r.width*.45,r.top+Math.min(r.height/2,250)]}",sel); x-=dx/2; y-=dy/2
+            for k in range(9): await cdp.send('Input.dispatchTouchEvent',{'type':'touchMove' if k else 'touchStart','touchPoints':[{'x':x+dx*k/8,'y':y+dy*k/8}]}); await ph.wait_for_timeout(14)
+            await cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]}); await ph.wait_for_timeout(500); return await ph.evaluate('S.cur')-1
+        q=[await swipe('#pvWrap',*d) for d in ((-150,0),(150,0),(0,-120),(0,120))]; ok('滑動翻頁：左右、上下各翻一頁',q==[1,-1,1,-1],q)
+        await ph.evaluate("document.querySelector('#mmSwipe .u').click()"); q=await swipe('#pvWrap',0,-120); ok('關掉上下滑後不會翻頁',q==0,q)
+        await ph.evaluate("document.querySelector('#mmSwipe .u').click();setMode('read')"); await ph.wait_for_timeout(500); q=[await swipe('#rBody',-150,0),await swipe('#rBody',0,-120)]; ok('講稿區只能左右滑，而且一次一頁',q==[1,0],q)
+        await tb.keyboard.press('Control+f'); await tb.keyboard.type('ＵＮＤＥＲline'); await tb.wait_for_timeout(500)
+        q=await tb.evaluate("[FD.hits.map(h=>h.wh).join(),[...CSS.highlights.get('find')].map(r=>r.toString()).join()]"); ok('搜尋：表格，不分大小寫和全形半形',q==['表格','underline'],q)
+        await tb.keyboard.press('Escape'); ok('搜尋：關閉後標示消失',await tb.evaluate("CSS.highlights.size===0"))
+        await pg.evaluate("document.activeElement.blur();goto(0)"); await pg.wait_for_timeout(400); await pg.keyboard.press('Control+f'); await pg.keyboard.type('測試'); await pg.wait_for_timeout(500); q=[]
+        for _ in range(2): await pg.keyboard.press('Enter'); await pg.wait_for_timeout(500); q.append(await pg.evaluate("[FD.hits[FD.cur].wh,CSS.highlights.get('findcur').size,document.querySelectorAll('#notesHl .cur').length]"))
+        ok('搜尋：Enter 依序跳到投影片和講稿',q==[['投影片',1,0],['講稿',0,1]],q)
+        J="S.slides.map(s=>ser(s.doc)+s.notes.join('|')).join()"; j0=await pg.evaluate(J); await pg.click('#findT'); await pg.fill('#findW','甲乙'); await pg.click('#findAll'); await pg.wait_for_timeout(1500)
+        q=await pg.evaluate("[FD.hits.length,S.slides[0].doc.documentElement.textContent.includes('甲乙標題'),S.slides[0].notes.join()]"); ok('全部取代：投影片和講稿',q==[0,True,'甲乙講稿 A'],q)
+        await pg.click('#btnUndo'); await pg.wait_for_timeout(1500); ok('全部取代後，按一次上一步就完全還原',await pg.evaluate(J)==j0)
+        for q in (pg,ph,tb): errs+=await q.evaluate("ELOG.map(x=>x.w+' '+x.m)")
         ok('沒有錯誤訊息',not errs,errs); await b.close()
     print('\n全部通過' if not bad else f'\n{len(bad)} 項失敗'); raise SystemExit(bool(bad))
 asyncio.run(main())

@@ -29,7 +29,7 @@
 
 ## 回報問題
 
-到 [Issues](https://github.com/minyu3108/ppt-keynote-editor/issues) 附上**有問題的 .pptx**、頁碼、截圖和使用的裝置。
+到 [Issues](https://github.com/minyu3108/ppt-keynote-editor/issues) 附上**有問題的 .pptx**、頁碼、截圖和使用的裝置。「⋯」選單裡如果有「複製錯誤紀錄」，也請一起貼上。
 
 Issues 是公開的，檔案可以只留出問題的那一頁；不方便公開就私下傳給我。
 

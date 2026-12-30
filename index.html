@@ -135,6 +135,22 @@ html,body{touch-action:pan-x pan-y}
 #selBar{display:none;gap:6px;align-items:center}
 #selBar .sb{height:32px;min-height:32px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel);font-size:14px;white-space:nowrap}
 #moreMenu button[hidden]{display:none!important}
+body:not(.loaded) #btnFind{display:none} #btnFind{border-color:transparent;background:transparent} #btnFind.act{background:var(--line)} @media (hover:hover){#btnFind:hover{background:var(--line)}}
+@media (max-width:350px){ header{gap:2px!important;padding:6px 4px!important} header .ib{width:30px} }
+#findBar{position:fixed;right:8px;z-index:45;width:min(440px,calc(100vw - 16px));background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.25);display:flex;flex-direction:column;overflow:hidden} #findBar[hidden]{display:none}
+#findBar .fRow{display:flex;align-items:center;gap:2px;padding:6px;flex:none} #findBar:not(.rep) #findR,body.reading #findR,body.reading #findT{display:none} #findBar.rep #findT{color:var(--accent)} #findR{padding-top:0!important} #findBar .fB{border:1px solid var(--line)!important;border-radius:8px;padding:0 10px;font-size:14px;white-space:nowrap;margin-left:4px;background:var(--bg)!important}
+#findQ,#findW{flex:1;min-width:0;height:36px;padding:0 10px;font-size:16px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text)} #findQ::-webkit-search-cancel-button{display:none}
+#findBar .fRow button{border:none;background:none;min-height:36px} #findN{padding:0 8px;font-size:13px;color:var(--sub);white-space:nowrap;min-width:44px} #findBar .fRow .ib{width:34px}
+#findList{min-height:0;overflow-y:auto;overscroll-behavior:contain;border-top:1px solid var(--line)} #findList:empty,#findBar.shut #findList{display:none}
+#findList button{display:flex;gap:10px;align-items:baseline;width:100%;min-height:44px;padding:8px 12px;border:none;border-radius:0;background:none;color:var(--text);text-align:left;font-size:14px;line-height:1.45} #findList button+button{border-top:1px solid var(--line)} #findList button.on{background:var(--hover)} @media (hover:hover){#findList button:hover{background:var(--hover)}}
+#findList .pg{flex:none;min-width:30px;font-weight:600;color:var(--accent)} #findList .wh{flex:none;font-size:12px;color:var(--sub)} #findList .tx{min-width:0;overflow-wrap:anywhere} #findList mark{background:#ffe066;color:#000;border-radius:2px} #findList .hint{padding:12px;font-size:13px;color:var(--sub)}
+::highlight(find){background-color:#ffe066;color:#000} ::highlight(findcur){background-color:#ff9632;color:#000}
+#notesHl{position:absolute;pointer-events:none;overflow:hidden;box-sizing:border-box;border:1px solid transparent;color:transparent;white-space:pre-wrap;overflow-wrap:break-word} #notesHl{mix-blend-mode:multiply} #notesHl mark{color:transparent;background:#ffe066;border-radius:2px} #notesHl mark.cur{background:#ff9632} body.dark #notesHl{mix-blend-mode:normal} body.dark #notesHl mark{background:rgba(255,214,51,.35)} body.dark #notesHl mark.cur{background:rgba(255,140,30,.6)}
+#mmSwipe{display:flex;align-items:center;gap:10px;padding:6px 10px} #mmSwipe .ic{flex:none;opacity:.8} #mmSwipe span{flex:1;display:flex;flex-direction:column;line-height:1.3} #mmSwipe small{font-size:11.5px;color:var(--sub)}
+#mmSwipe .pad{flex:none;display:grid;grid-template-columns:repeat(3,32px);grid-template-rows:repeat(3,32px);grid-template-areas:". u ." "l . r" ". d ."}
+#moreMenu #mmSwipe .pad button{width:32px;height:32px;min-height:0;padding:0;justify-content:center;border:none;background:none;border-radius:8px;color:color-mix(in srgb,var(--sub) 50%,transparent)} #mmSwipe .pad svg{width:24px;height:24px}
+#moreMenu #mmSwipe .pad button.on{color:var(--accent)} #moreMenu #mmSwipe .pad button.on svg{stroke-width:2.8}
+#mmSwipe .u{grid-area:u} #mmSwipe .l{grid-area:l} #mmSwipe .r{grid-area:r} #mmSwipe .d{grid-area:d}
 #selDup,#selLay,#selDel{width:44px;padding:0!important;display:inline-flex;align-items:center;justify-content:center}
 #selBar .sb.del{color:#c62828}
 body.hasSel #selBar{display:flex} body.hasSel #btnPv,body.hasSel #btnIns,body.hasSel #btnPage{display:none}
@@ -316,7 +332,7 @@ body.reading.rFocus #rTop{padding:5px 10px}
 .shape.hl,#pChart [data-ch].hl{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
 #preview [data-chart],#preview [data-tbl]{cursor:pointer}
 #preview [data-sp]{cursor:text}
-#fsView{position:fixed;inset:0;z-index:100;background:#000;display:flex;align-items:center;justify-content:center;user-select:none;-webkit-user-select:none}
+#fsView{touch-action:none;position:fixed;inset:0;z-index:100;background:#000;display:flex;align-items:center;justify-content:center;user-select:none;-webkit-user-select:none}
 #fsView[hidden]{display:none}
 #fsHost{flex:none}
 #fsX{position:absolute;right:12px;top:12px;width:44px;height:44px;border-radius:50%;border:0;background:#0009;color:#fff;font-size:22px;cursor:pointer;opacity:0;transition:opacity .25s;z-index:2}
@@ -613,6 +629,7 @@ html.dark #mBar,body.dark #mBar{background:#3a3220;color:#f3dc9b;border-color:#5
     <button id="mRead" class="ib" title="閱讀講稿"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ><path d="M2 4h5a2 2 0 012 2v9a2 2 0 00-2-2H2zM16 4h-5a2 2 0 00-2 2v9a2 2 0 012-2h5z"/></svg></button>
   </span>
   <button id="btnThumbs" class="ib act" title="頁面預覽（顯示／摺疊）"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="5" height="4.5" rx="1"/><rect x="2" y="11" width="5" height="4.5" rx="1"/><path d="M10.5 4.5h5.5M10.5 13h5.5"/></svg></button>
+  <button id="btnFind" class="ib" title="搜尋與取代（Ctrl+F）"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="5"/><path d="M12 12l3.5 3.5"/></svg></button>
   <button id="btnUndo" class="ib" title="上一步" disabled><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ><path d="M6 4L3 7l3 3M3 7h7a4 4 0 010 8H7"/></svg></button>
   <button id="btnRedo" class="ib" title="下一步" disabled><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ><path d="M12 4l3 3-3 3M15 7H8a4 4 0 000 8h3"/></svg></button>
   <button id="btnGF" class="ib" title="全域字型：一次改整份簡報的字型"><b>Aa</b></button>
@@ -622,7 +639,8 @@ html.dark #mBar,body.dark #mBar{background:#3a3220;color:#f3dc9b;border-color:#5
   <button id="btnPdf" class="ib" title="匯出 PDF"><b style="font-size:12px">PDF</b></button>
   <button id="btnInfo" class="ib" title="圖示說明"><b style="font-family:Georgia,serif;font-style:italic">i</b></button>
   <button id="btnMore" class="ib" title="更多"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ><circle cx="4" cy="9" r="1"/><circle cx="9" cy="9" r="1"/><circle cx="14" cy="9" r="1"/></svg></button>
-  <div id="moreMenu"><div class="mmH">匯出</div><button id="mmPdf"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2h7l3 3v11H4z"/><path d="M11 2v3h3"/><path d="M7 10h4M7 13h4"/></svg><span>匯出 PDF<small>這份簡報</small></span></button><button id="mmBatch"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h7l3 3v9H6z"/><path d="M3 7v10h9"/></svg><span>批量轉 PDF<small>一次選多個 .pptx</small></span></button><div class="mmH">編輯</div><button id="mmMaster"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="3" width="13" height="10" rx="1.5"/><path d="M2.5 6h13M5 16h8"/></svg><span>母片設定<small>每一頁共用的背景、logo、頁尾</small></span></button><button id="mmGF"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 15L7.5 3h1L13 15M5 11h6"/></svg><span>全域字型<small>整份簡報一起換字型</small></span></button><button id="mmFonts"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2h7l3 3v11H4z"/><path d="M11 2v3h3"/><path d="M7 13l2-5 2 5M7.7 11.5h2.6"/></svg><span>字體管理<small>載入自己的字體檔（例如標楷體）</small></span></button><button id="mmPad" class="tg"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v14M2 9h14M9 2l-2 2M9 2l2 2M9 16l-2-2M9 16l2-2M2 9l2-2M2 9l2 2M16 9l-2-2M16 9l-2 2"/></svg><span>移動方向鍵<small>移動物件時顯示方向按鈕</small></span><b class="sw"></b></button><div class="mmH">顯示</div><button id="mmDark" class="tg"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 11.5A6 6 0 016.5 3.5a6 6 0 108 8z"/></svg><span>深色模式</span><b class="sw"></b></button><button id="mmCenter" class="tg"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="2" width="12" height="14" rx="1.5"/><rect x="5.5" y="6.5" width="7" height="5" rx=".5"/></svg><span>投影片上下置中<small>投影片放在畫面中間</small></span><b class="sw"></b></button><div class="mmSep"></div><button id="mmInfo"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="7"/><path d="M9 8v5M9 5.5v.1"/></svg><span>圖示說明<small>每個按鈕是做什麼的</small></span></button><button id="mmLog" hidden><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2.5L16.5 15h-15z"/><path d="M9 7v4M9 13v.1"/></svg><span>複製錯誤紀錄<small></small></span></button></div>
+  <div id="moreMenu"><div class="mmH">匯出</div><button id="mmPdf"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2h7l3 3v11H4z"/><path d="M11 2v3h3"/><path d="M7 10h4M7 13h4"/></svg><span>匯出 PDF<small>這份簡報</small></span></button><button id="mmBatch"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h7l3 3v9H6z"/><path d="M3 7v10h9"/></svg><span>批量轉 PDF<small>一次選多個 .pptx</small></span></button><div class="mmH">編輯</div><button id="mmMaster"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="3" width="13" height="10" rx="1.5"/><path d="M2.5 6h13M5 16h8"/></svg><span>母片設定<small>每一頁共用的背景、logo、頁尾</small></span></button><button id="mmGF"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 15L7.5 3h1L13 15M5 11h6"/></svg><span>全域字型<small>整份簡報一起換字型</small></span></button><button id="mmFonts"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2h7l3 3v11H4z"/><path d="M11 2v3h3"/><path d="M7 13l2-5 2 5M7.7 11.5h2.6"/></svg><span>字體管理<small>載入自己的字體檔（例如標楷體）</small></span></button><button id="mmPad" class="tg"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v14M2 9h14M9 2l-2 2M9 2l2 2M9 16l-2-2M9 16l2-2M2 9l2-2M2 9l2 2M16 9l-2-2M16 9l-2 2"/></svg><span>移動方向鍵<small>移動物件時顯示方向按鈕</small></span><b class="sw"></b></button><div class="mmH">顯示</div><button id="mmDark" class="tg"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 11.5A6 6 0 016.5 3.5a6 6 0 108 8z"/></svg><span>深色模式</span><b class="sw"></b></button><button id="mmCenter" class="tg"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="2" width="12" height="14" rx="1.5"/><rect x="5.5" y="6.5" width="7" height="5" rx=".5"/></svg><span>投影片上下置中<small>投影片放在畫面中間</small></span><b class="sw"></b></button><div id="mmSwipe"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10V4.2a1.4 1.4 0 012.8 0V8l3.6.9a1.8 1.8 0 011.3 2l-.5 3.1a2.4 2.4 0 01-2.4 2H9.3a2.4 2.4 0 01-1.9-.9L4.2 11.4a1.3 1.3 0 012-1.7L7 10.5"/></svg><span>滑動翻頁<small></small></span><div class="pad"><button type="button" data-sw="v" class="u" aria-label="上下滑翻頁"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 11L9 6.5l4.5 4.5"/></svg></button><button type="button" data-sw="h" class="l" aria-label="左右滑翻頁"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4.5L6.5 9l4.5 4.5"/></svg></button><button type="button" data-sw="h" class="r" aria-label="左右滑翻頁"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4.5L11.5 9 7 13.5"/></svg></button><button type="button" data-sw="v" class="d" aria-label="上下滑翻頁"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7L9 11.5 13.5 7"/></svg></button></div></div><div class="mmSep"></div><button id="mmInfo"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="7"/><path d="M9 8v5M9 5.5v.1"/></svg><span>圖示說明<small>每個按鈕是做什麼的</small></span></button><button id="mmLog" hidden><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2.5L16.5 15h-15z"/><path d="M9 7v4M9 13v.1"/></svg><span>複製錯誤紀錄<small></small></span></button></div>
+  <div id="findBar" hidden><div class="fRow"><button id="findT" class="ib" title="取代" aria-expanded="false"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h11M11 3l3 3-3 3M15 12H4M7 9l-3 3 3 3"/></svg></button><input id="findQ" type="search" enterkeyhint="search" autocomplete="off" placeholder="搜尋投影片和講稿" aria-label="搜尋投影片和講稿"><button id="findN" title="顯示／收起結果清單"></button><button id="findPrev" class="ib" title="上一個（Shift+Enter）"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l5-5 5 5"/></svg></button><button id="findNext" class="ib" title="下一個（Enter）"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7l5 5 5-5"/></svg></button><button id="findX" class="ib" title="關閉（Esc）"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4.5 4.5l9 9M13.5 4.5l-9 9"/></svg></button></div><div class="fRow" id="findR"><input id="findW" autocomplete="off" placeholder="取代成（空白＝刪除）" aria-label="取代成"><button id="findOne" class="fB" title="取代目前橘色這一筆，並跳到下一筆">取代</button><button id="findAll" class="fB">全部取代</button></div><div id="findList"></div></div>
   <div id="gf" hidden><div class="card">
   <h3>全域字型</h3>
   <p class="sub">一次改整份簡報所有投影片、版面、母片與佈景主題的字型。選「不變」就保留原本的字型。可以用上方「上一步」還原。</p>
@@ -1921,7 +1939,7 @@ const NS = {
 };
 const REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/";
 const EMU_PT = 12700;
-const BUILD="2026-12-30 16:44"; // 打包時間（在「i」說明最下面），用來確認載入的是不是最新版
+const BUILD="2026-12-30 17:23"; // 打包時間（在「i」說明最下面），用來確認載入的是不是最新版
 /* 錯誤紀錄：出錯但沒有中斷的地方也記下來，「⋯」選單可以複製，回報問題時貼上。只記功能名稱、錯誤訊息和頁碼，不記檔名和簡報內容；只存在這個瀏覽器，留 7 天、最多 30 筆 */
 const ELOG=(()=>{ let a=[]; try{a=JSON.parse(localStorage.getItem("pptxnotes.elog")||"[]")}catch(_){} return Array.isArray(a)?a.filter(x=>x&&x.t>Date.now()-7*864e5):[] })();
 function logErr(where,...more){
@@ -4433,6 +4451,7 @@ async function renderSp(parent,sp,slideObj,grp,collect){
     box.dataset.sp=collect.length; collect.push(sp);
   }
 }
+const PIDS=new WeakMap(); let pidN=0; const paraId=p=>{ let i=PIDS.get(p); if(!i)PIDS.set(p,i=++pidN); return i };
 /* 把一個段落畫成一個 div：文字方塊和表格格子共用，文字的修正只要改這裡。
    cx：chainAt(lvl)＝這一層的樣式來源（由近到遠）、slideObj、wrap、fscale、counters（自動編號）、first＝框裡的第一段、
        cell＝在表格裡、defSz＝都沒寫字級時用的大小、lineBase＝沒設行距倍數時的行高倍數 */
@@ -4441,6 +4460,7 @@ function renderPara(p,cx){
   const pPr=kid(p,NS.a,"pPr"); const lvl=+(pPr&&pPr.getAttribute("lvl")||0);
   const chain=cx.chainAt(lvl);
   const div=document.createElement("div"); div.style.cssText=cx.cell?"line-break:strict;":"overflow-wrap:break-word;line-break:strict;"; // 表格裡稍微超出的英數字，PowerPoint 不會從中間切開（例如編號「(10.8-1)」）
+  div.dataset.pid=paraId(p); // 搜尋用：畫面上的段落對回檔案裡的段落（縮圖複製後也還在）
   if(chainAttr(chain,pPr,"hangingPunct")==="1")div.dataset.hp="1";
   const algn=chainAttr(chain,pPr,"algn"); div.style.textAlign={ctr:"center",r:"right",just:"justify",dist:"justify",justLow:"justify",l:"left"}[algn]||"left"; if(algn==="dist")div.style.textAlignLast="justify"; /* 均分對齊：連最後一行也撐滿 */
   const marL=(+chainAttr(chain,pPr,"marL")||0)/EMU_PT, ind=(+chainAttr(chain,pPr,"indent")||0)/EMU_PT;
@@ -4479,7 +4499,7 @@ function renderPara(p,cx){
   }
   if(pct&&+pct.getAttribute("val")!==100000){ // PowerPoint 的行距倍數是把「字的上半部」和「下半部」各自放大，所以多出的空間約 78% 在字的上面；CSS 是上下各半，整段往下移補回差距（每一行都適用）
     const tp=(+pct.getAttribute("val")/100000-1)*1.2*sizeOf(firstRPr)*0.28; div.dataset.tp=tp; div.style.position="relative"; div.style.top=(tp*fscale).toFixed(2)+"px"; }
-  if(bullet){const m=document.createElement("span"); const sz=sizeOf(firstRPr); m.dataset.base=sz;
+  if(bullet){const m=document.createElement("span"); m.dataset.bu="1"; const sz=sizeOf(firstRPr); m.dataset.base=sz;
     const bpc=chainChild(chain,pPr,"buSzPct"); const bpv=(bpc&&bpc.getAttribute("val")?+bpc.getAttribute("val")/100000:1); m.dataset.base=sz*bpv;
     const bcl=chainChild(chain,pPr,"buClr"); const bclv=bcl?colorOf(bcl):null; if(bclv)m.style.color=bclv; if(firstRPr&&kid(firstRPr,NS.a,"noFill"))m.style.visibility="hidden"; // 文字設成無填滿時，符號也看不見
     m.textContent=bullet+" "; m.style.cssText+=`display:inline-block;text-indent:0;min-width:${ind<0?-ind:0}px;font-size:${sz*bpv*fscale}px`;
@@ -4794,19 +4814,19 @@ function zApply(){
     wheelFlip(e);
   },{passive:false});
   $("#pvZ").onclick=()=>{Z.z=1;Z.x=0;Z.y=0;zApply()};
-  // 手機／平板左右滑動切頁（沒放大、單指、橫向為主時才算）
-  function swipe(el,ok){
+  // 手機／平板滑動切頁（沒放大、單指才算）。vert：上下滑也算，而且要從這個元素裡開始滑；沒給就只有左右滑（講稿區的上下滑要留給捲動）
+  function swipe(el,ok,vert){
     let st=null,multi=false,n=0;
-    el.addEventListener("pointerdown",e=>{ if(e.pointerType==="mouse")return; if(e.target.closest&&e.target.closest("#mvPad,#fsView,.mvSel,button,input,textarea,select,.pgMenu"))return; n++; if(n>1){multi=true;st=null;return} multi=false; st={x:e.clientX,y:e.clientY,t:Date.now()} });
+    el.addEventListener("pointerdown",e=>{ if(e.pointerType==="mouse")return; if(e.target.closest&&e.target.closest("#mvPad,#fsView,.mvSel,button,input,textarea,select,.pgMenu"))return; n++; if(n>1){multi=true;st=null;return} multi=false; st={x:e.clientX,y:e.clientY,t:Date.now(),v:!!(vert&&e.target.closest&&e.target.closest(vert))} });
     const end=e=>{ if(e.pointerType==="mouse")return; n=Math.max(0,n-1); if(!st||multi||e.type==="pointercancel"){if(n===0)st=null;return}
-      const dx=e.clientX-st.x, dy=e.clientY-st.y, dt=Date.now()-st.t; st=null;
+      const dx=e.clientX-st.x, dy=e.clientY-st.y, dir=swipeDir(dx,dy,Date.now()-st.t,st.v); st=null;
       if(!S.slides||!S.slides.length||(ok&&!ok()))return;
-      if(Math.abs(dx)>=60&&Math.abs(dx)>1.8*Math.abs(dy)&&dt<700){ const t=S.cur+(dx<0?1:-1); if(t>=0&&t<S.slides.length)goto(t) } };
+      if(dir){ const t=S.cur+dir; if(t>=0&&t<S.slides.length)goto(t) } };
     el.addEventListener("pointerup",end); el.addEventListener("pointercancel",end);
   }
   {const sg=$("#stage"); sg.style.touchAction="pan-y pinch-zoom";} // 預覽四周的空白處也能滑動換頁
-  swipe($("#stage"),()=>Z.z<=1.001&&!(document.activeElement&&/^(TEXTAREA|INPUT)$/.test(document.activeElement.tagName)&&false));
-  {const rb=$("#rBody"); if(rb){rb.style.touchAction="pan-y"; swipe(rb,()=>!getSelection().toString())} const rs=$("#rSlide"); if(rs){rs.style.touchAction="pan-y pinch-zoom"; swipe(rs)}}
+  swipe($("#stage"),()=>Z.z<=1.001&&!(document.activeElement&&/^(TEXTAREA|INPUT)$/.test(document.activeElement.tagName)&&false),"#pvWrap");
+  {const rb=$("#rBody"); if(rb){rb.style.touchAction="pan-y"; swipe(rb,()=>!getSelection().toString())} const rs=$("#rSlide"); if(rs){swipe(rs,null,"#rSlide")}}
   window.addEventListener("resize",()=>zApply());
 })();
 async function goto(i){
@@ -4842,7 +4862,7 @@ async function goto(i){
   if(UI.mode==="edit")idleGate().then(()=>{ if(UI.mode!=="edit"||S.cur!==i)return; for(const j of [i+1,i-1]){const sl=S.slides[j]; if(sl)histSnap([sl.path,sl.notesPath])} }); // 前後頁的「上一步」起點先在閒置時記好，翻過去時不用當下做
 }
 function fillNotesEditor(){
-  const ta=$("#notesEdit"); ta.value=S.slides[S.cur].notes.join("\n");
+  const ta=$("#notesEdit"); ta.value=S.slides[S.cur].notes.join("\n"); if(typeof fdClose==="function"&&$("#findBar")&&!$("#findBar").hidden)requestAnimationFrame(fdPaint);
   {const hn=$("#notesHint"), warn=!S.slides[S.cur].notesPath&&!S.hasNotesMaster; hn.textContent=warn?"這份簡報沒有講稿母片，無法新增講稿；已有講稿的頁面仍可修改。":""; hn.hidden=!warn} // 平常不顯示提示，畫面少一行字
   ta.disabled=!S.slides[S.cur].notesPath&&!S.hasNotesMaster;
 }
@@ -5703,6 +5723,7 @@ const HELP=[
  [IC_PLUS+IC_TRASH,"新增／刪除段落","＋ 在下方加一段；垃圾桶刪除目前這一段。"],
  ["上方列",null,null],
  [SV('<path d="M6 4L3 7l3 3M3 7h7a4 4 0 010 8H7"/>')+SV('<path d="M12 4l3 3-3 3M15 7H8a4 4 0 000 8h3"/>'),"上一步／下一步","最多 50 步；換圖片後，之前的步驟無法還原。"],
+ [SV('<circle cx="8" cy="8" r="5"/><path d="M12 12l3.5 3.5"/>'),"搜尋與取代","找投影片、表格和講稿裡的字；電腦可以按 Ctrl+F。圖片和圖表裡的字找不到。按搜尋列左邊的雙箭頭可以取代。"],
  ["Aa","全域字型","一次改整份簡報的中文與英數字型。"],
  ["PDF","匯出 PDF",""],
  [SV('<circle cx="9" cy="9" r="6.5"/><path d="M9 2.5a6.5 6.5 0 010 13z" fill="currentColor"/>'),"深色模式",""],
@@ -5711,7 +5732,7 @@ const HELP=[
  [SV('<rect x="2" y="2.5" width="5" height="4.5" rx="1"/><rect x="2" y="11" width="5" height="4.5" rx="1"/><path d="M10.5 4.5h5.5M10.5 13h5.5"/>'),"頁面預覽","顯示或收起縮圖。"],
  [SV('<path d="M5 13l8-8M8 5h5v5"/>'),"摺疊編輯視窗","收起後投影片變大；按右下角的鉛筆鈕再打開。"],
  ["操作",null,null],
- [SV('<path d="M3 9h12M12 6l3 3-3 3"/>'),"滑動換頁","在投影片上左右滑動。放大時改成平移，先按「1×」還原。"],
+ [SV('<path d="M3 9h12M12 6l3 3-3 3"/>'),"滑動翻頁","在投影片上往左或往上滑＝下一頁；講稿區只能左右滑。放大時改成平移，先按「1×」還原。方向可以在「⋯」裡開關。"],
  [SV('<path d="M3 4h12M9 4v11M6 15h6"/>'),"點投影片上的文字","右邊會跳到對應的編輯框。"],
 ];
 $("#btnInfo").onclick=()=>{
@@ -5951,6 +5972,91 @@ $("#mmMaster").onclick=()=>{$("#moreMenu").classList.remove("open"); enterMaster
 $("#mDone").onclick=()=>exitMaster();
 $("#mmGF").onclick=()=>{$("#moreMenu").classList.remove("open");$("#btnGF").click()};
 $("#mmDark").onclick=e=>{e.stopPropagation();applyDark(!document.body.classList.contains("dark"))};
+/* ============ 搜尋：投影片文字、表格、講稿 ============
+   標示用 CSS Highlight（只上色、不改畫面內容），不影響排版、編輯和匯出；舊瀏覽器沒有這功能時只少了標示，跳頁照常 */
+const FD={open:false,q:"",hits:[],cur:-1};
+/* 比對前先統一：不分大小寫、全形半形，公式的斜體字母當一般字母；map 記住每個字原本的位置 */
+function fdNorm(t){ let s=""; const map=[]; for(let i=0;i<t.length;){ const c=String.fromCodePoint(t.codePointAt(i)); if(!/[\u200B\u2060]/.test(c)){ const n=/[\s↵]/.test(c)?" ":c.normalize("NFKC").toLowerCase(); for(let k=0;k<n.length;k++)map.push(i); s+=n } i+=c.length } map.push(t.length); return {s,map} }
+function fdFind(t,q){ const {s,map}=fdNorm(t), o=[]; for(let i=s.indexOf(q);i>=0;i=s.indexOf(q,i+q.length)){ let e=map[i+q.length-1]; e+=String.fromCodePoint(t.codePointAt(e)).length; o.push([map[i],e]) } return o }
+function fdSegs(p){ const o=[]; let n=0; const add=(t,node)=>{o.push({s:n,e:n+t.length,t,node}); n+=t.length}; // node 有值的才能取代；換行、頁碼欄位、公式只能搜尋
+  for(const c of p.children){ if(c.localName==="br")add("\n"); else if(c.localName==="r"){const x=kid(c,NS.a,"t"); if(x)add(x.textContent,x)} else if(c.localName==="fld"){const x=kid(c,NS.a,"t"); if(x)add(x.textContent)} else if(isMathEl(c))for(const x of c.getElementsByTagNameNS(NS.m,"t"))add(x.textContent) } return o }
+const fdPara=p=>fdSegs(p).map(x=>x.t).join("");
+function fdSearch(){ const old=FD.hits[FD.cur], q=FD.q=fdNorm($("#findQ").value).s.replace(/^ +| +$/g,""); FD.hits=[]; FD.cur=-1; if(!q)return;
+  S.slides.forEach((sl,pg)=>{
+    for(const p of sl.doc.getElementsByTagNameNS(NS.a,"p")){ const tb=p.parentNode; if(tb.localName!=="txBody"||p.closest&&p.closest("Fallback"))continue; const t=fdPara(p); if(!t)continue;
+      fdFind(t,q).forEach(([a,b],k)=>FD.hits.push({pg,wh:tb.namespaceURI===NS.a?"表格":"投影片",id:paraId(p),k,t,a,b,p})) }
+    (sl.notes||[]).forEach((t,li)=>fdFind(t,q).forEach(([a,b],k)=>FD.hits.push({pg,wh:"講稿",id:"n"+li,li,k,t,a,b}))) });
+  if(old)FD.cur=FD.hits.findIndex(h=>h.pg===old.pg&&h.id===old.id&&h.k===old.k) }
+function fdCount(){ $("#findOne").disabled=$("#findAll").disabled=!FD.hits.length; $("#findN").textContent=!FD.q?"":FD.cur>=0?`${FD.cur+1}／${FD.hits.length}`:`${FD.hits.length} 筆`; $("#findPrev").disabled=$("#findNext").disabled=!FD.hits.length;
+  let on=null; for(const b of $("#findList").children){ const c=+b.dataset.i===FD.cur; b.classList.toggle("on",c); if(c)on=b } if(on&&!$("#findBar").classList.contains("shut"))on.scrollIntoView({block:"nearest"}) }
+function fdList(){ const L=$("#findList"), MAX=300, f=document.createDocumentFragment(); const sp=(c,t)=>{const e=document.createElement("span"); e.className=c; e.textContent=t; return e};
+  FD.hits.slice(0,MAX).forEach((h,i)=>{ const b=document.createElement("button"); b.type="button"; b.dataset.i=i; const tx=sp("tx",""), a=Math.max(0,h.a-14), m=document.createElement("mark"), cl=t=>t.replace(/[\n↵]/g," "); m.textContent=cl(h.t.slice(h.a,h.b));
+    tx.append((a?"…":"")+cl(h.t.slice(a,h.a)),m,cl(h.t.slice(h.b,h.b+36))+(h.b+36<h.t.length?"…":"")); b.append(sp("pg",h.pg+1),sp("wh",h.wh),tx); b.onclick=()=>{ $("#findBar").classList.add("shut"); fdGo(i) }; f.appendChild(b) });
+  if(FD.q&&!FD.hits.length)f.appendChild(sp("hint","找不到。圖片和圖表裡的字搜尋不到。")).style.display="block"; if(FD.hits.length>MAX)f.appendChild(sp("hint",`只列出前 ${MAX} 筆，其他的用上下箭頭看，或多打幾個字。`)).style.display="block";
+  L.replaceChildren(f); fdCount() }
+/* 在一個元素裡找出 q 的位置，轉成可以上色的範圍（文字可能分散在好幾個 span 裡） */
+function fdRanges(el,q){ const ns=[], w=document.createTreeWalker(el,4); let t=""; for(let n;n=w.nextNode();){ if(n.parentNode.closest("[data-bu]"))continue; ns.push([t.length,n]); t+=n.data }
+  const at=(o,end)=>{ let i=ns.length-1; while(i>0&&(end?ns[i][0]>=o:ns[i][0]>o))i--; return [ns[i][1],o-ns[i][0]] };
+  return ns.length?fdFind(t,q).map(([a,b])=>{ const r=document.createRange(); r.setStart(...at(a)); r.setEnd(...at(b,true)); return r }):[] }
+let fdMO=null;
+function fdPaint(){ const has=typeof Highlight!=="undefined"&&CSS.highlights, hl=$("#notesHl"); if(has){CSS.highlights.delete("find");CSS.highlights.delete("findcur")} if(hl)hl.remove();
+  if(!FD.open||!FD.q||!S.slides||!S.slides.length)return null; const here=FD.hits.filter(h=>h.pg===S.cur); if(!here.length)return null; const cur=FD.hits[FD.cur], all=[], now=[]; const add=(el,id)=>fdRanges(el,FD.q).forEach((r,k)=>(cur&&cur.pg===S.cur&&cur.id===id&&cur.k===k?now:all).push(r));
+  const rd=UI.mode==="read", ids=new Set(here.map(h=>String(h.id))), root=rd?[...$("#rMini").children].find(x=>x.style.visibility!=="hidden"):$("#preview .slide");
+  if(root)for(const d of root.querySelectorAll("[data-pid]"))if(ids.has(d.dataset.pid))add(d,+d.dataset.pid);
+  if(rd){ const pg=[...document.querySelectorAll("#rBody .rPg")].find(x=>+x.dataset.ri===S.cur); if(pg)[...pg.children].filter(x=>x.localName==="p").forEach((p,li)=>{ if(ids.has("n"+li))add(p,"n"+li) }) }
+  else fdNotes(here,cur);
+  if(has){ CSS.highlights.set("find",new Highlight(...all)); const c=new Highlight(...now); c.priority=1; CSS.highlights.set("findcur",c) } return now[0]||null }
+/* 講稿輸入框不能直接上色：在上面疊一層位置相同、文字透明的標示，不搶焦點，手機不會跳鍵盤 */
+function fdNotes(here,cur){ const ta=$("#notesEdit"), ns=here.filter(h=>h.wh==="講稿"); if(!ns.length||!ta.offsetParent)return; const L=S.slides[S.cur].notes; if(ta.value!==L.join("\n"))return;
+  const o=document.createElement("div"), c=getComputedStyle(ta); o.id="notesHl"; ta.parentNode.style.position="relative"; for(const k of ["fontFamily","fontSize","fontWeight","lineHeight","letterSpacing","paddingTop","paddingBottom","paddingLeft","paddingRight","textAlign","tabSize"])o.style[k]=c[k];
+  o.style.left=ta.offsetLeft+"px"; o.style.top=ta.offsetTop+"px"; o.style.width=ta.clientWidth+2+"px"; o.style.height=ta.offsetHeight+"px";
+  L.forEach((t,li)=>{ let e=0; for(const h of ns)if(h.li===li){ o.append(t.slice(e,h.a)); const m=document.createElement("mark"); m.textContent=t.slice(h.a,h.b); if(h===cur)m.className="cur"; o.append(m); e=h.b } o.append(t.slice(e)+"\n") });
+  ta.parentNode.appendChild(o); o.scrollTop=ta.scrollTop }
+$("#notesEdit").addEventListener("scroll",()=>{const o=$("#notesHl"); if(o)o.scrollTop=$("#notesEdit").scrollTop},{passive:true});
+async function fdGo(i){ if(!FD.hits.length)return; FD.cur=(i+FD.hits.length)%FD.hits.length; const h=FD.hits[FD.cur], tk=FD.tk=(FD.tk||0)+1; fdCount(); if(h.pg!==S.cur)await goto(h.pg); if(tk!==FD.tk)return; // 連按時只處理最後一次
+  if(h.wh==="講稿"&&UI.mode==="edit"&&!$("#tNotes").classList.contains("on"))showTab("notes"); const r=fdPaint();
+  if(h.wh!=="講稿")return; if(UI.mode==="read"){ const b=$("#rBody"), q=r&&r.getBoundingClientRect(), v=b.getBoundingClientRect(); if(q&&(q.top<v.top+20||q.bottom>v.bottom-20))b.scrollTop+=q.top-v.top-v.height/3 }
+  else { const m=$("#notesHl .cur"), ta=$("#notesEdit"); if(m&&(m.offsetTop<ta.scrollTop+10||m.offsetTop+m.offsetHeight>ta.scrollTop+ta.clientHeight-10))ta.scrollTop=Math.max(0,m.offsetTop-ta.clientHeight/3) } }
+function fdStep(d){ fdSearch(); if(!FD.hits.length){fdList();return} let i; if(FD.cur>=0)i=FD.cur+d; else { i=FD.hits.findIndex(h=>h.pg>=S.cur); if(i<0)i=d>0?0:FD.hits.length-1; else if(d<0)i-- } $("#findBar").classList.add("shut"); fdList(); fdGo(i) } // 每次都重找：開著搜尋時內容可能改過
+function fdPlace(){ if(!FD.open)return; const b=$("#findBar"), t=$("header").getBoundingClientRect().bottom+4, vh=window.visualViewport?visualViewport.height:innerHeight; b.style.top=t+"px"; b.style.maxHeight=Math.max(110,Math.min(vh-t-8,innerHeight*.6))+"px" }
+function fdOpen(){ if(!document.body.classList.contains("loaded"))return; if(UI.master){toast("母片設定中不能搜尋，請先離開");return} FD.open=true; $("#findBar").hidden=false; $("#findBar").classList.remove("shut"); $("#btnFind").classList.add("act"); fdPlace(); const q=$("#findQ"); q.focus(); q.select(); fdSearch(); fdList(); fdPaint();
+  if(!fdMO){ let raf=0; fdMO=new MutationObserver(m=>{ if(raf||m.every(x=>[...x.addedNodes,...x.removedNodes].every(n=>n.id==="notesHl"||n.classList&&n.classList.contains("mvSel"))))return; raf=requestAnimationFrame(()=>{raf=0; if(!FD.open)return; if(UI.master){fdClose();return} fdSearch(); fdCount(); fdPaint()}) }) }
+  for(const e of ["#preview","#rMini","#rBody"])fdMO.observe($(e),{childList:true,subtree:true}) }
+function fdClose(){ if(!FD.open)return; FD.open=false; $("#findBar").hidden=true; $("#btnFind").classList.remove("act"); if(fdMO)fdMO.disconnect(); $("#findQ").blur(); fdPaint() }
+/* 取代：只改文字本身，不動格式；一段字跨了好幾種格式時，用第一個字的格式。做完算一步，「上一步」可以整批還原 */
+function fdPut(p,h,w){ const seg=fdSegs(p); if(seg.map(x=>x.t).join("").length!==h.t.length)return false; const hit=seg.filter(x=>x.e>h.a&&x.s<h.b); if(!hit.length||hit.some(x=>!x.node))return false;
+  hit.forEach((x,i)=>{ const v=x.t.slice(0,Math.max(0,h.a-x.s))+(i?"":w)+x.t.slice(Math.max(0,h.b-x.s)); x.node.textContent=v; const run=x.node.parentNode; if(!v&&kids(p,NS.a,"r").length>1)run.remove() }); return true }
+async function fdReplace(list,w){ histFlush(); const before=new Map(), keep=q=>{ if(q&&!before.has(q))before.set(q,ser(S.xml.get(q))) }; let ok=0; const pages=new Set(); H.lock=true;
+  try{ for(const h of [...list].reverse()){ // 從後面往前改，前面的位置才不會跑掉
+      const sl=S.slides[h.pg]; let path=sl.path, pp=h.p, sp=null; if(h.wh==="講稿"){ path=sl.notesPath; sp=notesBodyShape(await loadXml(path)); pp=sp&&shapeParas(sp)[h.li] } if(!pp)continue;
+      keep(path); if(!fdPut(pp,h,w))continue; ok++; pages.add(h.pg); if(sp)sl.notes=shapeParas(sp).map(paraText); markDirty(path) }
+  }finally{H.lock=false}
+  const parts=[...before].map(([path,b])=>({path,before:b,after:ser(S.xml.get(path))})).filter(x=>x.before!==x.after); for(const x of parts)H.snap.set(x.path,x.after);
+  if(parts.length){ histPush({t:0,group:parts.length>1,parts}); H.redo=[]; updateUndoUI(); if(pages.size>1||!pages.has(S.cur)){rcReset(); buildThumbs()} else {rcReset(); refreshThumb(S.cur)} await goto(S.cur); updateThumbBadges() } return {ok,pages:pages.size} }
+async function fdOne(){ if(FD.busy)return; fdSearch(); if(FD.cur<0){ fdStep(1); return } // 還沒選到哪一筆：先跳過去讓人看清楚，再按一次才改
+  FD.busy=true; try{ const i=FD.cur, n=FD.hits.length, x=await fdReplace([FD.hits[i]],$("#findW").value); $("#findBar").classList.add("shut"); FD.cur=-1; FD.hits=[]; fdSearch(); fdList();
+    if(!x.ok){ toast("這一筆在公式或頁碼裡，不能取代",2500); fdGo(i+1); return } if(!FD.hits.length){ fdPaint(); toast("已取代，沒有其他結果了",2500); return } await fdGo(i+FD.hits.length-n+1) }finally{FD.busy=false} }
+async function fdAll(){ if(FD.busy)return; fdSearch(); const n=FD.hits.length; if(!n){fdList();return} FD.busy=true;
+  try{ const x=await fdReplace(FD.hits,$("#findW").value); FD.cur=-1; FD.hits=[]; fdSearch(); fdList(); fdPaint(); $("#findBar").classList.add("shut");
+    toast((x.ok?`已取代 ${x.ok} 處（${x.pages} 頁），按「上一步」可以整批還原`:"沒有可以取代的文字")+(n>x.ok?`；${n-x.ok} 處在公式或頁碼裡，沒有改`:""),5000) }finally{FD.busy=false} }
+$("#findOne").onclick=fdOne; $("#findAll").onclick=fdAll; $("#findW").addEventListener("keydown",e=>{ if(e.key==="Enter"&&!e.isComposing){e.preventDefault(); fdOne()} });
+$("#findT").onclick=()=>{ const on=$("#findBar").classList.toggle("rep"); $("#findT").setAttribute("aria-expanded",on); if(on&&!matchMedia("(hover:none)").matches)$("#findW").focus() };
+$("#btnFind").onclick=()=>FD.open?fdClose():fdOpen(); $("#findX").onclick=fdClose; $("#findPrev").onclick=()=>fdStep(-1); $("#findNext").onclick=()=>fdStep(1);
+$("#findN").onclick=()=>$("#findBar").classList.toggle("shut"); $("#findQ").addEventListener("focus",()=>$("#findBar").classList.remove("shut"));
+$("#findQ").addEventListener("input",()=>{ clearTimeout(FD.t); FD.t=setTimeout(()=>{ FD.cur=-1; FD.hits=[]; $("#findBar").classList.remove("shut"); fdSearch(); fdList(); fdPaint() },120) });
+$("#findQ").addEventListener("keydown",e=>{ if(e.key==="Enter"&&!e.isComposing){ e.preventDefault(); clearTimeout(FD.t); fdStep(e.shiftKey?-1:1); if(matchMedia("(hover:none)").matches)$("#findQ").blur() } }); // 注音選字時的 Enter 不算
+document.addEventListener("keydown",e=>{ if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&e.key.toLowerCase()==="f"&&document.body.classList.contains("loaded")&&$("#fsView").hidden){ e.preventDefault(); fdOpen() } else if(e.key==="Escape"&&FD.open&&!e.isComposing){ e.stopImmediatePropagation(); fdClose() } },true);
+addEventListener("resize",()=>{ fdPlace(); if(FD.open)fdPaint() }); if(window.visualViewport)visualViewport.addEventListener("resize",fdPlace); $("#notesEdit").addEventListener("input",()=>{ const o=$("#notesHl"); if(o)o.remove(); clearTimeout(FD.nt); if(FD.open)FD.nt=setTimeout(()=>{ if(FD.open){fdSearch();fdCount();fdPaint()} },600) }); // 打字時先拿掉標示，停下來（講稿也存好了）再重畫
+document.addEventListener("pointerdown",e=>{ if(FD.open&&!e.target.closest("#findBar,#btnFind"))$("#findBar").classList.add("shut") },true); // 點別的地方：清單收起，搜尋列留著
+if(window.ResizeObserver)new ResizeObserver(()=>{ if(FD.open&&FD.q)fdPaint() }).observe($("#notesEdit"));
+/* 滑動翻頁：左右、上下兩組各自開關。往左或往上滑＝下一頁 */
+const SW={h:store.get("pptxnotes.swH","1")==="1", v:store.get("pptxnotes.swV","1")==="1"};
+function swipeDir(dx,dy,dt,vert){ if(dt>=700)return 0; const ax=Math.abs(dx), ay=Math.abs(dy);
+  if(SW.h&&ax>=60&&ax>1.8*ay)return dx<0?1:-1; if(SW.v&&vert&&ay>=60&&ay>1.8*ax)return dy<0?1:-1; return 0 }
+function applySwipe(){ document.querySelectorAll("#mmSwipe [data-sw]").forEach(b=>{const on=SW[b.dataset.sw]; b.classList.toggle("on",on); b.setAttribute("aria-pressed",on)});
+  $("#mmSwipe small").textContent=SW.h&&SW.v?"左右和上下":SW.h?"只用左右":SW.v?"只用上下":"已關閉"; $("#rSlide").style.touchAction=SW.v?"pinch-zoom":"pan-y pinch-zoom";
+  store.set("pptxnotes.swH",SW.h?"1":"0"); store.set("pptxnotes.swV",SW.v?"1":"0") }
+$("#mmSwipe").onclick=e=>{ const b=e.target.closest("[data-sw]"); if(!b)return; SW[b.dataset.sw]=!SW[b.dataset.sw]; applySwipe() }; applySwipe();
 function applyCenter(on){ document.body.classList.toggle("pvCenter",on); $("#mmCenter").classList.toggle("on",on); store.set("pptxnotes.pvCenter",on?"1":"0"); requestAnimationFrame(()=>fit($("#preview"))) }
 $("#mmCenter").onclick=e=>{e.stopPropagation(); applyCenter(!document.body.classList.contains("pvCenter"))}; applyCenter(store.get("pptxnotes.pvCenter","1")==="1"); $("#mmInfo").onclick=()=>{$("#moreMenu").classList.remove("open");$("#btnInfo").click()};
 /* 全螢幕檢視投影片 */
@@ -5968,8 +6074,8 @@ store.set("pptxnotes.nopv","0"); document.body.classList.remove("nopv");
   document.addEventListener("fullscreenchange",()=>{ if(open&&!document.fullscreenElement)closeFs() });
   addEventListener("resize",()=>{ if(open)size() });
   fs.addEventListener("click",e=>{ if(e.target.closest("#fsX"))return; const r=fs.getBoundingClientRect(), x=(e.clientX-r.left)/r.width; if(x<0.3)show(idx-1); else if(x>0.7)show(idx+1); bump() });
-  let sx=0,sy=0,st=0; fs.addEventListener("touchstart",e=>{const t=e.changedTouches[0];sx=t.clientX;sy=t.clientY;st=Date.now()},{passive:true});
-  fs.addEventListener("touchend",e=>{const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy; if(Math.abs(dx)>60&&Math.abs(dx)>1.8*Math.abs(dy)&&Date.now()-st<700){ fs._sw=Date.now(); show(dx<0?idx+1:idx-1); e.preventDefault() } },{passive:false});
+  let sx=0,sy=0,st=0,many=false; fs.addEventListener("touchstart",e=>{if(e.touches.length>1)many=true; const t=e.changedTouches[0];sx=t.clientX;sy=t.clientY;st=Date.now()},{passive:true});
+  fs.addEventListener("touchend",e=>{const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy; const dir=e.touches.length||many?0:swipeDir(dx,dy,Date.now()-st,sy>30&&sy<innerHeight-30); if(!e.touches.length)many=false; /* 從螢幕上下邊緣開始的滑動是系統手勢，不算 */ if(dir){ fs._sw=Date.now(); show(idx+dir); e.preventDefault() } },{passive:false});
   fs.addEventListener("click",e=>{ if(Date.now()-(fs._sw||0)<400)e.stopImmediatePropagation() },true);
   document.addEventListener("keydown",e=>{ if(!open)return; const k=e.key;
     if(k==="Escape")closeFs(); else if(k==="ArrowRight"||k==="PageDown"||k===" "||k==="ArrowDown")show(idx+1); else if(k==="ArrowLeft"||k==="PageUp"||k==="ArrowUp")show(idx-1); else return;
@@ -6286,6 +6392,7 @@ async function handleFile(file){
   }catch(e){logErr("無法開啟",e);toast("無法開啟：" +(e.message||e),5000)}
 }
 async function startDoc(buf,name,id,draft){
+  fdClose(); $("#findQ").value="";
   await openPptx(buf,name,id,draft);
   document.body.classList.add("loaded"); $("#modeSeg").style.display="";
   $("#fname").textContent=name; $("#fname").title=name;
@@ -6364,13 +6471,6 @@ document.addEventListener("keydown",e=>{
   if(e.key==="ArrowRight"||e.key==="PageDown")goto(S.cur+1);
   if(e.key==="ArrowLeft"||e.key==="PageUp")goto(S.cur-1);
 });
-/* 閱讀模式：左右滑動換頁 */
-(function(){
-  const el=$("#rBody"); let sx=0,sy=0,st=0;
-  el.addEventListener("touchstart",e=>{const t=e.changedTouches[0];sx=t.clientX;sy=t.clientY;st=Date.now()},{passive:true});
-  el.addEventListener("touchend",e=>{const t=e.changedTouches[0];const dx=t.clientX-sx,dy=t.clientY-sy;
-    if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.8&&Date.now()-st<700){goto(S.cur+(dx<0?1:-1))}},{passive:true});
-})();
 /* 閱讀模式點擊翻頁：點投影片左半邊＝上一頁、右半邊＝下一頁；點講稿區最左、最右各 1/5 也可以翻頁。
    只算「短按、沒有移動、沒有選取文字」的點擊，避免捲動或選字時誤翻；點到按鈕、連結、下一頁卡片不算。 */
 (function(){
