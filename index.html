@@ -133,6 +133,7 @@ html,body{touch-action:pan-x pan-y}
 /* 選到物件時：頁碼列右邊的 👁 ＋ ⋯ 換成 複製／圖層／刪除（不再浮在投影片上擋住內容） */
 #selBar{display:none;gap:6px;align-items:center}
 #selBar .sb{height:32px;min-height:32px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel);font-size:14px;white-space:nowrap}
+#moreMenu button[hidden]{display:none!important}
 #selDup,#selLay,#selDel{width:44px;padding:0!important;display:inline-flex;align-items:center;justify-content:center}
 #selBar .sb.del{color:#c62828}
 body.hasSel #selBar{display:flex} body.hasSel #btnPv,body.hasSel #btnIns,body.hasSel #btnPage{display:none}
@@ -620,7 +621,7 @@ html.dark #mBar,body.dark #mBar{background:#3a3220;color:#f3dc9b;border-color:#5
   <button id="btnPdf" class="ib" title="匯出 PDF"><b style="font-size:12px">PDF</b></button>
   <button id="btnInfo" class="ib" title="圖示說明"><b style="font-family:Georgia,serif;font-style:italic">i</b></button>
   <button id="btnMore" class="ib" title="更多"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ><circle cx="4" cy="9" r="1"/><circle cx="9" cy="9" r="1"/><circle cx="14" cy="9" r="1"/></svg></button>
-  <div id="moreMenu"><div class="mmH">匯出</div><button id="mmPdf"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2h7l3 3v11H4z"/><path d="M11 2v3h3"/><path d="M7 10h4M7 13h4"/></svg><span>匯出 PDF<small>這份簡報</small></span></button><button id="mmBatch"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h7l3 3v9H6z"/><path d="M3 7v10h9"/></svg><span>批量轉 PDF<small>一次選多個 .pptx</small></span></button><div class="mmH">編輯</div><button id="mmMaster"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="3" width="13" height="10" rx="1.5"/><path d="M2.5 6h13M5 16h8"/></svg><span>母片設定<small>每一頁共用的背景、logo、頁尾</small></span></button><button id="mmGF"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 15L7.5 3h1L13 15M5 11h6"/></svg><span>全域字型<small>整份簡報一起換字型</small></span></button><button id="mmFonts"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2h7l3 3v11H4z"/><path d="M11 2v3h3"/><path d="M7 13l2-5 2 5M7.7 11.5h2.6"/></svg><span>字體管理<small>載入自己的字體檔（例如標楷體）</small></span></button><button id="mmPad" class="tg"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v14M2 9h14M9 2l-2 2M9 2l2 2M9 16l-2-2M9 16l2-2M2 9l2-2M2 9l2 2M16 9l-2-2M16 9l-2 2"/></svg><span>移動方向鍵<small>移動物件時顯示方向按鈕</small></span><b class="sw"></b></button><div class="mmH">顯示</div><button id="mmDark" class="tg"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 11.5A6 6 0 016.5 3.5a6 6 0 108 8z"/></svg><span>深色模式</span><b class="sw"></b></button><button id="mmCenter" class="tg"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="2" width="12" height="14" rx="1.5"/><rect x="5.5" y="6.5" width="7" height="5" rx=".5"/></svg><span>投影片上下置中<small>投影片放在畫面中間</small></span><b class="sw"></b></button><div class="mmSep"></div><button id="mmInfo"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="7"/><path d="M9 8v5M9 5.5v.1"/></svg><span>圖示說明<small>每個按鈕是做什麼的</small></span></button></div>
+  <div id="moreMenu"><div class="mmH">匯出</div><button id="mmPdf"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2h7l3 3v11H4z"/><path d="M11 2v3h3"/><path d="M7 10h4M7 13h4"/></svg><span>匯出 PDF<small>這份簡報</small></span></button><button id="mmBatch"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h7l3 3v9H6z"/><path d="M3 7v10h9"/></svg><span>批量轉 PDF<small>一次選多個 .pptx</small></span></button><div class="mmH">編輯</div><button id="mmMaster"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="3" width="13" height="10" rx="1.5"/><path d="M2.5 6h13M5 16h8"/></svg><span>母片設定<small>每一頁共用的背景、logo、頁尾</small></span></button><button id="mmGF"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 15L7.5 3h1L13 15M5 11h6"/></svg><span>全域字型<small>整份簡報一起換字型</small></span></button><button id="mmFonts"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2h7l3 3v11H4z"/><path d="M11 2v3h3"/><path d="M7 13l2-5 2 5M7.7 11.5h2.6"/></svg><span>字體管理<small>載入自己的字體檔（例如標楷體）</small></span></button><button id="mmPad" class="tg"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v14M2 9h14M9 2l-2 2M9 2l2 2M9 16l-2-2M9 16l2-2M2 9l2-2M2 9l2 2M16 9l-2-2M16 9l-2 2"/></svg><span>移動方向鍵<small>移動物件時顯示方向按鈕</small></span><b class="sw"></b></button><div class="mmH">顯示</div><button id="mmDark" class="tg"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 11.5A6 6 0 016.5 3.5a6 6 0 108 8z"/></svg><span>深色模式</span><b class="sw"></b></button><button id="mmCenter" class="tg"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="2" width="12" height="14" rx="1.5"/><rect x="5.5" y="6.5" width="7" height="5" rx=".5"/></svg><span>投影片上下置中<small>投影片放在畫面中間</small></span><b class="sw"></b></button><div class="mmSep"></div><button id="mmInfo"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="7"/><path d="M9 8v5M9 5.5v.1"/></svg><span>圖示說明<small>每個按鈕是做什麼的</small></span></button><button id="mmLog" hidden><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2.5L16.5 15h-15z"/><path d="M9 7v4M9 13v.1"/></svg><span>複製錯誤紀錄<small></small></span></button></div>
   <div id="gf" hidden><div class="card">
   <h3>全域字型</h3>
   <p class="sub">一次改整份簡報所有投影片、版面、母片與佈景主題的字型。選「不變」就保留原本的字型。可以用上方「上一步」還原。</p>
@@ -1919,7 +1920,21 @@ const NS = {
 };
 const REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/";
 const EMU_PT = 12700;
-const BUILD="2026-12-30 13:18"; // 打包時間（在「i」說明最下面），用來確認載入的是不是最新版
+const BUILD="2026-12-30 14:04"; // 打包時間（在「i」說明最下面），用來確認載入的是不是最新版
+/* 錯誤紀錄：出錯但沒有中斷的地方也記下來，「⋯」選單可以複製，回報問題時貼上。只記功能名稱、錯誤訊息和頁碼，不記檔名和簡報內容；只存在這個瀏覽器，留 7 天、最多 30 筆 */
+const ELOG=(()=>{ let a=[]; try{a=JSON.parse(localStorage.getItem("pptxnotes.elog")||"[]")}catch(_){} return Array.isArray(a)?a.filter(x=>x&&x.t>Date.now()-7*864e5):[] })();
+function logErr(where,...more){
+  const e=more.find(x=>x&&(x.message||x.stack))||more[more.length-1], msg=String(e&&e.message||e||"").slice(0,300), path=more.filter(x=>typeof x==="string"&&x!==e&&/^ppt\//.test(x)).join(" ");
+  const at=(/([\w$.]+)[^\n]*?:(\d+:\d+)\)?\s*(?:\n|$)/.exec(String(e&&e.stack||"").split("\n").slice(1).join("\n"))||[]).slice(1).join(" ");
+  let pg=0; try{pg=S.slides&&S.slides.length?S.cur+1:0}catch(_){} // S 還沒準備好時就不記頁碼
+  const old=ELOG.find(x=>x.w===where&&x.m===msg&&x.p===pg&&x.b===BUILD); if(old){old.n++;old.t=Date.now()} else {ELOG.push({t:Date.now(),w:where,m:msg,p:pg,at,f:path,n:1,b:BUILD}); if(ELOG.length>30)ELOG.shift()}
+  try{localStorage.setItem("pptxnotes.elog",JSON.stringify(ELOG))}catch(_){} // 存不了就只留在記憶體
+  console.warn(where,...more) }
+function elogText(){ const d=t=>new Date(t+288e5).toISOString().slice(5,16).replace("T"," ");
+  return ["PPT 講稿工具 錯誤紀錄","版本："+BUILD,"裝置："+navigator.userAgent,`畫面：${innerWidth}×${innerHeight}（×${devicePixelRatio}）`+(matchMedia("(display-mode: standalone)").matches?"，已安裝":""),"",
+    ...ELOG.map(x=>`${d(x.t)}｜${x.w}${x.p?`｜第 ${x.p} 頁`:""}${x.n>1?`｜${x.n} 次`:""}\n  ${x.m}${x.f?"\n  "+x.f:""}${x.at?"\n  "+x.at:""}${x.b!==BUILD?"\n  （舊版本 "+x.b+"）":""}`)].join("\n") }
+addEventListener("error",e=>{ if(e.message&&!/ResizeObserver loop/.test(e.message))logErr("程式錯誤",e.error||e.message) });
+addEventListener("unhandledrejection",e=>logErr("程式錯誤（非同步）",e.reason));
 const store = {get(k,d){try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 /* 教學性質的提示：同一次開啟只出現第一次 */
 const _once=new Set(); function toastOnce(key,msg,ms){ if(_once.has(key))return; _once.add(key); toast(msg,ms) }
@@ -2060,7 +2075,7 @@ async function saveDraft(){
     await DB.set("draft",{id:S.docId,name:S.name,savedAt:t,cur:S.cur,parts,files,dl:S.lastDl||0});
     setDot("saved",t); draftFailShown=false;
   }catch(e){
-    console.warn("暫存失敗",e); setDot("fail");
+    logErr("暫存失敗",e); setDot("fail");
     if(!draftFailShown){draftFailShown=true;toast(e&&e.name==="QuotaExceededError"?"自動暫存失敗：裝置儲存空間不足，請先下載 .pptx":"自動暫存失敗，請先下載 .pptx",4500)}
   }finally{draftBusy=false; if(draftAgain){draftAgain=false;scheduleDraft()}}
 }
@@ -2436,7 +2451,7 @@ async function cleanOrphans(){
       if(ct)for(const o of [...ct.children])if(o.localName==="Override"&&o.getAttribute("PartName")==="/"+name)o.remove();
     }
     if(n&&ct){ let s2=new XMLSerializer().serializeToString(S.ctDoc); if(!s2.startsWith("<?xml"))s2='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'+s2; S.zip.file("[Content_Types].xml",s2) }
-  }catch(e){console.warn("cleanOrphans",e)}
+  }catch(e){logErr("清理未使用的檔案失敗",e)}
 }
 
 /* 頁內的確認／輸入視窗：有些環境（例如嵌在 Claude 等 App 裡）會擋掉瀏覽器的 confirm／prompt，直接回傳「取消」，所以自己做一個 */
@@ -2561,7 +2576,7 @@ async function duplicateSlide(i){ if(UI.master){toast("母片設定中不能增�
     S.zip.file(nrp,ser(nd),{createFolders:false}); S.xml.set(nrp,nd); markDirty(nrp);
     const slide={path:np,doc:S.xml.get(np),rels:await loadRels(np),layoutPath:src.layoutPath,notesPath,lines:null,notes:[...(src.notes||[])]};
     await insertSlideAfter(i,slide,np); toast("已複製這一頁",2000);
-  }catch(e){console.error(e);toast("複製頁面失敗："+(e.message||e),4000)}
+  }catch(e){logErr("複製頁面失敗",e);toast("複製頁面失敗："+(e.message||e),4000)}
 }
 async function addBlankSlide(i){ if(UI.master){toast("母片設定中不能增刪或移動頁面，請先按「完成」");return}
   try{
@@ -2577,7 +2592,7 @@ async function addBlankSlide(i){ if(UI.master){toast("母片設定中不能增�
     S.zip.file(relsPathOf(np),rx,{createFolders:false}); S.xml.set(relsPathOf(np),new DOMParser().parseFromString(rx,"application/xml")); markDirty(relsPathOf(np));
     const slide={path:np,doc:S.xml.get(np),rels:await loadRels(np),layoutPath:lp,notesPath:null,lines:null,notes:[]};
     await insertSlideAfter(i,slide,np); toast("已新增空白頁",2000);
-  }catch(e){console.error(e);toast("新增頁面失敗："+(e.message||e),4000)}
+  }catch(e){logErr("新增頁面失敗",e);toast("新增頁面失敗："+(e.message||e),4000)}
 }
 /* 點選單外面就關閉。若點的是「開啟這個選單的按鈕」，代表使用者想關掉它：要吃掉隨後的 click，不然會馬上又打開 */
 function armClose(m,anchor){
@@ -2714,7 +2729,7 @@ function bgMenu(anchor){
     const h=e.target.closest("[data-h]"); if(h){ if(h.dataset.h[0]!=="@")pushRecent(h.dataset.h); done(await setSlidesBg(idxs(),{hex:h.dataset.h})); return }
     if(e.target.closest("[data-rm]")){ done(await setSlidesBg(idxs(),null)); return }
     if(e.target.closest("[data-img]")){ const inp=document.createElement("input"); inp.type="file"; inp.accept="image/*";
-      inp.onchange=async()=>{ const f=inp.files[0]; if(!f)return; try{ const np=await addMediaImage(f); m.remove(); done(await setSlidesBg(idxs(),{np})) }catch(er){ console.error(er); toast("背景圖片設定失敗："+(er.message||er),4000) } }; inp.click() } });
+      inp.onchange=async()=>{ const f=inp.files[0]; if(!f)return; try{ const np=await addMediaImage(f); m.remove(); done(await setSlidesBg(idxs(),{np})) }catch(er){ logErr("背景圖片設定失敗",er); toast("背景圖片設定失敗："+(er.message||er),4000) } }; inp.click() } });
   m.querySelector(".bgCus input").onchange=async e=>{ pushRecent(e.target.value); done(await setSlidesBg(idxs(),{hex:e.target.value.slice(1)})) };
   placeMenu(m,anchor);
 }
@@ -2729,7 +2744,7 @@ async function insPicture(file){
     const maxW=S.size.cx*0.5, maxH=S.size.cy*0.6; let w=maxW, h=w*img.h/img.w; if(h>maxH){h=maxH; w=h*img.w/img.h} w=Math.round(w); h=Math.round(h);
     const id=nextShapeId(slide.doc), {x,y}=insPos(w,h);
     await insertXml(`<p:pic><p:nvPicPr><p:cNvPr id="${id}" name="圖片 ${id}" descr="${esc(file.name||"")}"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="${rid}"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr>${xfrmXml(x,y,w,h)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>`,"圖片");
-  }catch(e){console.error(e);toast("插入圖片失敗："+(e.message||e),4000)}
+  }catch(e){logErr("插入圖片失敗",e);toast("插入圖片失敗："+(e.message||e),4000)}
 }
 async function insTable(rows,cols){
   const doc=S.slides[S.cur].doc, id=nextShapeId(doc); const w=Math.round(Math.min(S.size.cx*0.8,cols*1828800)); const cw=Math.floor(w/cols), rh=370840, h=rh*rows, {x,y}=insPos(cw*cols,h);
@@ -3188,7 +3203,7 @@ const FA={
       const sysReal=Math.abs(ws-wm)>1; // 系統有這個字型（或有別名）
       if(!sysReal||Math.abs(ws-we)>we*0.003){const i=arr.indexOf(emb); if(i>0){arr.splice(i,1);arr.unshift(emb)}}
     }
-  }catch(e){}
+  }catch(e){logErr("字型比對失敗",e)}
 })();
 /* 箭頭（→ ←）、⊗ ⊕ ⊙ 這類符號：英文字型和中文字型都指定時，PowerPoint 用中文字型畫（全形大小），
    瀏覽器會先用英文字型（Times 的箭頭很小）。把這些符號單獨包起來，改用中文字型。 */
@@ -3629,7 +3644,7 @@ async function fileBlob(f){
       if(m==="\x00\x00")return new Blob([d.compressedContent]);
       if(m==="\x08\x00")return await new Response(new Blob([d.compressedContent]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).blob();
     }
-  }catch(e){}
+  }catch(e){logErr("快速解壓縮失敗，改用一般方式",e)}
   return f.async("blob");
 }
 async function shrinkBlob(blob,mime){ // 預覽用的縮小版；匯出時仍使用檔案裡的原圖
@@ -3698,7 +3713,7 @@ async function wmfToBlob(buf){
   { // SVG 當圖片畫時用不到頁面的內嵌字型，所以把 Tinos 的 @font-face 一起放進 SVG，沒有 Times New Roman 的裝置也會是 Times 字形
     const stack=TNR.map(f=>/\s/.test(f)?`"${f}"`:f).join(",")+",serif";
     svg.querySelectorAll("text").forEach(tx=>{ if(/times new roman|symbol|mt extra|mt symbol/i.test(tx.getAttribute("font-family")||"")) tx.setAttribute("font-family",stack) });
-    if(!window.__tinosCss){let c="";try{for(const sh of document.styleSheets)for(const r of sh.cssRules)if(r.type===CSSRule.FONT_FACE_RULE&&/TinosEmb|SymEmb/.test(r.style.fontFamily))c+=r.cssText+"\n"}catch(e){} window.__tinosCss=c}
+    if(!window.__tinosCss){let c="";try{for(const sh of document.styleSheets)for(const r of sh.cssRules)if(r.type===CSSRule.FONT_FACE_RULE&&/TinosEmb|SymEmb/.test(r.style.fontFamily))c+=r.cssText+"\n"}catch(e){logErr("公式字型準備失敗",e)} window.__tinosCss=c}
     if(window.__tinosCss){const st=document.createElementNS("http://www.w3.org/2000/svg","style"); st.textContent=window.__tinosCss; svg.insertBefore(st,svg.firstChild)}
   }
   /* 文字改成直接畫在 canvas 上，不放在 SVG 圖片裡：SVG 圖片是獨立的環境，內嵌字型載入完之前畫出來的字會是空白
@@ -3713,7 +3728,7 @@ async function wmfToBlob(buf){
   const cv=document.createElement("canvas"); cv.width=Math.round(px); cv.height=Math.max(1,Math.round(py)); const cx=cv.getContext("2d"); cx.drawImage(img,0,0,cv.width,cv.height);
   if(cvTexts.length){
     const fam=TNR.map(f=>/\s/.test(f)?`"${f}"`:f).join(",")+",serif";
-    try{ await Promise.all([...new Set(cvTexts.map(t=>(t.it?"italic ":"")+(t.bd?"bold ":"")))].map(st=>document.fonts.load(`${st}20px ${fam}`,"0Aa+.≈∇")).concat(document.fonts.load("20px SymEmb","∇"))) }catch(e){}
+    try{ await Promise.all([...new Set(cvTexts.map(t=>(t.it?"italic ":"")+(t.bd?"bold ":"")))].map(st=>document.fonts.load(`${st}20px ${fam}`,"0Aa+.≈∇")).concat(document.fonts.load("20px SymEmb","∇"))) }catch(e){logErr("公式字型載入失敗",e)}
     cx.save(); cx.scale(cv.width/w,cv.height/h); cx.textBaseline="alphabetic";
     for(const t of cvTexts){ cx.font=`${t.it?"italic ":""}${t.bd?"bold ":""}${t.sz}px ${t.sym?"SymEmb,":""}${fam}`; cx.fillStyle=t.fill; cx.fillText(t.str,t.x,t.y) }
     cx.restore() }
@@ -3735,8 +3750,8 @@ function mkUrl(b,z){ if(ZDEAD.has(z))return null; const u=URL.createObjectURL(b)
 async function loadImage(path,zip){
   if(ZDEAD.has(zip))return null; const f=zip.file(path); if(!f)return null;
   const ext=path.split(".").pop().toLowerCase();
-  if(ext==="wmf"){try{const bl=await wmfToBlob(await f.async("arraybuffer"));return bl?mkUrl(bl,zip):null}catch(e){console.warn("WMF 轉換失敗",path,e);return null}}
-  if(ext==="tif"||ext==="tiff"){try{const bl=await tiffToBlob(await f.async("arraybuffer"));return bl?mkUrl(await shrinkBlob(bl,"image/png"),zip):null}catch(e){console.warn("TIFF 轉換失敗",path,e);return null}}
+  if(ext==="wmf"){try{const bl=await wmfToBlob(await f.async("arraybuffer"));return bl?mkUrl(bl,zip):null}catch(e){logErr("WMF 轉換失敗",path,e);return null}}
+  if(ext==="tif"||ext==="tiff"){try{const bl=await tiffToBlob(await f.async("arraybuffer"));return bl?mkUrl(await shrinkBlob(bl,"image/png"),zip):null}catch(e){logErr("TIFF 轉換失敗",path,e);return null}}
   const mime={png:"image/png",jpg:"image/jpeg",jpeg:"image/jpeg",gif:"image/gif",svg:"image/svg+xml",bmp:"image/bmp",webp:"image/webp"}[ext];
   if(!mime)return null;
   let b=await fileBlob(f); b=new Blob([b],{type:mime}); b=await shrinkBlob(b,mime);
@@ -4029,8 +4044,8 @@ async function renderShapes(parent,tree,slideObj,grp,collect){
       const olePic=!tbl&&node.getElementsByTagNameNS(NS.p,"oleObj").length?node.getElementsByTagNameNS(NS.p,"pic")[0]:null; // 公式等嵌入物件：畫它的備用圖片
       if(olePic){const before=parent.children.length; await renderPic(parent,olePic,slideObj,grp); for(let q=before;q<parent.children.length;q++){delete parent.children[q].dataset.pic;parent.children[q]._node=node;parent.children[q]._grp=grp;parent.children[q].dataset.eq="1";parent.children[q].style.cursor="pointer"} continue}
       const chEl=!tbl&&!olePic&&node.getElementsByTagNameNS(CNS,"chart")[0];
-      let chOk=false; if(chEl){try{chOk=await renderChart(box,node,slideObj,+ext.getAttribute("cx")/EMU_PT*(grp?grp.sx:1),+ext.getAttribute("cy")/EMU_PT*(grp?grp.sy:1))}catch(e){console.warn("圖表繪製失敗",e)}}
-      if(chOk){box.dataset.chart=String([...(node.parentNode?node.parentNode.children:[])].filter(x=>x.localName==="graphicFrame"&&x.getElementsByTagNameNS(CNS,"chart").length).indexOf(node))} else if(tbl){box.dataset.tbl=String([...(node.parentNode?node.parentNode.children:[])].filter(x=>x.localName==="graphicFrame"&&x.getElementsByTagNameNS(NS.a,"tbl").length).indexOf(node));renderTable(box,tbl,slideObj.rels)} else{box.style.cssText+=";border:1px dashed #999;display:flex;align-items:center;justify-content:center;color:#888;font-size:14px";box.textContent="（圖表／物件，預覽不顯示）"}
+      let chOk=false; if(chEl){try{chOk=await renderChart(box,node,slideObj,+ext.getAttribute("cx")/EMU_PT*(grp?grp.sx:1),+ext.getAttribute("cy")/EMU_PT*(grp?grp.sy:1))}catch(e){logErr("圖表繪製失敗",e)}}
+      if(chOk){box.dataset.chart=String([...(node.parentNode?node.parentNode.children:[])].filter(x=>x.localName==="graphicFrame"&&x.getElementsByTagNameNS(CNS,"chart").length).indexOf(node))} else if(tbl){box.dataset.tbl=String([...(node.parentNode?node.parentNode.children:[])].filter(x=>x.localName==="graphicFrame"&&x.getElementsByTagNameNS(NS.a,"tbl").length).indexOf(node));renderTable(box,tbl,slideObj.rels,slideObj)} else{box.style.cssText+=";border:1px dashed #999;display:flex;align-items:center;justify-content:center;color:#888;font-size:14px";box.textContent="（圖表／物件，預覽不顯示）"}
       parent.appendChild(box);
     }
   }
@@ -4288,7 +4303,15 @@ function cellBorder(tcPr,name){
   const pd=kid(ln,NS.a,"prstDash"), dv=pd&&pd.getAttribute("val"); const style=!dv||dv==="solid"?"solid":(/^(dot|sysDot)$/.test(dv)?"dotted":"dashed");
   return `${Math.max(1,(+ln.getAttribute("w")||12700)/EMU_PT)}px ${style} ${c}`;
 }
-function renderTable(box,tbl,rels){
+/* 表格樣式給的文字設定（顏色、粗體、字型），包成和投影片樣式一樣的格式，才能走同一套繼承規則 */
+function tblTextStyle(o){
+  const l=document.createElementNS(NS.a,"a:lvl1pPr"), d=document.createElementNS(NS.a,"a:defRPr"); l.appendChild(d); if(o.bold)d.setAttribute("b","1");
+  if(o.color){ const m=/^#([0-9a-f]{6})$/i.exec(o.color), q=!m&&/rgba?\(([\d.]+)[, ]+([\d.]+)[, ]+([\d.]+)(?:[,/ ]+([\d.]+))?/.exec(o.color), hex=m?m[1]:q?[1,2,3].map(i=>Math.round(+q[i]).toString(16).padStart(2,"0")).join(""):null;
+    if(hex){ const f=document.createElementNS(NS.a,"a:solidFill"), c=document.createElementNS(NS.a,"a:srgbClr"); c.setAttribute("val",hex.toUpperCase()); if(q&&q[4]!==undefined&&+q[4]<1){const al=document.createElementNS(NS.a,"a:alpha"); al.setAttribute("val",String(Math.round(+q[4]*100000))); c.appendChild(al)} f.appendChild(c); d.appendChild(f) } }
+  for(const [n,v] of [["latin",o.lat],["ea",o.ea]])if(v){ const e=document.createElementNS(NS.a,"a:"+n); e.setAttribute("typeface",v); d.appendChild(e) }
+  return l }
+const TLB=1.1; // 表格單行行高倍數（有設行距倍數時和文字方塊一樣用 1.2）
+function renderTable(box,tbl,rels,slideObj){
   {const os=S.master&&S.master.getElementsByTagNameNS(NS.p,"otherStyle")[0]; const l1=os&&kid(os,NS.a,"lvl1pPr"); const dd=l1&&kid(l1,NS.a,"defRPr"); S.defSz=dd&&dd.getAttribute("sz")?+dd.getAttribute("sz")/100:(S.defSzPres||18)}
   const cols=kids(kid(tbl,NS.a,"tblGrid"),NS.a,"gridCol").map(c=>+c.getAttribute("w")); const total=cols.reduce((x,y)=>x+y,0)||1;
   const pr=kid(tbl,NS.a,"tblPr"); const sidEl=pr&&kid(pr,NS.a,"tableStyleId"); const sid=sidEl?sidEl.textContent.trim():null;
@@ -4319,7 +4342,7 @@ function renderTable(box,tbl,rels){
         if(lastRow&&ri===trs.length-1&&st.lastRow)ps.push(st.lastRow);
         if(firstRow&&ri===0&&st.firstRow)ps.push(st.firstRow);
       }
-      let fill=null,defCol="#000000",defBold=false,defL=null,defE=null;
+      let fill=null,defCol=null,defBold=false,defL=null,defE=null;
       for(const x of ps){if(x.fill!=null)fill=x.fill; if(x.color)defCol=x.color; if(x.bold)defBold=true; if(x.fontL)defL=x.fontL; if(x.fontE)defE=x.fontE}
       const sf=tcPr&&kid(tcPr,NS.a,"solidFill"), nf=tcPr&&kid(tcPr,NS.a,"noFill");
       if(sf){const c=colorOf(sf);if(c)fill=c} else if(nf)fill="transparent";
@@ -4327,27 +4350,8 @@ function renderTable(box,tbl,rels){
       if(brel&&brel.path){ fill=null; const u=S.imgCache.get(brel.path), im=document.createElement("img"), cl=document.createElement("div"); im.draggable=false; im.decoding="async"; if(u)im.src=u; else if(u!==null)im.dataset.p=brel.path; // 格子用圖片填滿（公式存成圖的簡報）
         im.style.cssText=blipImgCss(bfl); cl.style.cssText="position:absolute;inset:0;overflow:hidden;z-index:-1;pointer-events:none"; cl.appendChild(im); td.style.position="relative"; td.style.zIndex="0"; td.appendChild(cl) }
       if(fill&&fill!=="transparent")td.style.background=fill;
-      for(const p of kids(txBodyOf(tc),NS.a,"p")){
-        const d=document.createElement("div"); const pPr=kid(p,NS.a,"pPr"); d.style.textAlign={ctr:"center",r:"right",just:"justify"}[pPr&&pPr.getAttribute("algn")]||"left"; {const ls=pPr&&kid(pPr,NS.a,"lnSpc"),pc=ls&&kid(ls,NS.a,"spcPct"); d.style.lineHeight=pc?String(+pc.getAttribute("val")/100000*1.15):"1.1"; const pt=ls&&kid(ls,NS.a,"spcPts"); if(pt&&+pt.getAttribute("val")>0)d.style.lineHeight=+pt.getAttribute("val")/100+"px"; // 固定行距
-          const gp=n=>{const e=pPr&&kid(pPr,NS.a,n),q=e&&kid(e,NS.a,"spcPts"); return q?+q.getAttribute("val")/100:0}, sb=gp("spcBef"), sa=gp("spcAft"); if(sb&&td.querySelector(".cp"))d.style.paddingTop=sb+"px"; if(sa)d.style.paddingBottom=sa+"px"; d.className="cp"} // 段落前後間距（第一段前面的不算）
-        {const mL=(pPr&&+pPr.getAttribute("marL")||0)/EMU_PT, nd=(pPr&&+pPr.getAttribute("indent")||0)/EMU_PT; if(mL)d.style.paddingLeft=mL+"px"; if(nd)d.style.textIndent=Math.max(nd,-mL)+"px"} // 段落縮排（第二行起對齊內文）
-        const runs=[...p.children].filter(c=>["r","br","fld"].includes(c.localName)); const endPr=kid(p,NS.a,"endParaRPr");
-        if(!runs.length){d.innerHTML="&nbsp;";const sz=endPr&&endPr.getAttribute("sz");d.style.fontSize=(sz?+sz/100:(S.defSz||18))+"px"}
-        for(const r of runs){
-          if(r.localName==="br"){d.appendChild(document.createElement("br"));continue}
-          const rPr=kid(r,NS.a,"rPr"); const sp=document.createElement("span"); const t2=kid(r,NS.a,"t"); sp.textContent=(t2?t2.textContent:"").replace(/(\d-)(?=\d)/g,"$1\u2060"); sp.textContent=dashKeep(sp.textContent,d.textContent); /* PowerPoint 不會在「7-2」這種數字中間的連字號換行 */ sp.style.whiteSpace="pre-wrap";
-          sp.style.fontSize=(rPr&&rPr.getAttribute("sz")?+rPr.getAttribute("sz")/100:(S.defSz||18))+"px";
-          {const sc=rPr&&+rPr.getAttribute("spc"); if(sc)sp.style.letterSpacing=sc/100+"px"} // 字元間距
-          const rb=rPr&&rPr.getAttribute("b"); if(rb==="1"||(defBold&&rb!=="0"))sp.style.fontWeight="700";
-          if(rPr&&rPr.getAttribute("i")==="1")sp.style.fontStyle="italic";
-          const c=rPr&&kid(rPr,NS.a,"solidFill"); sp.style.color=(c&&colorOf(c))||defCol;
-          const lat=rPr&&kid(rPr,NS.a,"latin"), ea=rPr&&kid(rPr,NS.a,"ea");
-          sp.style.fontFamily=fontFamilyFor((lat&&lat.getAttribute("typeface"))||defL,(ea&&ea.getAttribute("typeface"))||defE); if(!d.style.fontFamily)d.style.fontFamily=sp.style.fontFamily; // 段落和文字用同一個字型，行高才不會多出 1px
-          d.appendChild(sp);
-        }
-        if(runs.length){let mx=0; for(const sp of d.children)if(sp.style&&sp.style.fontSize)mx=Math.max(mx,parseFloat(sp.style.fontSize)); if(mx)d.style.fontSize=mx+"px"}
-        td.appendChild(d);
-      }
+      const tb=txBodyOf(tc), own=tb&&kid(tb,NS.a,"lstStyle"), sty=tblTextStyle({color:defCol,bold:defBold,lat:defL,ea:defE}), os=masterStyleFor(null), counters={};
+      kids(tb,NS.a,"p").forEach((p,pi)=>td.appendChild(renderPara(p,{chainAt:lvl=>[lvlPr(own,lvl),sty,lvlPr(os,lvl)].filter(Boolean),slideObj,wrap:true,fscale:1,counters,first:!pi,cell:true,defSz:S.defSz,lineBase:TLB})));
       row.appendChild(td);
     });
     t.appendChild(row);
@@ -4428,6 +4432,110 @@ async function renderSp(parent,sp,slideObj,grp,collect){
     box.dataset.sp=collect.length; collect.push(sp);
   }
 }
+/* 把一個段落畫成一個 div：文字方塊和表格格子共用，文字的修正只要改這裡。
+   cx：chainAt(lvl)＝這一層的樣式來源（由近到遠）、slideObj、wrap、fscale、counters（自動編號）、first＝框裡的第一段、
+       cell＝在表格裡、defSz＝都沒寫字級時用的大小、lineBase＝沒設行距倍數時的行高倍數 */
+function renderPara(p,cx){
+  const {slideObj,wrap,fscale,counters}=cx, LB=cx.lineBase||1.2;
+  const pPr=kid(p,NS.a,"pPr"); const lvl=+(pPr&&pPr.getAttribute("lvl")||0);
+  const chain=cx.chainAt(lvl);
+  const div=document.createElement("div"); div.style.cssText=cx.cell?"line-break:strict;":"overflow-wrap:break-word;line-break:strict;"; // 表格裡稍微超出的英數字，PowerPoint 不會從中間切開（例如編號「(10.8-1)」）
+  if(chainAttr(chain,pPr,"hangingPunct")==="1")div.dataset.hp="1";
+  const algn=chainAttr(chain,pPr,"algn"); div.style.textAlign={ctr:"center",r:"right",just:"justify",dist:"justify",justLow:"justify",l:"left"}[algn]||"left"; if(algn==="dist")div.style.textAlignLast="justify"; /* 均分對齊：連最後一行也撐滿 */
+  const marL=(+chainAttr(chain,pPr,"marL")||0)/EMU_PT, ind=(+chainAttr(chain,pPr,"indent")||0)/EMU_PT;
+  let bullet=null, numbered=false;
+  for(const k of Object.keys(counters))if(+k>lvl)delete counters[k];
+  if(!chainChild(chain,pPr,"buNone")&&paraText(p)!==""){
+    // 最近一層有定義符號類型的設定優先（自己的段落 > 版面 > 母片）
+    let bc=null,an=null;
+    for(const src of [pPr,...chain]){if(!src)continue; const c=kid(src,NS.a,"buChar"),n=kid(src,NS.a,"buAutoNum"); if(c||n||kid(src,NS.a,"buNone")){bc=c;an=n;break}}
+    if(bc){const bf=chainChild(chain,pPr,"buFont"); bullet=dingbat(bc.getAttribute("char"),bf&&bf.getAttribute("typeface"))}
+    else if(an){
+      numbered=true; const sa=+(an.getAttribute("startAt")||1);
+      counters[lvl]=counters[lvl]===undefined?sa:counters[lvl]+1;
+      bullet=autoNum(an.getAttribute("type"),counters[lvl]);
+    }
+  }
+  if(!numbered)delete counters[lvl];
+  if(!(paraText(p))&&!bullet){div.innerHTML="&nbsp;"}
+  {const dts=(+chainAttr(chain,pPr,"defTabSz")||914400)/EMU_PT; const tz=dts-(marL%dts||0); div.style.tabSize=Math.max(8,tz)+"px"; div.dataset.dts=dts; const tl=chainChild(chain,pPr,"tabLst"); if(tl){const st=kids(tl,NS.a,"tab").map(t=>(+t.getAttribute("pos")||0)/EMU_PT).filter(x=>x>0).sort((a,b)=>a-b); if(st.length)div.dataset.tabs=st.join(",")}} // Tab 位置：PowerPoint 從文字框左緣算預設間距，瀏覽器則從內縮後算，所以扣掉 marL
+  div.style.paddingLeft=marL+"px"; div.style.textIndent=(marL+ind>=0?ind:-marL)+"px";
+  const lnSpc=chainChild(chain,pPr,"lnSpc"); const pct=lnSpc&&path(lnSpc,"a:spcPct");
+  const lpts=lnSpc&&path(lnSpc,"a:spcPts"); // 固定行距（磅）：每一行都是這個高度，不看字級
+  const lh=pct&&+pct.getAttribute("val")!==100000?+pct.getAttribute("val")/100000*1.2:LB; div.dataset.lh=lh; div.style.lineHeight=lh.toFixed(3);
+  if(lpts&&+lpts.getAttribute("val")>0){ div.dataset.lpx=+lpts.getAttribute("val")/100; div.style.lineHeight=div.dataset.lpx+"px" }
+  const sb=chainChild(chain,pPr,"spcBef"); const sbp=sb&&path(sb,"a:spcPts"); if(sbp){div.dataset.mt=+sbp.getAttribute("val")/100;div.style.marginTop=div.dataset.mt+"px"}
+  const runs=[...p.children].filter(c=>["r","br","fld"].includes(c.localName)||isMathEl(c));
+  const endPr=kid(p,NS.a,"endParaRPr");
+  const sizeOf=r=>chainDefRPr(chain,pPr,r,s=>s.getAttribute("sz")?+s.getAttribute("sz")/100:null)||cx.defSz||18;
+  let firstRPr=runs.length&&kid(runs[0],NS.a,"rPr")||endPr;
+  if(div.innerHTML==="&nbsp;"){const z=sizeOf(firstRPr); div.dataset.base=z; div.style.fontSize=(z*fscale)+"px"} // 空白段落也要照字級佔高度，否則下面的文字會跑上來
+  {const sbc=sb&&path(sb,"a:spcPct"); if(sbc&&!cx.first){const mt=+sbc.getAttribute("val")/100000*1.2*sizeOf(firstRPr); div.dataset.mt=mt; div.style.marginTop=(mt*fscale)+"px"}} // 段落前間距（百分比）
+  { // 段後間距（spcAft）：之前完全沒處理，多段落的文字方塊會比 PowerPoint 擠
+    const sa=chainChild(chain,pPr,"spcAft"), sap=sa&&path(sa,"a:spcPts"), sac=sa&&path(sa,"a:spcPct");
+    const mb=sap?+sap.getAttribute("val")/100:(sac?+sac.getAttribute("val")/100000*1.2*sizeOf(firstRPr):0);
+    if(mb>0){div.dataset.mb=mb; div.style.marginBottom=(mb*fscale)+"px"}
+  }
+  if(pct&&+pct.getAttribute("val")!==100000){ // PowerPoint 的行距倍數是把「字的上半部」和「下半部」各自放大，所以多出的空間約 78% 在字的上面；CSS 是上下各半，整段往下移補回差距（每一行都適用）
+    const tp=(+pct.getAttribute("val")/100000-1)*1.2*sizeOf(firstRPr)*0.28; div.dataset.tp=tp; div.style.position="relative"; div.style.top=(tp*fscale).toFixed(2)+"px"; }
+  if(bullet){const m=document.createElement("span"); const sz=sizeOf(firstRPr); m.dataset.base=sz;
+    const bpc=chainChild(chain,pPr,"buSzPct"); const bpv=(bpc&&bpc.getAttribute("val")?+bpc.getAttribute("val")/100000:1); m.dataset.base=sz*bpv;
+    const bcl=chainChild(chain,pPr,"buClr"); const bclv=bcl?colorOf(bcl):null; if(bclv)m.style.color=bclv; if(firstRPr&&kid(firstRPr,NS.a,"noFill"))m.style.visibility="hidden"; // 文字設成無填滿時，符號也看不見
+    m.textContent=bullet+" "; m.style.cssText+=`display:inline-block;text-indent:0;min-width:${ind<0?-ind:0}px;font-size:${sz*bpv*fscale}px`;
+    div.appendChild(m)}
+  for(const r of runs){
+    if(r.localName==="br"){div.appendChild(document.createElement("br"));continue}
+    if(isMathEl(r)){const sp=document.createElement("span"); sp.innerHTML=ommlHtml(r); sp.style.fontFamily='"Cambria Math","Times New Roman","Liberation Serif",TinosEmb,serif'; sp.style.whiteSpace=wrap?"pre-wrap":"pre"; const mr=[...r.getElementsByTagNameNS(NS.a,"rPr")].find(e=>e.getAttribute("sz")), mz=sizeOf(mr||firstRPr); /* 公式有自己的字級 */ sp.dataset.base=mz; sp.style.fontSize=(mz*fscale)+"px"; mathLetters(sp); div.appendChild(sp); continue}
+    const rPr=kid(r,NS.a,"rPr"); const t=kid(r,NS.a,"t"); const span=document.createElement("span");
+    span.textContent=t?t.textContent:""; if(t&&chainAttr(chain,pPr,"eaLnBrk")!=="0")span.textContent=dashKeep(t.textContent,div.textContent);
+    if(cx.cell)span.textContent=span.textContent.replace(/(\d-)(?=\d)/g,"$1\u2060"); // PowerPoint 不會在「7-2」這種數字中間的連字號換行
+    if(r.localName==="fld"&&/^slidenum/i.test(r.getAttribute("type")||"")){const si=S.slides.indexOf(slideObj); if(si>=0)span.textContent=String(si+firstSlideNum())} // 頁碼欄位：依目前順序計算，換順序、增刪頁都會跟著變
+    {const sy=rPr&&kid(rPr,NS.a,"sym"); const sf=sy&&(sy.getAttribute("typeface")||"").toLowerCase(); // 符號字型的文字（Wingdings 等，字元在 U+F0xx）改成對應的 Unicode 符號
+      if(sf&&sf in DING&&/[\uF020-\uF0FF]/.test(span.textContent)){span.textContent=span.textContent.replace(/[\uF020-\uF0FF]/g,c=>DING[sf][c.charCodeAt(0)&0xFF]||"•"); if(sf==="symbol")span.dataset.sym="1"; else span.style.fontWeight="700"}}
+    span.style.whiteSpace=wrap?"pre-wrap":"pre";
+    span.dataset.base=sizeOf(rPr); span.style.fontSize=(sizeOf(rPr)*fscale)+"px";
+    const bl=+(chainDefRPr(chain,pPr,rPr,s=>s.getAttribute("baseline"))||0); // 上標／下標：縮小到約 2/3、上下位移，且不撐高行距
+    if(bl){const z=sizeOf(rPr)*0.66; span.dataset.base=z; span.style.fontSize=(z*fscale)+"px"; span.style.verticalAlign=(bl/100000/0.66).toFixed(3)+"em"; span.style.lineHeight="0"}
+    const bold=chainDefRPr(chain,pPr,rPr,s=>s.getAttribute("b")); if(bold==="1")span.style.fontWeight="700";
+    const it=chainDefRPr(chain,pPr,rPr,s=>s.getAttribute("i")); if(it==="1")span.style.fontStyle="italic";
+    const u=chainDefRPr(chain,pPr,rPr,s=>s.getAttribute("u")); if(u&&u!=="none")span.style.textDecoration="underline";
+    const col=chainDefRPr(chain,pPr,rPr,s=>{const sf=kid(s,NS.a,"solidFill");return sf?colorOf(sf):null});
+    span.style.color=col||"#000";
+    {const hk=rPr&&kid(rPr,NS.a,"hlinkClick"); if(hk&&hk.getAttributeNS(NS.r,"id")&&!/hlinkClr[^>]*val="tx"/.test(new XMLSerializer().serializeToString(hk))){ const hc=themeColor("hlink"); if(hc)span.style.color="#"+hc; span.style.textDecoration="underline" }} // 超連結：用佈景主題的超連結顏色加底線
+    {const hl=rPr&&kid(rPr,NS.a,"highlight"); const hc=hl&&colorOf(hl); if(hc)span.style.backgroundColor=hc} // 螢光筆
+    const ea=chainDefRPr(chain,pPr,rPr,s=>{const e=kid(s,NS.a,"ea");return e?e.getAttribute("typeface"):null});
+    const lat=chainDefRPr(chain,pPr,rPr,s=>{const e=kid(s,NS.a,"latin");return e?e.getAttribute("typeface"):null});
+    span.style.fontFamily=fontFamilyFor(lat,ea);
+    {const spc=chainDefRPr(chain,pPr,rPr,s=>s.getAttribute("spc")); if(spc&&+spc) span.style.letterSpacing=(+spc/100)+"px"} // 字元間距（spc，單位 1/100 pt）
+    if(span.dataset.sym)symFont(span); else eaSymbols(span,lat,ea);
+    {const lg=chainDefRPr(chain,pPr,rPr,s=>s.getAttribute("lang")); // 語言不是中日韓（例如 en-US）時 PowerPoint 不套用避頭尾：標點可以出現在行首、左括號可以留在行尾
+     if(((lg&&!/^(zh|ja|ko)/i.test(lg))||chainAttr(chain,pPr,"eaLnBrk")==="0")&&span.firstChild&&span.firstChild.nodeType===3&&/[，。、；：！？．）」』】》〕（「『【《〔]/.test(span.firstChild.nodeValue)){
+       span.firstChild.nodeValue=span.firstChild.nodeValue.replace(/(?=[，。、；：！？．）」』】》〕])/g,"\u200B").replace(/(?<=[（「『【《〔])/g,"\u200B")}}
+    if(span.firstChild&&span.firstChild.nodeType===3&&/https?:\/\/\S{12,100}(\s|$)/.test(span.firstChild.nodeValue)&&!/\t/.test(span.firstChild.nodeValue)){ // 網址：PowerPoint 不會在網址中間換行（太長放不下一行才硬切），整串一起移到下一行
+      const tv=span.firstChild.nodeValue, mu=/https?:\/\/\S{12,100}(?=\s|$)/.exec(tv), u=document.createElement("span"); u.style.cssText="display:inline-block;max-width:100%;text-indent:0;word-break:break-all"; u.textContent=mu[0]; // 一行放得下就整串移到下一行，放不下才從中間切
+      span.firstChild.nodeValue=tv.slice(0,mu.index); span.appendChild(u); if(tv.slice(mu.index+mu[0].length))span.appendChild(document.createTextNode(tv.slice(mu.index+mu[0].length))) }
+    kaiWiden(span,lat);
+    if(bullet&&div.firstChild&&div.firstChild.nodeType===1&&div.firstChild.textContent===bullet+" "&&div.firstChild.style.color===""){div.firstChild.style.color=col||"#000"}
+    div.appendChild(span);
+  }
+  { // 「（1）Tab 內文」式的編號：PowerPoint 換行後會對齊到內文起點，所以改成：內縮＝Tab 位置，編號縮回去
+    const full=div.textContent, m=!bullet&&/^(\t*)(\S{1,4}|Step \d+:)\t/.exec(full);
+    if(m&&!(m[1].length===0&&ind<0&&marL>0)){const dts=(+chainAttr(chain,pPr,"defTabSz")||914400)/EMU_PT, lead=m[1].length, start=lead?(marL>0?marL:dts)+(lead-1)*dts:marL+ind;
+      if(start<dts){let n=lead; for(const sp of div.children){if(!n)break; const k=sp.textContent.match(/^\t*/)[0].length, c=Math.min(k,n); if(c){sp.textContent=sp.textContent.slice(c); n-=c}}
+        div.style.paddingLeft=dts+"px"; div.style.textIndent=(start-dts)+"px"; div.style.tabSize=dts+"px"}}
+  }
+  /* 行高基準：段落 div 自己的字級預設是 16px，每一行會因此至少有 1.2×16px 高，小字（例如 10.5pt）的文字方塊就被撐得很鬆。
+     PowerPoint 每一行的高度只看那一行裡最大的字，所以把 div 自己的字級歸零，只讓各段文字自己決定行高。
+     段落裡有手動換行（br）時，空行需要有高度，改用段落中最大的字級。 */
+  if(runs.length){
+    if(runs.some(r=>r.localName==="br")){
+      const z=Math.max(...runs.map(r=>r.localName==="br"?0:sizeOf(isMathEl(r)?firstRPr:kid(r,NS.a,"rPr"))));
+      if(z>0){div.dataset.base=z; div.style.fontSize=(z*fscale)+"px"}
+    }else div.style.fontSize="0";
+  }
+  if(cx.first&&div.dataset.mt){div.style.marginTop="0px";div.dataset.mt="0"} // PowerPoint 不計算框裡第一段的段落前間距
+  return div;
+}
 function renderText(box,sp,tx,slideObj,inh){
   const bp=kid(tx,NS.a,"bodyPr");
   const bpChain=[bp, inh.layoutSp&&kid(kid(inh.layoutSp,NS.p,"txBody"),NS.a,"bodyPr"), inh.masterSp&&kid(kid(inh.masterSp,NS.p,"txBody"),NS.a,"bodyPr")].filter(Boolean);
@@ -4445,105 +4553,7 @@ function renderText(box,sp,tx,slideObj,inh){
   const wrap=bpa("wrap","square")!=="none";
   const inner=document.createElement("div"); inner.style.cssText="width:100%;display:flow-root;"+(wrap?"":"white-space:nowrap;");
   const counters={};
-  for(const p of shapeParas(sp)){
-    const pPr=kid(p,NS.a,"pPr"); const lvl=+(pPr&&pPr.getAttribute("lvl")||0);
-    const chain=styleChain(slideObj,sp,tx,lvl);
-    const div=document.createElement("div"); div.style.cssText="overflow-wrap:break-word;line-break:strict;";
-    if(chainAttr(chain,pPr,"hangingPunct")==="1")div.dataset.hp="1";
-    const algn=chainAttr(chain,pPr,"algn"); div.style.textAlign={ctr:"center",r:"right",just:"justify",dist:"justify",justLow:"justify",l:"left"}[algn]||"left"; if(algn==="dist")div.style.textAlignLast="justify"; /* 均分對齊：連最後一行也撐滿 */
-    const marL=(+chainAttr(chain,pPr,"marL")||0)/EMU_PT, ind=(+chainAttr(chain,pPr,"indent")||0)/EMU_PT;
-    let bullet=null, numbered=false;
-    for(const k of Object.keys(counters))if(+k>lvl)delete counters[k];
-    if(!chainChild(chain,pPr,"buNone")&&paraText(p)!==""){
-      // 最近一層有定義符號類型的設定優先（自己的段落 > 版面 > 母片）
-      let bc=null,an=null;
-      for(const src of [pPr,...chain]){if(!src)continue; const c=kid(src,NS.a,"buChar"),n=kid(src,NS.a,"buAutoNum"); if(c||n||kid(src,NS.a,"buNone")){bc=c;an=n;break}}
-      if(bc){const bf=chainChild(chain,pPr,"buFont"); bullet=dingbat(bc.getAttribute("char"),bf&&bf.getAttribute("typeface"))}
-      else if(an){
-        numbered=true; const sa=+(an.getAttribute("startAt")||1);
-        counters[lvl]=counters[lvl]===undefined?sa:counters[lvl]+1;
-        bullet=autoNum(an.getAttribute("type"),counters[lvl]);
-      }
-    }
-    if(!numbered)delete counters[lvl];
-    if(!(paraText(p))&&!bullet){div.innerHTML="&nbsp;"}
-    {const dts=(+chainAttr(chain,pPr,"defTabSz")||914400)/EMU_PT; const tz=dts-(marL%dts||0); div.style.tabSize=Math.max(8,tz)+"px"; div.dataset.dts=dts; const tl=chainChild(chain,pPr,"tabLst"); if(tl){const st=kids(tl,NS.a,"tab").map(t=>(+t.getAttribute("pos")||0)/EMU_PT).filter(x=>x>0).sort((a,b)=>a-b); if(st.length)div.dataset.tabs=st.join(",")}} // Tab 位置：PowerPoint 從文字框左緣算預設間距，瀏覽器則從內縮後算，所以扣掉 marL
-    div.style.paddingLeft=marL+"px"; div.style.textIndent=(marL+ind>=0?ind:-marL)+"px";
-    const lnSpc=chainChild(chain,pPr,"lnSpc"); const pct=lnSpc&&path(lnSpc,"a:spcPct");
-    const lpts=lnSpc&&path(lnSpc,"a:spcPts"); // 固定行距（磅）：每一行都是這個高度，不看字級
-    const lh=pct?+pct.getAttribute("val")/100000*1.2:1.2; div.dataset.lh=lh; div.style.lineHeight=lh.toFixed(3);
-    if(lpts&&+lpts.getAttribute("val")>0){ div.dataset.lpx=+lpts.getAttribute("val")/100; div.style.lineHeight=div.dataset.lpx+"px" }
-    const sb=chainChild(chain,pPr,"spcBef"); const sbp=sb&&path(sb,"a:spcPts"); if(sbp){div.dataset.mt=+sbp.getAttribute("val")/100;div.style.marginTop=div.dataset.mt+"px"}
-    const runs=[...p.children].filter(c=>["r","br","fld"].includes(c.localName)||isMathEl(c));
-    const endPr=kid(p,NS.a,"endParaRPr");
-    const sizeOf=r=>chainDefRPr(chain,pPr,r,s=>s.getAttribute("sz")?+s.getAttribute("sz")/100:null)||18;
-    let firstRPr=runs.length&&kid(runs[0],NS.a,"rPr")||endPr;
-    if(div.innerHTML==="&nbsp;"){const z=sizeOf(firstRPr); div.dataset.base=z; div.style.fontSize=(z*fscale)+"px"} // 空白段落也要照字級佔高度，否則下面的文字會跑上來
-    {const sbc=sb&&path(sb,"a:spcPct"); if(sbc&&inner.children.length>0){const mt=+sbc.getAttribute("val")/100000*1.2*sizeOf(firstRPr); div.dataset.mt=mt; div.style.marginTop=(mt*fscale)+"px"}} // 段落前間距（百分比）
-    { // 段後間距（spcAft）：之前完全沒處理，多段落的文字方塊會比 PowerPoint 擠
-      const sa=chainChild(chain,pPr,"spcAft"), sap=sa&&path(sa,"a:spcPts"), sac=sa&&path(sa,"a:spcPct");
-      const mb=sap?+sap.getAttribute("val")/100:(sac?+sac.getAttribute("val")/100000*1.2*sizeOf(firstRPr):0);
-      if(mb>0){div.dataset.mb=mb; div.style.marginBottom=(mb*fscale)+"px"}
-    }
-    if(pct&&+pct.getAttribute("val")!==100000){ // PowerPoint 的行距倍數是把「字的上半部」和「下半部」各自放大，所以多出的空間約 78% 在字的上面；CSS 是上下各半，整段往下移補回差距（每一行都適用）
-      const tp=(+pct.getAttribute("val")/100000-1)*1.2*sizeOf(firstRPr)*0.28; div.dataset.tp=tp; div.style.position="relative"; div.style.top=(tp*fscale).toFixed(2)+"px"; }
-    if(bullet){const m=document.createElement("span"); const sz=sizeOf(firstRPr); m.dataset.base=sz;
-      const bpc=chainChild(chain,pPr,"buSzPct"); const bpv=(bpc&&bpc.getAttribute("val")?+bpc.getAttribute("val")/100000:1); m.dataset.base=sz*bpv;
-      const bcl=chainChild(chain,pPr,"buClr"); const bclv=bcl?colorOf(bcl):null; if(bclv)m.style.color=bclv; if(firstRPr&&kid(firstRPr,NS.a,"noFill"))m.style.visibility="hidden"; // 文字設成無填滿時，符號也看不見
-      m.textContent=bullet+" "; m.style.cssText+=`display:inline-block;text-indent:0;min-width:${ind<0?-ind:0}px;font-size:${sz*bpv*fscale}px`;
-      div.appendChild(m)}
-    for(const r of runs){
-      if(r.localName==="br"){div.appendChild(document.createElement("br"));continue}
-      if(isMathEl(r)){const sp=document.createElement("span"); sp.innerHTML=ommlHtml(r); sp.style.fontFamily='"Cambria Math","Times New Roman","Liberation Serif",TinosEmb,serif'; sp.style.whiteSpace=wrap?"pre-wrap":"pre"; const mr=[...r.getElementsByTagNameNS(NS.a,"rPr")].find(e=>e.getAttribute("sz")), mz=sizeOf(mr||firstRPr); /* 公式有自己的字級 */ sp.dataset.base=mz; sp.style.fontSize=(mz*fscale)+"px"; mathLetters(sp); div.appendChild(sp); continue}
-      const rPr=kid(r,NS.a,"rPr"); const t=kid(r,NS.a,"t"); const span=document.createElement("span");
-      span.textContent=t?t.textContent:""; if(t&&chainAttr(chain,pPr,"eaLnBrk")!=="0")span.textContent=dashKeep(t.textContent,div.textContent);
-      if(r.localName==="fld"&&/^slidenum/i.test(r.getAttribute("type")||"")){const si=S.slides.indexOf(slideObj); if(si>=0)span.textContent=String(si+firstSlideNum())} // 頁碼欄位：依目前順序計算，換順序、增刪頁都會跟著變
-      {const sy=rPr&&kid(rPr,NS.a,"sym"); const sf=sy&&(sy.getAttribute("typeface")||"").toLowerCase(); // 符號字型的文字（Wingdings 等，字元在 U+F0xx）改成對應的 Unicode 符號
-        if(sf&&sf in DING&&/[\uF020-\uF0FF]/.test(span.textContent)){span.textContent=span.textContent.replace(/[\uF020-\uF0FF]/g,c=>DING[sf][c.charCodeAt(0)&0xFF]||"•"); if(sf==="symbol")span.dataset.sym="1"; else span.style.fontWeight="700"}}
-      span.style.whiteSpace=wrap?"pre-wrap":"pre";
-      span.dataset.base=sizeOf(rPr); span.style.fontSize=(sizeOf(rPr)*fscale)+"px";
-      const bl=+(chainDefRPr(chain,pPr,rPr,s=>s.getAttribute("baseline"))||0); // 上標／下標：縮小到約 2/3、上下位移，且不撐高行距
-      if(bl){const z=sizeOf(rPr)*0.66; span.dataset.base=z; span.style.fontSize=(z*fscale)+"px"; span.style.verticalAlign=(bl/100000/0.66).toFixed(3)+"em"; span.style.lineHeight="0"}
-      const bold=chainDefRPr(chain,pPr,rPr,s=>s.getAttribute("b")); if(bold==="1")span.style.fontWeight="700";
-      const it=chainDefRPr(chain,pPr,rPr,s=>s.getAttribute("i")); if(it==="1")span.style.fontStyle="italic";
-      const u=chainDefRPr(chain,pPr,rPr,s=>s.getAttribute("u")); if(u&&u!=="none")span.style.textDecoration="underline";
-      const col=chainDefRPr(chain,pPr,rPr,s=>{const sf=kid(s,NS.a,"solidFill");return sf?colorOf(sf):null});
-      span.style.color=col||"#000";
-      {const hk=rPr&&kid(rPr,NS.a,"hlinkClick"); if(hk&&hk.getAttributeNS(NS.r,"id")&&!/hlinkClr[^>]*val="tx"/.test(new XMLSerializer().serializeToString(hk))){ const hc=themeColor("hlink"); if(hc)span.style.color="#"+hc; span.style.textDecoration="underline" }} // 超連結：用佈景主題的超連結顏色加底線
-      {const hl=rPr&&kid(rPr,NS.a,"highlight"); const hc=hl&&colorOf(hl); if(hc)span.style.backgroundColor=hc} // 螢光筆
-      const ea=chainDefRPr(chain,pPr,rPr,s=>{const e=kid(s,NS.a,"ea");return e?e.getAttribute("typeface"):null});
-      const lat=chainDefRPr(chain,pPr,rPr,s=>{const e=kid(s,NS.a,"latin");return e?e.getAttribute("typeface"):null});
-      span.style.fontFamily=fontFamilyFor(lat,ea);
-      {const spc=chainDefRPr(chain,pPr,rPr,s=>s.getAttribute("spc")); if(spc&&+spc) span.style.letterSpacing=(+spc/100)+"px"} // 字元間距（spc，單位 1/100 pt）
-      if(span.dataset.sym)symFont(span); else eaSymbols(span,lat,ea);
-      {const lg=chainDefRPr(chain,pPr,rPr,s=>s.getAttribute("lang")); // 語言不是中日韓（例如 en-US）時 PowerPoint 不套用避頭尾：標點可以出現在行首、左括號可以留在行尾
-       if(((lg&&!/^(zh|ja|ko)/i.test(lg))||chainAttr(chain,pPr,"eaLnBrk")==="0")&&span.firstChild&&span.firstChild.nodeType===3&&/[，。、；：！？．）」』】》〕（「『【《〔]/.test(span.firstChild.nodeValue)){
-         span.firstChild.nodeValue=span.firstChild.nodeValue.replace(/(?=[，。、；：！？．）」』】》〕])/g,"\u200B").replace(/(?<=[（「『【《〔])/g,"\u200B")}}
-      if(span.firstChild&&span.firstChild.nodeType===3&&/https?:\/\/\S{12,100}(\s|$)/.test(span.firstChild.nodeValue)&&!/\t/.test(span.firstChild.nodeValue)){ // 網址：PowerPoint 不會在網址中間換行（太長放不下一行才硬切），整串一起移到下一行
-        const tv=span.firstChild.nodeValue, mu=/https?:\/\/\S{12,100}(?=\s|$)/.exec(tv), u=document.createElement("span"); u.style.cssText="display:inline-block;max-width:100%;text-indent:0;word-break:break-all"; u.textContent=mu[0]; // 一行放得下就整串移到下一行，放不下才從中間切
-        span.firstChild.nodeValue=tv.slice(0,mu.index); span.appendChild(u); if(tv.slice(mu.index+mu[0].length))span.appendChild(document.createTextNode(tv.slice(mu.index+mu[0].length))) }
-      kaiWiden(span,lat);
-      if(bullet&&div.firstChild&&div.firstChild.nodeType===1&&div.firstChild.textContent===bullet+" "&&div.firstChild.style.color===""){div.firstChild.style.color=col||"#000"}
-      div.appendChild(span);
-    }
-    { // 「（1）Tab 內文」式的編號：PowerPoint 換行後會對齊到內文起點，所以改成：內縮＝Tab 位置，編號縮回去
-      const full=div.textContent, m=!bullet&&/^(\t*)(\S{1,4}|Step \d+:)\t/.exec(full);
-      if(m&&!(m[1].length===0&&ind<0&&marL>0)){const dts=(+chainAttr(chain,pPr,"defTabSz")||914400)/EMU_PT, lead=m[1].length, start=lead?(marL>0?marL:dts)+(lead-1)*dts:marL+ind;
-        if(start<dts){let n=lead; for(const sp of div.children){if(!n)break; const k=sp.textContent.match(/^\t*/)[0].length, c=Math.min(k,n); if(c){sp.textContent=sp.textContent.slice(c); n-=c}}
-          div.style.paddingLeft=dts+"px"; div.style.textIndent=(start-dts)+"px"; div.style.tabSize=dts+"px"}}
-    }
-    /* 行高基準：段落 div 自己的字級預設是 16px，每一行會因此至少有 1.2×16px 高，小字（例如 10.5pt）的文字方塊就被撐得很鬆。
-       PowerPoint 每一行的高度只看那一行裡最大的字，所以把 div 自己的字級歸零，只讓各段文字自己決定行高。
-       段落裡有手動換行（br）時，空行需要有高度，改用段落中最大的字級。 */
-    if(runs.length){
-      if(runs.some(r=>r.localName==="br")){
-        const z=Math.max(...runs.map(r=>r.localName==="br"?0:sizeOf(isMathEl(r)?firstRPr:kid(r,NS.a,"rPr"))));
-        if(z>0){div.dataset.base=z; div.style.fontSize=(z*fscale)+"px"}
-      }else div.style.fontSize="0";
-    }
-    inner.appendChild(div);
-  }
-  {const f0=inner.firstElementChild; if(f0&&f0.dataset.mt){f0.style.marginTop="0px";f0.dataset.mt="0"}} // PowerPoint 不計算文字框第一段的段落前間距
+  for(const p of shapeParas(sp))inner.appendChild(renderPara(p,{chainAt:lvl=>styleChain(slideObj,sp,tx,lvl),slideObj,wrap,fscale,counters,first:!inner.children.length}));
   if(bpa("anchorCtr","0")==="1"){inner.style.width="fit-content";inner.style.maxWidth="100%";inner.style.alignSelf="center"} // 文字區塊整體水平置中（行內仍照段落對齊）
   box.appendChild(inner);
 }
@@ -4656,7 +4666,7 @@ async function thumbPump(){
       if(d.classList.contains("secHide")||d.classList.contains("secColl"))continue;
       await idleGate(); if(!host.isConnected||batchBusy)return;
       if(d.classList.contains("secHide")||d.classList.contains("secColl"))continue;
-      try{await renderSlide(i,host); host._done=1}catch(e){console.warn("縮圖失敗",i,e)}
+      try{await renderSlide(i,host); host._done=1}catch(e){logErr("縮圖失敗",i,e)}
     }
   }finally{thumbPump.run=false; if(thumbPump.again){thumbPump.again=false; thumbPump()}}
 }
@@ -4751,7 +4761,7 @@ function zApply(){
   p.style.transformOrigin="0 0"; p.style.transform=Z.z<=1.001?"":`translate(${Z.x}px,${Z.y}px) scale(${Z.z})`;
   $("#pvZ").hidden=Z.z<=1.001;
   p.style.setProperty("--z",Z.z<=1.001?1:Z.z); // 選取框的控制點不跟著放大，維持固定大小
-  if(typeof mvHandle==="function")try{mvHandle()}catch(e){}
+  if(typeof mvHandle==="function")try{mvHandle()}catch(e){logErr("移動控制點更新失敗",e)}
 }
 (function(){
   const w=$("#pvWrap"); if(!w)return;
@@ -5145,7 +5155,7 @@ async function mvDup(){
     histSnap([slide.path]); node.parentNode.insertBefore(clone,node.nextSibling); markDirty(slide.path);
     await goto(S.cur); UI.mvNode=clone; mvShow($("#preview .slide"));
     mvApply(12,12,0,0); toast("已複製",2000);
-  }catch(e){console.error(e);toast("複製失敗："+(e.message||e),4000)}
+  }catch(e){logErr("複製失敗",e);toast("複製失敗："+(e.message||e),4000)}
 }
 document.addEventListener("keydown",e=>{
   if(e.key!=="Delete"||!UI.mvNode||UI.mode!=="edit")return; if(/^(TEXTAREA|INPUT|SELECT)$/.test(document.activeElement.tagName)||document.activeElement.isContentEditable)return;
@@ -5648,7 +5658,7 @@ async function syncChartBooks(){
               if(!ve){ve=sdocs[sp].createElementNS(cell.namespaceURI,"v"); cell.appendChild(ve)}
               if(ve.textContent!==String(v)||cell.getAttribute("t")){cell.removeAttribute("t"); ve.textContent=String(v); touched.add(sp)} } } } }
       if(touched.size){ for(const sp of touched)wb.file(sp,new XMLSerializer().serializeToString(sdocs[sp])); S.zip.file(r.path,await wb.generateAsync({type:"uint8array",compression:"DEFLATE"})) }
-    }catch(e){console.warn("同步圖表 Excel 失敗",p,e)}
+    }catch(e){logErr("同步圖表 Excel 失敗",p,e)}
   }
 }
 
@@ -5762,7 +5772,7 @@ async function exportPdf(mode){ if(UI.master)await exitMaster();
     await new Promise(r=>setTimeout(r,250));
     toast("開啟列印視窗，請選「另存為 PDF」",4000);
     window.print();
-  }catch(e){console.error(e);toast("匯出失敗："+(e.message||e),5000);root.remove();st.remove()}
+  }catch(e){logErr("匯出失敗",e);toast("匯出失敗："+(e.message||e),5000);root.remove();st.remove()}
 }
 
 /* ---- 直接產生 PDF 檔（不經過列印視窗，頁面大小一定等於投影片；內容是圖片，文字不能選取）---- */
@@ -5798,7 +5808,7 @@ async function slideToJpeg(i,host,W,Hh,sc,css,q){
   const lines=collectLines(el,Hh);
   let xml=new XMLSerializer().serializeToString(el);
   const urls=[...new Set(xml.match(/blob:[^"')\s&<]+/g)||[])];
-  for(const u of urls){let d=""; try{d=await blobToDataUrl(u)}catch(e){console.warn("PDF 圖片轉檔失敗",e)} xml=xml.split(u).join(d)}
+  for(const u of urls){let d=""; try{d=await blobToDataUrl(u)}catch(e){logErr("PDF 圖片轉檔失敗",e)} xml=xml.split(u).join(d)}
   const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W*sc}" height="${Hh*sc}" viewBox="0 0 ${W} ${Hh}"><foreignObject width="${W}" height="${Hh}"><div xmlns="http://www.w3.org/1999/xhtml" style="width:${W}px;height:${Hh}px;position:relative;overflow:hidden;background:#fff"><style>${css}${ufFontCss(xml,el.textContent)}</style>${xml}</div></foreignObject></svg>`;
   const img=new Image(); img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);
   await img.decode();
@@ -5850,7 +5860,7 @@ async function makePdfBlob(label,qk){
   const Q=PDFQ[qk||store.get("pptxnotes.pdfq","std")]||PDFQ.std;
   const W=S.size.cx/EMU_PT,Hh=S.size.cy/EMU_PT, sc=Math.min(Q.sc,2400/W);
   const css=[...document.styleSheets].map(ss=>{try{return [...ss.cssRules].filter(r=>r.type!==CSSRule.MEDIA_RULE||!/print/.test(r.conditionText||r.media.mediaText)).map(r=>r.cssText).join("\n")}catch(e){return ""}}).join("\n");
-  try{await Promise.all(['TinosEmb','ArimoEmb','CarlitoEmb','CaladeaEmb','GelasioEmb','SelawikEmb','SelawikLightEmb'].flatMap(f=>[['normal',400],['italic',400],['normal',700],['italic',700]].map(([st,w])=>document.fonts.load(`${st} ${w} 16px ${f}`).catch(()=>{}))).concat(document.fonts.load('16px SymEmb','∇').catch(()=>{})))}catch(e){}
+  try{await Promise.all(['TinosEmb','ArimoEmb','CarlitoEmb','CaladeaEmb','GelasioEmb','SelawikEmb','SelawikLightEmb'].flatMap(f=>[['normal',400],['italic',400],['normal',700],['italic',700]].map(([st,w])=>document.fonts.load(`${st} ${w} 16px ${f}`).catch(()=>{}))).concat(document.fonts.load('16px SymEmb','∇').catch(()=>{})))}catch(e){logErr("內嵌字型載入失敗",e)}
   const host=document.createElement("div"); host.className="slidebox"; host.style.cssText=`position:absolute;left:-99999px;top:0;width:${W}px`; document.body.appendChild(host);
   const pages=[];
   try{
@@ -5871,7 +5881,7 @@ async function exportPdfFile(){
     const blob=await makePdfBlob();
     saveBlob(blob,(S.name||"簡報").replace(/\.pptx$/i,"")+".pdf");
     toast("PDF 已產生",3000);
-  }catch(e){console.error(e);toast("產生失敗："+(e.message||e)+"，可改用列印方式",6000)}
+  }catch(e){logErr("產生失敗",e);toast("產生失敗："+(e.message||e)+"，可改用列印方式",6000)}
 }
 /* ---- 批量轉 PDF：一次選多個 .pptx，逐個轉成 PDF（同「直接產生」），多於一個時打包成 .zip ---- */
 let batchBusy=false;
@@ -5900,7 +5910,7 @@ async function batchPdf(files){
         await openPptx(buf,f.name,null,null);
         const blob=await makePdfBlob(`(${k+1}/${files.length}) ${f.name.slice(0,18)}`);
         out.push({name:f.name.replace(/\.pptx$/i,"")+".pdf",blob});
-      }catch(e){console.error(e);fails.push(f.name+"（"+(e.message||e)+"）")}
+      }catch(e){logErr("批量轉換失敗",e);fails.push(f.name+"（"+(e.message||e)+"）")}
       finally{ if(S.zip!==bakS.zip)freeZip(S.zip) }
     }
   }finally{
@@ -5916,7 +5926,7 @@ async function batchPdf(files){
     for(const o of out){let n=o.name,c=1;while(used.has(n))n=o.name.replace(/\.pdf$/,`(${++c}).pdf`);used.add(n);z.file(n,o.blob,{compression:"STORE"})}
     saveBlob(await z.generateAsync({type:"blob"}),"批量轉PDF.zip");
   }
-  if(S.slides&&S.slides.length)try{if(thLeft)buildThumbs(); await goto(S.cur)}catch(e){}
+  if(S.slides&&S.slides.length)try{if(thLeft)buildThumbs(); await goto(S.cur)}catch(e){logErr("畫面重畫失敗",e)}
   toast(`完成：成功 ${out.length} 個`+(fails.length?`，失敗 ${fails.length} 個：`+fails.join("、"):""),fails.length?9000:4000);
 }
 window.addEventListener("afterprint",()=>{document.getElementById("printRoot")?.remove();document.getElementById("printStyle")?.remove()});
@@ -5930,7 +5940,9 @@ $("#pdfDlg").addEventListener("click",e=>{if(e.target.id==="pdfDlg")$("#pdfDlg")
 {const q=store.get("pptxnotes.pdfq","std");const r=document.querySelector(`input[name=pdfq][value=${PDFQ[q]?q:"std"}]`);if(r)r.checked=true;
  document.querySelectorAll("input[name=pdfq]").forEach(x=>x.onchange=()=>store.set("pptxnotes.pdfq",x.value))}
 $("#pdfOk").onclick=()=>{const m=(document.querySelector('input[name=pdfm]:checked')||{}).value||"file";$("#pdfDlg").hidden=true;m==="file"?exportPdfFile():exportPdf(m)};
-$("#btnMore").onclick=e=>{e.stopPropagation();$("#moreMenu").classList.toggle("open")};
+$("#btnMore").onclick=e=>{e.stopPropagation(); const l=$("#mmLog"); l.hidden=!ELOG.length; l.querySelector("small").textContent=`${ELOG.length} 筆，回報問題時貼上`; $("#moreMenu").classList.toggle("open")};
+$("#mmLog").onclick=async()=>{ $("#moreMenu").classList.remove("open"); const t=elogText(); let ok=false; try{await navigator.clipboard.writeText(t); ok=true}catch(_){ const a=document.createElement("textarea"); a.value=t; a.style.cssText="position:fixed;opacity:0"; document.body.appendChild(a); a.select(); ok=document.execCommand("copy"); a.remove() }
+  toast(ok?"已複製錯誤紀錄（不含檔名和簡報內容）":"複製失敗，請改用電腦瀏覽器試試",3500) };
 document.addEventListener("click",e=>{if(!e.target.closest("#moreMenu"))$("#moreMenu").classList.remove("open")});
 $("#mmMaster").onclick=()=>{$("#moreMenu").classList.remove("open"); enterMaster()};
 $("#mDone").onclick=()=>exitMaster();
@@ -5976,11 +5988,11 @@ function ufNames(buf){ // 從字體檔讀出字型名稱（TTF／OTF／TTC）；
 }
 async function ufRegister(){
   for(const f of UF.faces)try{document.fonts.delete(f)}catch(e){} UF.faces=[];
-  for(const u of UF.list)for(const nm of u.names){ try{ const ff=new FontFace(nm,u.data.slice(0)); await ff.load(); document.fonts.add(ff); UF.faces.push(ff) }catch(e){console.warn("字體載入失敗",nm,e)} }
+  for(const u of UF.list)for(const nm of u.names){ try{ const ff=new FontFace(nm,u.data.slice(0)); await ff.load(); document.fonts.add(ff); UF.faces.push(ff) }catch(e){logErr("字體載入失敗",nm,e); toast(`字體「${nm}」載入失敗，畫面會用替代字體`,4000)} }
   _kaiOK=null; _kaiSc.clear(); _kpD.clear();
 }
 async function ufSave(){ try{ await DB.set("userFonts",UF.list.map(u=>({id:u.id,file:u.file,names:u.names,data:u.data}))) }catch(e){toast("字體存不下來："+(e.message||e),4000)} }
-async function ufRefresh(){ await ufRegister(); if(document.body.classList.contains("loaded")){ try{S.deco.clear()}catch(e){} rcReset(); buildThumbs(); await goto(S.cur) } }
+async function ufRefresh(){ await ufRegister(); if(document.body.classList.contains("loaded")){ try{S.deco.clear()}catch(e){logErr("字體更新失敗",e)} rcReset(); buildThumbs(); await goto(S.cur) } }
 function ufRender(){
   const box=$("#fmList"); box.innerHTML="";
   if(!UF.list.length){const d=document.createElement("div"); d.className="empty"; d.textContent="還沒有載入字體。按下面的「加入字體檔」，選擇手機或平板裡的 .ttf／.otf 檔。"; box.appendChild(d); return}
@@ -6006,7 +6018,7 @@ $("#fmFile").onchange=async e=>{
     catch(err){toast("讀不了這個檔案："+f.name,3500)} }
   await ufSave(); await ufRefresh(); ufRender(); toast("已載入字體",2500);
 };
-(async()=>{ try{ const v=await DB.get("userFonts"); if(Array.isArray(v)&&v.length){UF.list=v; await ufRefresh()} }catch(e){} })();
+(async()=>{ try{ const v=await DB.get("userFonts"); if(Array.isArray(v)&&v.length){UF.list=v; await ufRefresh()} }catch(e){logErr("自訂字體載入失敗",e); toast("自己加入的字體載入失敗，畫面會用替代字體",4000)} })();
 /* PDF 匯出：SVG 圖片用不到頁面載入的字體，所以把這頁用到的字（TrueType 字體檔才能裁剪）裁出來嵌進去，檔案才不會太大 */
 function ttfSubset(buf,chars){
   const dv=new DataView(buf), u8=new Uint8Array(buf), sg=dv.getUint32(0); if(sg!==0x00010000&&sg!==0x74727565)return null;
@@ -6049,7 +6061,7 @@ function ufFontCss(xml,text){ // 這一頁用到的使用者字體 → @font-fac
   const chars=[...new Set(text+"0123456789 abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ")];
   for(const u of UF.list){ if(!u.names.some(n=>xml.includes(n)))continue;
     let b64; const key=u.id+"|"+chars.sort().join(""); b64=_ufSub.get(key);
-    if(!b64){ let sub=null; try{sub=ttfSubset(u.data,chars)}catch(e){console.warn("字體裁剪失敗",e)} b64=u8b64(sub||new Uint8Array(u.data)); if(_ufSub.size>8)_ufSub.clear(); _ufSub.set(key,b64) }
+    if(!b64){ let sub=null; try{sub=ttfSubset(u.data,chars)}catch(e){logErr("字體裁剪失敗",e)} b64=u8b64(sub||new Uint8Array(u.data)); if(_ufSub.size>8)_ufSub.clear(); _ufSub.set(key,b64) }
     for(const n of u.names)css+=`@font-face{font-family:"${n}";src:url(data:font/ttf;base64,${b64})}\n` }
   return css;
 }
@@ -6071,7 +6083,7 @@ $("#gfOk").onclick=async()=>{
 $("#imgFile").onchange=async e=>{
   const f=e.target.files[0]; e.target.value=""; if(!f)return;
   try{toast("處理圖片中…",6000); await replacePicture(S.slides[S.cur],slidePics(S.slides[S.cur])[UI.replaceIdx],f,UI.imgMode); histClear(); toast("已更換圖片（換圖之前的步驟無法再還原）",3500)}
-  catch(err){console.error(err);toast("更換失敗："+(err.message||err),4500)}
+  catch(err){logErr("更換失敗",err);toast("更換失敗："+(err.message||err),4500)}
 };
 function loadImg(blob){return new Promise((res,rej)=>{const u=URL.createObjectURL(blob);const im=new Image();im.onload=()=>res({im,u});im.onerror=()=>rej(new Error("無法讀取這張圖片"));im.src=u})}
 async function normalizeImage(file){
@@ -6161,7 +6173,7 @@ function rPage(i,lazyThumb){
   if(ni<S.slides.length){ const nx=document.createElement("div"); nx.className="rNext"; nx.title="點一下到下一頁";
     const sb=document.createElement("div"); sb.className="slidebox"; sb.style.aspectRatio=S.size.cx+"/"+S.size.cy;
     const put=()=>{ const th=$("#thumbs").children[ni], src=th&&th.querySelector(".slidebox");
-      if(src&&src.firstElementChild){ sb.appendChild(src.firstElementChild.cloneNode(true)); if(sb.isConnected)fit(sb); else sb._fit=1 } else renderSlide(ni,sb).catch(()=>{}) };
+      if(src&&src.firstElementChild){ sb.appendChild(src.firstElementChild.cloneNode(true)); if(sb.isConnected)fit(sb); else sb._fit=1 } else renderSlide(ni,sb).catch(e=>logErr("下一頁預覽失敗",e)) };
     if(lazyThumb)(async()=>{ await idleGate(); if(sb.isConnected&&!sb.firstElementChild)put() })(); else put(); // 當下翻到的頁：縮圖等停下來再放，翻頁當下少排一份投影片
     const tx=document.createElement("div"); const nl=S.slides[ni].notes.filter(t=>t.trim()); const est=estSec(ni);
     const no=S.sec&&S.sec.per[ni], newSec=no&&no.idx[0]===ni;
@@ -6265,10 +6277,10 @@ async function handleFile(file){
           await DB.del("draft");
         }
       }
-    }catch(e){console.warn("讀取暫存失敗",e)}
+    }catch(e){logErr("讀取暫存失敗",e)}
     let buf=null; for(let t=0;t<4&&!buf;t++){try{buf=await file.arrayBuffer()}catch(e){if(t===3){e.message="讀不到檔案（可能是 OneDrive 尚未下載到這台電腦）。請在檔案上按右鍵選「一律保留在此裝置上」，或複製到本機資料夾再開";throw e}await new Promise(r=>setTimeout(r,1500*(t+1)))}}
     await startDoc(buf,file.name,id,draft);
-  }catch(e){console.error(e);toast("無法開啟：" +(e.message||e),5000)}
+  }catch(e){logErr("無法開啟",e);toast("無法開啟：" +(e.message||e),5000)}
 }
 async function startDoc(buf,name,id,draft){
   await openPptx(buf,name,id,draft);
@@ -6285,7 +6297,7 @@ async function startDoc(buf,name,id,draft){
     const o=await DB.get("orig");
     if(!o||o.id!==id)await DB.set("orig",{id,name,buf});
     if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
-  }catch(e){console.warn("無法保存原檔",e)}
+  }catch(e){logErr("無法保存原檔",e)}
 }
 (async()=>{
   try{
@@ -6294,13 +6306,13 @@ async function startDoc(buf,name,id,draft){
     $("#resumeTxt").textContent=`上次編輯的「${d.name}」有修改還沒下載（暫存於 ${fmtTime(d.savedAt)}）`;
     $("#resume").hidden=false;
     $("#resumeGo").onclick=async()=>{
-      try{toast("還原中…",8000);$("#resume").hidden=true;await startDoc(o.buf,d.name,d.id,d)}catch(e){console.error(e);toast("還原失敗："+(e.message||e),5000);$("#resume").hidden=false}
+      try{toast("還原中…",8000);$("#resume").hidden=true;await startDoc(o.buf,d.name,d.id,d)}catch(e){logErr("還原失敗",e);toast("還原失敗："+(e.message||e),5000);$("#resume").hidden=false}
     };
     $("#resumeDrop").onclick=async()=>{
       if(!await uiConfirm("確定要捨棄這份暫存嗎？沒有下載的修改會消失。",{ok:"捨棄",danger:true}))return;
-      try{await DB.del("draft")}catch(e){} $("#resume").hidden=true;
+      try{await DB.del("draft")}catch(e){logErr("刪除暫存失敗",e)} $("#resume").hidden=true;
     };
-  }catch(e){console.warn("暫存區無法使用",e)}
+  }catch(e){logErr("暫存區無法使用",e)}
 })();
 $("#btnOpen").onclick=()=>$("#file").click();
 $("#emptyOpen").onclick=()=>$("#file").click();
@@ -6324,8 +6336,8 @@ $("#btnSave").onclick=async()=>{
     const blob=await exportPptx(); const a=document.createElement("a");
     a.href=URL.createObjectURL(blob); a.download=S.name.replace(/\.pptx$/i,"")+"-edited.pptx"; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(()=>URL.revokeObjectURL(a.href),4000);
-    S.changed=false; S.lastDl=Date.now(); $("#dirty").style.display="none"; toast("已下載修改後的檔案"); try{const d=await DB.get("draft"); if(d&&d.id===S.docId){d.dl=S.lastDl;await DB.set("draft",d)}}catch(e){}
-  }catch(e){console.error(e);toast("下載失敗："+e.message,4000)}
+    S.changed=false; S.lastDl=Date.now(); $("#dirty").style.display="none"; toast("已下載修改後的檔案"); try{const d=await DB.get("draft"); if(d&&d.id===S.docId){d.dl=S.lastDl;await DB.set("draft",d)}}catch(e){logErr("更新暫存失敗",e)}
+  }catch(e){logErr("下載失敗",e);toast("下載失敗："+e.message,4000)}
 };
 window.addEventListener("beforeunload",e=>{if(S.changed){e.preventDefault();e.returnValue=""}});
 
@@ -6412,7 +6424,7 @@ applyDark(store.get("pptxnotes.dark","0")==="1");
 (function(){
   const dv=$("#eDiv"), main=$("#main"), mq=matchMedia("(max-width:900px) and (orientation:portrait),(max-width:700px)"); const B=document.body, R=document.documentElement;
   let sideW=+store.get("pptxnotes.sideW","0")||0, stH=+store.get("pptxnotes.stH","0")||0;
-  const refit=()=>{ cancelAnimationFrame(refit._t); refit._t=requestAnimationFrame(()=>{ if(S.slides&&S.slides.length){fit($("#preview")); try{refitAllTa()}catch(e){}} }) };
+  const refit=()=>{ cancelAnimationFrame(refit._t); refit._t=requestAnimationFrame(()=>{ if(S.slides&&S.slides.length){fit($("#preview")); try{refitAllTa()}catch(e){logErr("輸入框高度調整失敗",e)}} }) };
   /* 上下排時，預覽區最多只到「投影片撐滿寬度」需要的高度；再拉下去只會多出空白 */
   const stMax=()=>{ const st=$("#stage"), nv=$("#nav"); if(!st||!st.clientWidth)return Infinity; const cs=getComputedStyle(st), ar=S.size?S.size.cx/S.size.cy:16/9;
     const iw=st.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight); return Math.ceil(iw/ar+(nv?nv.offsetHeight:32)+parseFloat(cs.rowGap||cs.gap||8)+parseFloat(cs.paddingTop)+parseFloat(cs.paddingBottom)+2) };
@@ -6476,7 +6488,7 @@ function askOpenOrPdf(file){
   bk.appendChild(bx); bk.addEventListener("click",e=>{if(e.target===bk)bk.remove()}); document.body.appendChild(bk);
 }
 /* PWA：離線快取、從「開啟方式」開檔 */
-if("serviceWorker"in navigator&&/^https?:$/.test(location.protocol)){ addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{})) }
+if("serviceWorker"in navigator&&/^https?:$/.test(location.protocol)){ addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(e=>logErr("離線功能啟用失敗",e))) }
 if(/[?&]shared=/.test(location.search)&&"caches"in window){ (async()=>{ try{ const n=+(/[?&]shared=(\d+)/.exec(location.search)||[])[1]||0; const c=await caches.open("share"); const fs=[];
   for(let i=0;i<n;i++){ const r=await c.match("./shared-"+i); if(!r)continue; const b=await r.blob(); fs.push(new File([b],decodeURIComponent(r.headers.get("x-name")||"shared.pptx"),{type:b.type})) }
   for(const k of await c.keys())await c.delete(k); history.replaceState(null,"",location.pathname);
