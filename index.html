@@ -1916,7 +1916,7 @@ const NS = {
 };
 const REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/";
 const EMU_PT = 12700;
-const BUILD="2026-12-30 09:21"; // 打包時間（在「i」說明最下面），用來確認載入的是不是最新版
+const BUILD="2026-12-30 09:28"; // 打包時間（在「i」說明最下面），用來確認載入的是不是最新版
 const store = {get(k,d){try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 /* 教學性質的提示：同一次開啟只出現第一次 */
 const _once=new Set(); function toastOnce(key,msg,ms){ if(_once.has(key))return; _once.add(key); toast(msg,ms) }
@@ -4930,7 +4930,13 @@ function mvHandle(){
   if(Math.abs(ax-(L+w-sz-12/k))<.01&&Math.abs(ay-(T+12/k))<.01){ h.style.left=h.style.top=""; h.style.right=""; return } // 在範圍內：維持預設位置
   h.style.right="auto"; h.style.left=(ax-L)+"px"; h.style.top=(ay-T)+"px";
 }
+/* 圖片／公式卡片和投影片上的物件互相對應：點卡片選取投影片上的物件；外框一律跟著目前選取的物件（UI.mvNode）走 */
+function cardLink(card,node){ card._node=node; card.classList.toggle("sel",node===UI.mvNode); card.style.cursor="pointer"; card.title="點一下在投影片上選取";
+  card.onclick=e=>{ if(e.target.closest("button")||!node.parentNode)return; UI.mvNode=node; UI.mvOn=false; mvShow($("#preview .slide")); buildShapePane() } }
+function cardSync(){ document.querySelectorAll("#pImage .imgcard,#pEq .imgcard").forEach(c=>c.classList.toggle("sel",!!c._node&&c._node===UI.mvNode)) }
+function cardReveal(pane){ setTimeout(()=>{ const c=$(pane+" .imgcard.sel"); if(c)c.scrollIntoView({block:"nearest"}) },30) }
 function mvShow(el){
+  cardSync();
   document.querySelectorAll("#preview .mvSel").forEach(x=>x.remove());
   if(!el||!UI.mvNode){mvPad();return}
   const holder=el.lastElementChild; let box=null; for(const b of holder.querySelectorAll("div")){if(b._node===UI.mvNode){box=b;break}}
@@ -5484,7 +5490,7 @@ async function buildImagePane(){
   for(const [v,t] of [["cover","維持框大小，裁切多出的部分"],["contain","完整顯示，依圖片比例調整框高度"]]){const o=document.createElement("option");o.value=v;o.textContent=t;ms.appendChild(o)}
   ms.value=UI.imgMode; ms.onchange=()=>{UI.imgMode=ms.value}; top.appendChild(ms); pane.appendChild(top);
   for(let i=0;i<pics.length;i++){
-    const pic=pics[i]; const card=document.createElement("div"); card.className="imgcard"+(i===UI.picSel?" sel":"");
+    const pic=pics[i]; const card=document.createElement("div"); card.className="imgcard"; cardLink(card,pic);
     const img=document.createElement("img"); img.className="th";
     const blip=pic.getElementsByTagNameNS(NS.a,"blip")[0]; const rid=blip&&blip.getAttributeNS(NS.r,"embed"); const rel=rid&&slide.rels[rid];
     if(rel&&rel.path){imageUrl(rel.path).then(u=>{if(u)img.src=u})}
@@ -5637,7 +5643,7 @@ async function buildEqPane(){
   const tip=document.createElement("div"); tip.className="hint"; tip.style.marginBottom="8px";
   tip.textContent="這些是用公式編輯器（MathType 等）插入的物件，網頁版無法直接修改公式本身。可以看放大圖對照，或改成一般文字框（例如輸入 x = X / (X+Y+Z)）。"; pane.appendChild(tip);
   gs.forEach((g,i)=>{
-    const inf=oleInfo(slide,g); const card=document.createElement("div"); card.className="imgcard"; card.style.cssText="flex-direction:column;align-items:stretch;gap:8px";
+    const inf=oleInfo(slide,g); const card=document.createElement("div"); card.className="imgcard"; card.style.cssText="flex-direction:column;align-items:stretch;gap:8px"; cardLink(card,g);
     const img=document.createElement("img"); img.className="th"; img.style.cssText="width:100%;max-height:none;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px";
     if(inf.imgPath)imageUrl(inf.imgPath,"hi").then(u=>{if(u)img.src=u});
     const meta=document.createElement("div"); meta.className="meta"; meta.style.whiteSpace="pre-line"; meta.textContent=`公式 ${i+1}　${inf.name||inf.prog}`; meta.style.flex="none"; // 直排的卡片，不要把高度撐開
@@ -6104,10 +6110,10 @@ document.addEventListener("selectionchange",()=>{
 });
 $("#preview").addEventListener("click",e=>{
   {let mb=e.target; const pv=$("#preview"); while(mb&&mb!==pv&&!mb._node)mb=mb.parentNode; const nn=mb&&mb!==pv?mb._node:null; if(UI.mvNode!==nn){UI.mvNode=nn; UI.mvOn=false; mvShow($("#preview .slide")); buildShapePane()}}
-  const eqb=e.target.closest("[data-eq]"); if(eqb){showTab("eq"); return}
+  const eqb=e.target.closest("[data-eq]"); if(eqb){showTab("eq"); cardReveal("#pEq"); return}
   {const k=UI.mvNode&&shpKind(UI.mvNode); if(k==="形狀"||k==="線條"){ showTab("shape"); setTimeout(()=>{const it=$("#pShape .shpItem.on"); if(it){it.scrollIntoView({block:"nearest"}); it.classList.add("hl"); setTimeout(()=>it.classList.remove("hl"),1200)}},80); return }}
   const b=e.target.closest("[data-pic]");
-  if(b){UI.picSel=+b.dataset.pic; showTab("image"); buildImagePane(); return}
+  if(b){UI.picSel=+b.dataset.pic; showTab("image"); buildImagePane(); cardReveal("#pImage"); return}
   const tb=e.target.closest("[data-sp]");
   if(tb){
     const sp=UI.textBoxes[+tb.dataset.sp]; if(!sp)return;
