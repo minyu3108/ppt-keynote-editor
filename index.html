@@ -25,6 +25,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 /* Android 瀏覽器在視窗變窄（例如分割畫面）時，會自動把它認為「太小的字」放大（font boosting），投影片裡的字就被撐大、換行跑版。
    投影片內一律關掉；max-height 是讓 Chrome 跳過自動放大的已知做法，不影響排版 */
 .slide,.slide *{-webkit-text-size-adjust:none!important;text-size-adjust:none!important;max-height:1000000px}
+.slide{color:#000;color-scheme:light} /* 投影片內容不受工具的亮暗模式影響：沒指定顏色時一律黑字 */
 .slide{text-spacing-trim:space-all;text-autospace:no-autospace} /* PowerPoint 不會把相鄰的全形標點擠窄，也不會在中英文之間自動加空隙 */
 body{background:var(--bg);color:var(--text);font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
 button,select,textarea,input{font:inherit;color:inherit}
@@ -83,7 +84,7 @@ div[data-lpx]{position:relative}
 .ppage .pnote{color:#000;font-size:13pt;line-height:1.75;white-space:pre-wrap;overflow-wrap:break-word;line-break:strict}
 .ppage .ptitle{color:#555;font-size:10pt;margin:0 0 4px}
 #moreMenu{position:absolute;right:8px;top:100%;margin-top:4px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.25);padding:6px;display:none;flex-direction:column;gap:4px;z-index:40;min-width:140px}
-#moreMenu.open{display:flex}
+#moreMenu.open{display:flex;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y} #moreMenu>*{flex:none} /* 分屏或橫放時高度不夠就在選單裡捲動 */
 #moreMenu{min-width:240px;padding:6px 6px 8px}
 #moreMenu .mmH{font-size:12px;color:var(--sub);padding:8px 10px 2px}
 #moreMenu .mmSep{height:1px;background:var(--line);margin:6px 4px}
@@ -1920,7 +1921,7 @@ const NS = {
 };
 const REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/";
 const EMU_PT = 12700;
-const BUILD="2026-12-30 14:04"; // 打包時間（在「i」說明最下面），用來確認載入的是不是最新版
+const BUILD="2026-12-30 16:44"; // 打包時間（在「i」說明最下面），用來確認載入的是不是最新版
 /* 錯誤紀錄：出錯但沒有中斷的地方也記下來，「⋯」選單可以複製，回報問題時貼上。只記功能名稱、錯誤訊息和頁碼，不記檔名和簡報內容；只存在這個瀏覽器，留 7 天、最多 30 筆 */
 const ELOG=(()=>{ let a=[]; try{a=JSON.parse(localStorage.getItem("pptxnotes.elog")||"[]")}catch(_){} return Array.isArray(a)?a.filter(x=>x&&x.t>Date.now()-7*864e5):[] })();
 function logErr(where,...more){
@@ -4485,7 +4486,7 @@ function renderPara(p,cx){
     div.appendChild(m)}
   for(const r of runs){
     if(r.localName==="br"){div.appendChild(document.createElement("br"));continue}
-    if(isMathEl(r)){const sp=document.createElement("span"); sp.innerHTML=ommlHtml(r); sp.style.fontFamily='"Cambria Math","Times New Roman","Liberation Serif",TinosEmb,serif'; sp.style.whiteSpace=wrap?"pre-wrap":"pre"; const mr=[...r.getElementsByTagNameNS(NS.a,"rPr")].find(e=>e.getAttribute("sz")), mz=sizeOf(mr||firstRPr); /* 公式有自己的字級 */ sp.dataset.base=mz; sp.style.fontSize=(mz*fscale)+"px"; mathLetters(sp); div.appendChild(sp); continue}
+    if(isMathEl(r)){const sp=document.createElement("span"); sp.innerHTML=ommlHtml(r); sp.style.fontFamily='"Cambria Math","Times New Roman","Liberation Serif",TinosEmb,serif'; sp.style.whiteSpace=wrap?"pre-wrap":"pre"; const mr=[...r.getElementsByTagNameNS(NS.a,"rPr")].find(e=>e.getAttribute("sz")), mz=sizeOf(mr||firstRPr); /* 公式有自己的字級 */ sp.dataset.base=mz; sp.style.fontSize=(mz*fscale)+"px"; {const cr=[...r.getElementsByTagNameNS(NS.a,"rPr")].find(e=>kid(e,NS.a,"solidFill")); sp.style.color=chainDefRPr(chain,pPr,cr||null,s=>{const sf=kid(s,NS.a,"solidFill");return sf?colorOf(sf):null})||"#000"} /* 公式的顏色和一般文字用同一套規則 */ mathLetters(sp); div.appendChild(sp); continue}
     const rPr=kid(r,NS.a,"rPr"); const t=kid(r,NS.a,"t"); const span=document.createElement("span");
     span.textContent=t?t.textContent:""; if(t&&chainAttr(chain,pPr,"eaLnBrk")!=="0")span.textContent=dashKeep(t.textContent,div.textContent);
     if(cx.cell)span.textContent=span.textContent.replace(/(\d-)(?=\d)/g,"$1\u2060"); // PowerPoint 不會在「7-2」這種數字中間的連字號換行
@@ -5940,7 +5941,9 @@ $("#pdfDlg").addEventListener("click",e=>{if(e.target.id==="pdfDlg")$("#pdfDlg")
 {const q=store.get("pptxnotes.pdfq","std");const r=document.querySelector(`input[name=pdfq][value=${PDFQ[q]?q:"std"}]`);if(r)r.checked=true;
  document.querySelectorAll("input[name=pdfq]").forEach(x=>x.onchange=()=>store.set("pptxnotes.pdfq",x.value))}
 $("#pdfOk").onclick=()=>{const m=(document.querySelector('input[name=pdfm]:checked')||{}).value||"file";$("#pdfDlg").hidden=true;m==="file"?exportPdfFile():exportPdf(m)};
-$("#btnMore").onclick=e=>{e.stopPropagation(); const l=$("#mmLog"); l.hidden=!ELOG.length; l.querySelector("small").textContent=`${ELOG.length} 筆，回報問題時貼上`; $("#moreMenu").classList.toggle("open")};
+$("#btnMore").onclick=e=>{e.stopPropagation(); const l=$("#mmLog"); l.hidden=!ELOG.length; l.querySelector("small").textContent=`${ELOG.length} 筆，回報問題時貼上`; $("#moreMenu").classList.toggle("open"); menuFit()};
+/* 選單最高只到畫面底部；高度在打開和視窗改變大小時重算 */
+function menuFit(){ const m=$("#moreMenu"); if(m.classList.contains("open"))m.style.maxHeight=Math.max(120,innerHeight-m.getBoundingClientRect().top-8)+"px" } addEventListener("resize",menuFit);
 $("#mmLog").onclick=async()=>{ $("#moreMenu").classList.remove("open"); const t=elogText(); let ok=false; try{await navigator.clipboard.writeText(t); ok=true}catch(_){ const a=document.createElement("textarea"); a.value=t; a.style.cssText="position:fixed;opacity:0"; document.body.appendChild(a); a.select(); ok=document.execCommand("copy"); a.remove() }
   toast(ok?"已複製錯誤紀錄（不含檔名和簡報內容）":"複製失敗，請改用電腦瀏覽器試試",3500) };
 document.addEventListener("click",e=>{if(!e.target.closest("#moreMenu"))$("#moreMenu").classList.remove("open")});
