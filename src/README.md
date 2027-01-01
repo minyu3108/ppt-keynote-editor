@@ -21,3 +21,4 @@ python3 tests/compare.py      # 和 PowerPoint 的 PDF 比對跑板
 | `vendor/wmfjs.min.js` | rtf.js 的 WMFJS | MIT |
 | `fonts/fonts.css`、`fonts2.css` | Tinos、Arimo、Carlito、Selawik、Gelasio、Caladea（子集） | OFL 1.1；Caladea 為 Apache 2.0 |
 | `fonts/fonts3.css` | Foxit Symbol（PDFium） | BSD，見 `fonts/LICENSE_FOXIT.txt` |
+| `fonts/fonts4.css` | JhEmb、JhLightEmb（Selawik 的字形）、CarlitoLtEmb（Carlito 的字形），字寬和字距調整改成和微軟正黑體、Calibri Light 一樣；由 `fonts/mkwidth.py` 依 `font-widths.json` 產生，不含微軟的字型 | OFL 1.1 |

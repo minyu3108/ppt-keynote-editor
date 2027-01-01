@@ -139,6 +139,7 @@ body:not(.loaded) #btnFind{display:none} #btnFind{border-color:transparent;backg
 @media (max-width:350px){ header{gap:2px!important;padding:6px 4px!important} header .ib{width:30px} }
 #findBar{position:fixed;right:8px;z-index:45;width:min(440px,calc(100vw - 16px));background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.25);display:flex;flex-direction:column;overflow:hidden} #findBar[hidden]{display:none}
 #findBar .fRow{display:flex;align-items:center;gap:2px;padding:6px;flex:none} #findBar:not(.rep) #findR,body.reading #findR,body.reading #findT{display:none} #findBar.rep #findT{color:var(--accent)} #findR{padding-top:0!important} #findBar .fB{border:1px solid var(--line)!important;border-radius:8px;padding:0 10px;font-size:14px;white-space:nowrap;margin-left:4px;background:var(--bg)!important}
+#findBar .fIn{flex:1;min-width:0;position:relative;display:flex} #findQ{padding-right:46px!important} #findBar #findF{position:absolute;right:3px;top:3px;height:30px;min-height:0;padding:0 7px;font-size:12px;border-radius:6px;color:var(--sub)} #findBar #findF.on{background:var(--accent);color:var(--accent-text)}
 #findQ,#findW{flex:1;min-width:0;height:36px;padding:0 10px;font-size:16px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text)} #findQ::-webkit-search-cancel-button{display:none}
 #findBar .fRow button{border:none;background:none;min-height:36px} #findN{padding:0 8px;font-size:13px;color:var(--sub);white-space:nowrap;min-width:44px} #findBar .fRow .ib{width:34px}
 #findList{min-height:0;overflow-y:auto;overscroll-behavior:contain;border-top:1px solid var(--line)} #findList:empty,#findBar.shut #findList{display:none}
@@ -269,7 +270,10 @@ td.hasxp{position:relative}
 #reader{flex:1;display:none;flex-direction:column;min-width:0;min-height:0}
 body.reading #main{display:none}
 body.thumbsOff #thumbs{display:none!important}
-#thumbs .thumb{content-visibility:auto;contain-intrinsic-size:auto 90px;-webkit-touch-callout:none;user-select:none}
+#thumbs .slidebox{aspect-ratio:var(--ar,1.3333)} /* 還沒畫好的縮圖先佔好高度，整列長度一開始就正確，捲動位置才不會跑掉 */
+/* 縮圖列自己的卷軸（用滑鼠時；樣式在最後面）：Windows 的內建卷軸在滑鼠橫向離太遠時會放掉彈回，網頁關不掉 */
+#thBar{display:none}
+#thumbs .thumb{content-visibility:auto;contain-intrinsic-size:auto 90px auto calc(var(--thw,125px) / var(--ar,1.3333));-webkit-touch-callout:none;user-select:none}
 #thumbs .thumb.dragging{opacity:.55;outline:2px dashed var(--accent)}
 .pgMenu{position:fixed;z-index:120;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px;box-shadow:0 6px 24px #0005;display:flex;flex-direction:column;min-width:200px}
 .pgMenu button{text-align:left;height:42px;padding:0 12px;border:0;border-radius:8px;background:none;color:var(--text);font-size:15px;cursor:pointer}
@@ -417,8 +421,9 @@ body.fsOn #mvPad,body.fsOn #cornerNote{display:none}
 }
 @media (max-width:900px) and (orientation:portrait),(max-width:700px){
   #app{flex-direction:column}
-  #thumbs{width:auto;height:100px;display:flex;flex-direction:row;overflow-x:auto;overflow-y:hidden;border-right:0;border-bottom:1px solid var(--line);padding:6px 8px;gap:8px;flex:none}
-  .thumb{flex:none;width:120px;margin:0}
+  #thumbs{--tw:min(112px,92px*var(--ar,1.3333));width:auto;height:calc(var(--tw) / var(--ar,1.3333) + 21px + var(--secRoom,0px));display:flex;flex-direction:row;overflow-x:auto;overflow-y:hidden;border-right:0;border-bottom:1px solid var(--line);padding:6px 8px;gap:8px;flex:none}
+  .thumb{flex:none;width:calc(var(--tw,112px) + 8px);margin:0} /* 整列高度依簡報比例算：16:9 不會多一塊空白，4:3 不會被切掉 */
+  #thumbs:has(.secStart){--secRoom:16px} /* 有分節才多留放節名稱的位置；整份都沒有節就不留 */
   #main{flex-direction:column}
   #side{max-width:none;border-left:0;border-top:1px solid var(--line);min-width:0}
   #stage{flex:none;padding:8px}
@@ -562,6 +567,17 @@ html.dark #mBar,body.dark #mBar{background:#3a3220;color:#f3dc9b;border-color:#5
 
 .slide .mPh{outline:calc(1.2px / var(--k,1)) dashed #9aa4b2;outline-offset:0}
 .slide .mPh::after{content:attr(data-phn);position:absolute;left:calc(4px / var(--k,1));top:calc(2px / var(--k,1));font:calc(11px / var(--k,1)) system-ui,sans-serif;color:#8a94a3;pointer-events:none;white-space:nowrap}
+/* 縮圖列的卷軸：看起來細，可以按的範圍比較寬 */
+@media (hover:hover) and (pointer:fine){
+  #thumbs{--thw:114px;width:138px;border-right:0;scrollbar-width:none} #thumbs::-webkit-scrollbar{display:none}
+  body.loaded:not(.thumbsOff) #thBar{display:block;position:relative;flex:none;box-sizing:border-box;width:12px;background:var(--panel);border-right:1px solid var(--line);touch-action:none;user-select:none}
+  #thBar i{position:absolute;left:4px;top:0;width:4px;border-radius:4px;background:color-mix(in srgb,var(--sub) 40%,transparent);transition:background .15s} #thBar:hover i,#thBar.on i{background:color-mix(in srgb,var(--sub) 85%,transparent)}
+}
+@media (hover:hover) and (pointer:fine) and (max-width:900px) and (orientation:portrait),(hover:hover) and (pointer:fine) and (max-width:700px){
+  #thumbs{width:auto;border-bottom:0;padding-bottom:0;height:calc(var(--tw) / var(--ar,1.3333) + 14px + var(--secRoom,0px))}
+  body.loaded:not(.thumbsOff) #thBar{width:auto;height:12px;border-right:0;border-bottom:1px solid var(--line)}
+  #thBar i{left:0;top:4px;height:4px;width:auto}
+}
 </style>
 </head>
 <body>
@@ -586,7 +602,7 @@ html.dark #mBar,body.dark #mBar{background:#3a3220;color:#f3dc9b;border-color:#5
   <button id="btnInfo" class="ib" title="圖示說明"><b style="font-family:Georgia,serif;font-style:italic">i</b></button>
   <button id="btnMore" class="ib" title="更多"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ><circle cx="4" cy="9" r="1"/><circle cx="9" cy="9" r="1"/><circle cx="14" cy="9" r="1"/></svg></button>
   <div id="moreMenu"><div class="mmH">匯出</div><button id="mmPdf"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2h7l3 3v11H4z"/><path d="M11 2v3h3"/><path d="M7 10h4M7 13h4"/></svg><span>匯出 PDF<small>這份簡報</small></span></button><button id="mmBatch"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h7l3 3v9H6z"/><path d="M3 7v10h9"/></svg><span>批量轉 PDF<small>一次選多個 .pptx</small></span></button><div class="mmH">編輯</div><button id="mmMaster"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="3" width="13" height="10" rx="1.5"/><path d="M2.5 6h13M5 16h8"/></svg><span>母片設定<small>每一頁共用的背景、logo、頁尾</small></span></button><button id="mmGF"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 15L7.5 3h1L13 15M5 11h6"/></svg><span>全域字型<small>整份簡報一起換字型</small></span></button><button id="mmFonts"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2h7l3 3v11H4z"/><path d="M11 2v3h3"/><path d="M7 13l2-5 2 5M7.7 11.5h2.6"/></svg><span>字體管理<small>載入自己的字體檔（例如標楷體）</small></span></button><button id="mmPad" class="tg"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v14M2 9h14M9 2l-2 2M9 2l2 2M9 16l-2-2M9 16l2-2M2 9l2-2M2 9l2 2M16 9l-2-2M16 9l-2 2"/></svg><span>移動方向鍵<small>移動物件時顯示方向按鈕</small></span><b class="sw"></b></button><div class="mmH">顯示</div><button id="mmDark" class="tg"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 11.5A6 6 0 016.5 3.5a6 6 0 108 8z"/></svg><span>深色模式</span><b class="sw"></b></button><button id="mmCenter" class="tg"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="2" width="12" height="14" rx="1.5"/><rect x="5.5" y="6.5" width="7" height="5" rx=".5"/></svg><span>投影片上下置中<small>投影片放在畫面中間</small></span><b class="sw"></b></button><div id="mmSwipe"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10V4.2a1.4 1.4 0 012.8 0V8l3.6.9a1.8 1.8 0 011.3 2l-.5 3.1a2.4 2.4 0 01-2.4 2H9.3a2.4 2.4 0 01-1.9-.9L4.2 11.4a1.3 1.3 0 012-1.7L7 10.5"/></svg><span>滑動翻頁<small></small></span><div class="pad"><button type="button" data-sw="v" class="u" aria-label="上下滑翻頁"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 11L9 6.5l4.5 4.5"/></svg></button><button type="button" data-sw="h" class="l" aria-label="左右滑翻頁"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4.5L6.5 9l4.5 4.5"/></svg></button><button type="button" data-sw="h" class="r" aria-label="左右滑翻頁"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4.5L11.5 9 7 13.5"/></svg></button><button type="button" data-sw="v" class="d" aria-label="上下滑翻頁"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7L9 11.5 13.5 7"/></svg></button></div></div><div class="mmSep"></div><button id="mmInfo"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="7"/><path d="M9 8v5M9 5.5v.1"/></svg><span>圖示說明<small>每個按鈕是做什麼的</small></span></button><button id="mmLog" hidden><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2.5L16.5 15h-15z"/><path d="M9 7v4M9 13v.1"/></svg><span>複製錯誤紀錄<small></small></span></button></div>
-  <div id="findBar" hidden><div class="fRow"><button id="findT" class="ib" title="取代" aria-expanded="false"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h11M11 3l3 3-3 3M15 12H4M7 9l-3 3 3 3"/></svg></button><input id="findQ" type="search" enterkeyhint="search" autocomplete="off" placeholder="搜尋投影片和講稿" aria-label="搜尋投影片和講稿"><button id="findN" title="顯示／收起結果清單"></button><button id="findPrev" class="ib" title="上一個（Shift+Enter）"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l5-5 5 5"/></svg></button><button id="findNext" class="ib" title="下一個（Enter）"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7l5 5 5-5"/></svg></button><button id="findX" class="ib" title="關閉（Esc）"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4.5 4.5l9 9M13.5 4.5l-9 9"/></svg></button></div><div class="fRow" id="findR"><input id="findW" autocomplete="off" placeholder="取代成（空白＝刪除）" aria-label="取代成"><button id="findOne" class="fB" title="取代目前橘色這一筆，並跳到下一筆">取代</button><button id="findAll" class="fB">全部取代</button></div><div id="findList"></div></div>
+  <div id="findBar" hidden><div class="fRow"><button id="findT" class="ib" title="取代" aria-expanded="false"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h11M11 3l3 3-3 3M15 12H4M7 9l-3 3 3 3"/></svg></button><span class="fIn"><input id="findQ" type="search" enterkeyhint="search" autocomplete="off" placeholder="搜尋投影片和講稿" aria-label="搜尋投影片和講稿"><button id="findF" type="button" title="全字相符：找 the 時不會找到 other" aria-label="全字相符" aria-pressed="false">全字</button></span><button id="findN" title="顯示／收起結果清單"></button><button id="findPrev" class="ib" title="上一個（Shift+Enter）"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l5-5 5 5"/></svg></button><button id="findNext" class="ib" title="下一個（Enter）"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7l5 5 5-5"/></svg></button><button id="findX" class="ib" title="關閉（Esc）"><svg class="ic" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4.5 4.5l9 9M13.5 4.5l-9 9"/></svg></button></div><div class="fRow" id="findR"><input id="findW" autocomplete="off" placeholder="取代成（空白＝刪除）" aria-label="取代成"><button id="findOne" class="fB" title="取代目前橘色這一筆，並跳到下一筆">取代</button><button id="findAll" class="fB">全部取代</button></div><div id="findList"></div></div>
   <div id="gf" hidden><div class="card">
   <h3>全域字型</h3>
   <p class="sub">一次改整份簡報所有投影片、版面、母片與佈景主題的字型。選「不變」就保留原本的字型。可以用上方「上一步」還原。</p>
@@ -637,7 +653,7 @@ html.dark #mBar,body.dark #mBar{background:#3a3220;color:#f3dc9b;border-color:#5
 </div>
 
 <div id="app">
-  <div id="thumbs"></div>
+  <div id="thumbs"></div><div id="thBar" aria-hidden="true"><i hidden></i></div>
   <div id="main">
     <div id="stage">
       <div id="cornerNote" title="點一下關閉" onclick="this.classList.remove('show')">⚠ 提醒：本工具可能有不支援的字體或元件，移動後匯出的版面可能跑掉。匯出後請記得檢查，發現跑版請通知我。</div>
@@ -783,7 +799,7 @@ async function openPptx(buf,name,id,draft){
   Object.assign(S,{zip,name,docId:id||null,origNames,_fc:new Map(Object.entries(draft&&draft.files||{})),lastDl:draft&&draft.dl||0,xml:new Map(),dirty:new Set(draft?Object.keys(draft.parts||{}):[]),changed:!!draft,slides:[],cur:0,imgCache:new Map(),imgP:new Map(),deco:new Map()});
   if(oldZip!==zip&&!batchBusy)freeZip(oldZip); // 批量轉換是借用狀態，正在編輯的那份不能清
   const pres=await loadXml("ppt/presentation.xml");
-  {const dr=pres&&pres.getElementsByTagNameNS(NS.a,"defaultTextStyle")[0]; const l1=dr&&kid(dr,NS.a,"lvl1pPr"); const dd=l1&&kid(l1,NS.a,"defRPr"); S.defSzPres=dd&&dd.getAttribute("sz")?+dd.getAttribute("sz")/100:18}
+  {const dr=pres&&pres.getElementsByTagNameNS(NS.a,"defaultTextStyle")[0]; const l1=dr&&kid(dr,NS.a,"lvl1pPr"); const dd=l1&&kid(l1,NS.a,"defRPr"); S.defKern=dd&&dd.getAttribute("kern")||0; S.defSzPres=dd&&dd.getAttribute("sz")?+dd.getAttribute("sz")/100:18}
   if(!pres)throw new Error("找不到 ppt/presentation.xml，這可能不是有效的 .pptx");
   const sz=path(pres.documentElement,"p:sldSz"); if(sz)S.size={cx:+sz.getAttribute("cx"),cy:+sz.getAttribute("cy")};
   const prels=await loadRels("ppt/presentation.xml");
@@ -1965,9 +1981,9 @@ function themeFont(face){
 const KAI=['標楷體','DFKai-SB','BiauKai','Kaiti TC','KaiTi','STKaiti','Noto Serif TC'];
 const TNR=['Times New Roman','Times','Liberation Serif','Tinos','TinosEmb','SymEmb']; /* SymEmb：和 Symbol 同寬的數學符號、希臘字母，補 Times 沒有的字（例如 ∇），不然會借到中文字型的全形字 */
 const MING=['PMingLiU','新細明體','MingLiU','細明體','Songti TC','Noto Serif TC'];
-// 正黑體／雅黑的英數字形接近 Segoe UI：手機上沒有這些字型時，英數字用內嵌的 Selawik（與 Segoe UI 字寬相同），中文再交給系統黑體
-const JH=['Microsoft JhengHei','微軟正黑體','SelawikEmb','PingFang TC','Noto Sans TC'];
-const JHL=['Microsoft JhengHei Light','微軟正黑體 Light','SelawikLightEmb','PingFang TC','Noto Sans TC'];
+// 正黑體／雅黑的英數字形接近 Segoe UI：手機上沒有這些字型時，英數字用 Selawik 的字形。Selawik 和 Segoe UI 同寬、但比正黑體窄約 7%，所以正黑體用另外調過字寬的 JhEmb（見 fonts/mkwidth.py）；中文再交給系統黑體
+const JH=['Microsoft JhengHei','微軟正黑體','JhEmb','PingFang TC','Noto Sans TC'];
+const JHL=['Microsoft JhengHei Light','微軟正黑體 Light','JhLightEmb','PingFang TC','Noto Sans TC'];
 const YH=['Microsoft YaHei','微软雅黑','SelawikEmb','PingFang SC','Noto Sans SC','PingFang TC','Noto Sans TC'];
 const FA={
  "標楷體":{l:KAI,g:"serif"},"dfkai-sb":{l:KAI,g:"serif"},"biaukai":{l:KAI,g:"serif"},"kaiti tc":{l:KAI,g:"serif"},"kaiti":{l:KAI,g:"serif"},
@@ -1977,7 +1993,7 @@ const FA={
  "microsoft jhenghei light":{l:JHL,g:"sans-serif"},"微軟正黑體 light":{l:JHL,g:"sans-serif"},"microsoft jhenghei ui light":{l:JHL,g:"sans-serif"},
  "microsoft yahei":{l:YH,g:"sans-serif"},"微软雅黑":{l:YH,g:"sans-serif"},"microsoft yahei ui":{l:YH,g:"sans-serif"},
  "noto sans tc":{l:['Noto Sans TC','思源黑體','PingFang TC'],g:"sans-serif"},"noto serif tc":{l:['Noto Serif TC','思源宋體','Songti TC'],g:"serif"},
- "arial":{l:['Arial','Helvetica','Liberation Sans','Arimo','ArimoEmb'],g:"sans-serif"},"calibri":{l:['Calibri','Carlito','CarlitoEmb'],g:"sans-serif"},
+ "arial":{l:['Arial','Helvetica','Liberation Sans','Arimo','ArimoEmb'],g:"sans-serif"},"calibri light":{l:['Calibri Light','CarlitoLtEmb','Carlito','CarlitoEmb'],g:"sans-serif"},"calibri":{l:['Calibri','Carlito','CarlitoEmb'],g:"sans-serif"},
  "verdana":{l:['Verdana','DejaVu Sans'],g:"sans-serif"},"segoe ui":{l:['Segoe UI','SelawikEmb'],g:"sans-serif"},"segoe ui light":{l:['Segoe UI Light','SelawikLightEmb'],g:"sans-serif"},"segoe ui semilight":{l:['Segoe UI Semilight','SelawikLightEmb'],g:"sans-serif"},"tahoma":{l:['Tahoma','Verdana'],g:"sans-serif"},
  "georgia":{l:['Georgia','Gelasio','GelasioEmb'],g:"serif"},"cambria":{l:['Cambria','Caladea','CaladeaEmb'],g:"serif"},
  "courier new":{l:['Courier New','Courier','Menlo'],g:"monospace"},"consolas":{l:['Consolas','Menlo','Courier New'],g:"monospace"}
@@ -2007,7 +2023,7 @@ function eaSymbols(span,lat,ea){
   const E=themeFont(ea), L=themeFont(lat); if(!E||!L||E===L)return;
   const al=FA[E.toLowerCase()]; if(!(al&&[KAI,MING,JH,JHL,YH].includes(al.l)||/[\u4e00-\u9fff]/.test(E)))return;
   const t=span.textContent; EA_SYM.lastIndex=0; if(!EA_SYM.test(t))return;
-  const fam=fontFamilyFor(ea,ea); span.textContent=""; let last=0; EA_SYM.lastIndex=0;
+  const fam=fontFamilyFor(null,ea); span.textContent=""; let last=0; EA_SYM.lastIndex=0;
   for(let m;(m=EA_SYM.exec(t));){ if(m.index>last)span.appendChild(document.createTextNode(t.slice(last,m.index)));
     const s2=document.createElement("span"); s2.style.fontFamily=fam; s2.textContent=m[0]; span.appendChild(s2); last=m.index+m[0].length }
   if(last<t.length)span.appendChild(document.createTextNode(t.slice(last)));
@@ -2066,11 +2082,16 @@ function kaiPunct(span){
       const e=document.createElement("span"); e.style.cssText="position:relative;left:"+d.toFixed(3)+"em"; e.textContent=m[0]; f.appendChild(e); last=m.index+1 }
     if(last){ if(last<t.length)f.appendChild(document.createTextNode(t.slice(last))); n.parentNode.replaceChild(f,n) } }
 }
+/* 裝置上有沒有這個字型：和兩種通用字型比寬度，都一樣就是沒有 */
+const _has=new Map();
+function hasFont(f){ let v=_has.get(f); if(v!==undefined)return v; try{ const c=hasFont.cv||(hasFont.cv=document.createElement("canvas").getContext("2d")), T="mMWil10.@永國"; v=["monospace","serif"].some(g=>{ c.font=`80px ${g}`; const a=c.measureText(T).width; c.font=`80px "${f.replace(/["\\]/g,"")}",${g}`; return Math.abs(c.measureText(T).width-a)>0.5 }) }catch(e){v=true} _has.set(f,v); return v }
+/* 英文字型找不到時，PowerPoint 一律換成 Calibri（不看主題字型；由兩份匯出的 PDF 確認）。名稱是「已知字型＋Bold／Italic」的，算那個字型 */
+function latFace(f){ if(!f)return f; const n=f.trim(); if(FA[n.toLowerCase()])return n; const b=n.replace(/[\s-]+(bold|italics?|regular|oblique)$/i,"").replace(/[\s-]+(bold|italics?)$/i,""); if(b!==n&&FA[b.toLowerCase()])return b; return hasFont(n)?n:"Calibri" }
 function fontFamilyFor(lat,ea){
-  let faces=[themeFont(lat),themeFont(ea)].filter(Boolean);
+  let faces=[latFace(themeFont(lat)),themeFont(ea)].filter(Boolean);
   // 英文字型本身就是中文字型（如微軟正黑體）時，它會連中文一起包辦，後面指定的中文字型永遠輪不到；此時改成中文字型優先
   {const cjk=f=>{const a=f&&FA[f.toLowerCase()];return !!a&&(a.l===JH||a.l===JHL||a.l===YH||a.l===KAI||a.l===MING||/^noto (sans|serif) tc$/i.test(f))||/[\u4e00-\u9fff]/.test(f||"")};
-   const L=themeFont(lat),E=themeFont(ea); if(L&&E&&L!==E&&cjk(L)&&cjk(E))faces=[E,L]}
+   const L=latFace(themeFont(lat)),E=themeFont(ea); if(L&&E&&L!==E&&cjk(L)&&cjk(E))faces=[E,L]}
   const list=[]; let g=null;
   for(const f of faces){const al=FA[f.toLowerCase()]; if(al){list.push(...al.l);g=g||al.g}else list.push(f)}
   const q=list.map(f=>`"${f}"`);
@@ -2137,7 +2158,7 @@ function applyScale(box,s,lr){
 /* Tab：PowerPoint 的 Tab 停駐點是從文字框左緣算的固定位置（每 defTabSz 一格，或 tabLst 自訂），
    瀏覽器的 tab-size 只是固定寬度，連續好幾個 Tab 時會越差越多。這裡把每個 Tab 換成一個空白方塊，量好位置後補足寬度到下一個停駐點 */
 if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListener("loadingdone",()=>{ // 字型是「用到才載入」：縮圖收起時主畫面是第一個用到字型的，排版當下量到的是備用字型，載入完要重排
-  for(const el of document.querySelectorAll("#preview .slide")){ layoutTabs(el); eqSqueeze(el) } });
+  for(const el of document.querySelectorAll("#preview .slide")){ layoutTabs(el); eqSqueeze(el); distWord(el) } });
 /* 固定行距：PowerPoint 把多出來的行距全放在字的上方（基線距行底約 0.22 倍字高），瀏覽器預設是上下平分，所以整段往下挪一點 */
 function lpxShift(root){ root.querySelectorAll("div[data-lpx]").forEach(d=>{ let fs=0; for(const sp of d.querySelectorAll("span")){ if(!sp.textContent.trim())continue; const f=parseFloat(sp.style.fontSize)||parseFloat(getComputedStyle(sp).fontSize)||0; if(f>fs&&!sp.style.verticalAlign)fs=f }
   const lh=parseFloat(d.style.lineHeight)||0; if(!fs||!lh)return; d.style.top=Math.max(0,lh/2-0.22*fs)+"px" }) }
@@ -2328,6 +2349,73 @@ function hangPunct(root){
       }
       if(!changed)break;
     }
+  });
+}
+/* 「依文字調整高度」的文字框，存檔時的高度就是 PowerPoint 排出來的行數。我們多折了一行，代表是替代字型比較寬：
+   微縮字距，讓行數回到和 PowerPoint 一樣。最多縮 0.04 個字寬，還放不下就維持原狀 */
+const SAVED=new WeakMap();
+function savedSame(sp,tx){ const e=path(sp,"p:spPr","a:xfrm","a:ext"), k=e.getAttribute("cx")+"|"+e.getAttribute("cy")+"|"+tx.innerHTML; if(!SAVED.has(sp))SAVED.set(sp,k); return SAVED.get(sp)===k } // 在工具裡改過文字或大小後，存檔高度就不準了，不再套用
+/* 均分對齊：瀏覽器只會拉開空格和中文字，沒有空格的英文單字不會動；PowerPoint 是每個字元之間都平均拉開，這裡補上 */
+function distWord(root){
+  root.querySelectorAll("div[data-dist]").forEach(div=>{
+    const sp=[...div.querySelectorAll("span")].filter(x=>!x.children.length&&x.textContent), t=div.textContent; div.style.textAlignLast="justify";
+    sp.forEach(x=>{ if(x.dataset.dl!==undefined){ x.style.letterSpacing=x.dataset.dl; x.style.marginRight=""; x.style.whiteSpace="pre-wrap"; delete x.dataset.dl } });
+    const n=[...t].length; if(!sp.length||n<2||/\s/.test(t)||!/[!-~]/.test(t)||sp.map(x=>x.textContent).join("")!==t)return;
+    if(!div.offsetParent){ root.dataset.ltPending="1"; return }
+    const cs=getComputedStyle(div), W=div.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
+    div.style.textAlignLast="left"; const r=document.createRange(); r.selectNodeContents(div); const sc=div.getBoundingClientRect().width/div.offsetWidth||1, rs=[...r.getClientRects()], w=(Math.max(...rs.map(q=>q.right))-Math.min(...rs.map(q=>q.left)))/sc;
+    div.style.textAlignLast="justify"; const g=(W-w)/(n-1); if(!(g>0.05)||new Set(rs.map(q=>Math.round(q.bottom/sc/4))).size>2)return;
+    div.style.textAlignLast="left"; sp.forEach(x=>{ x.dataset.dl=x.style.letterSpacing; x.style.whiteSpace="pre"; x.style.letterSpacing=((parseFloat(getComputedStyle(x).letterSpacing)||0)+g)+"px" }); sp[sp.length-1].style.marginRight=(-g)+"px";
+  });
+}
+/* 換行判斷：PowerPoint 用 1/576 英吋（0.125pt）的格子比較——每個字的寬度四捨五入到格子、字距調整不進位、可用寬度無條件捨去；瀏覽器用精確的小數，
+   差不到 1pt 的行就可能斷在不同地方。這裡逐行檢查瀏覽器斷的位置合不合這個規則，不合就把段落寬度微調零點幾 pt，讓它斷在對的位置。
+   對照 8 份匯出的 PDF：單一字級、沒設字元間距的英文行全部符合；有設字元間距的不符合，所以跳過。規則出處：github.com/tomast1337/PdfLapas #339、#394 */
+const _gw=new Map(); let _gwC=null;
+if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListener("loadingdone",()=>_gw.clear());
+function gwW(f,t,k){ const q=k+f+"|"+t; let v=_gw.get(q); if(v===undefined){ _gwC.font=f; _gwC.fontKerning=k; v=_gwC.measureText(t).width/1000; _gw.set(q,v) } return v }
+function gridWrap(root){
+  if(!_gwC)_gwC=document.createElement("canvas").getContext("2d"); if(!("fontKerning" in _gwC))return;
+  const G=.125, CJ=/[\u2e80-\u9fff\uf900-\ufaff\uff00-\uffef]/, NS=/[，。、；：！？）」』】》〉…—,.;:!?)\]}%％”’·～\u200b\u2060]/, NE=/[（「『【《〈(\[{“‘]/, HP=/[，。、,.]/;
+  root.querySelectorAll("div[data-pid]").forEach(d=>{
+    if(!d.offsetWidth||d.closest("td")||d.dataset.dist||!/[A-Za-z0-9]/.test(d.textContent))return;
+    const cs=getComputedStyle(d), W=parseFloat(cs.width)+(cs.boxSizing==="border-box"?0:(parseFloat(cs.paddingLeft)||0)+(parseFloat(cs.paddingRight)||0)), box=d.getBoundingClientRect(), k=box.width/W; if(!(k>0))return;
+    const ch=[]; let size=0;
+    const tw=document.createTreeWalker(d,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT);
+    for(let n;n=tw.nextNode();){
+      if(n.nodeType===1){ if(n.localName==="br"||n.localName==="math"||n.dataset.tab||/Cambria Math/.test(n.style.fontFamily))return; continue }
+      const p=n.parentElement; if(p.closest("[data-bu]"))continue;
+      const c=getComputedStyle(p), sz=parseFloat(c.fontSize), t=n.nodeValue; if(!t)continue;
+      if(t.includes("\t")||/^(pre|nowrap)$/.test(c.whiteSpace)||parseFloat(c.letterSpacing))return; if(/\S/.test(t)){ if(size&&Math.abs(size-sz)>.01)return; size=sz }
+      const f=`${c.fontStyle} ${c.fontWeight} 1000px ${c.fontFamily}`, kn=c.fontKerning!=="none";
+      for(let i=0;i<t.length;i++)ch.push({n,i,c:t[i],f,kn,s:sz}) }
+    if(ch.length<4||!size)return;
+    const R=document.createRange(), rc=j=>{ const q=ch[j]; R.setStart(q.n,q.i); R.setEnd(q.n,q.i+1); const r=R.getClientRects(); return r[r.length-1] };
+    const mid=j=>{ const r=rc(j); return r?(r.top+r.bottom)/2:null }, H=size*k*.5;
+    const lines=()=>{ const o=[0]; let a=0; while(a<ch.length){ const y=mid(a); if(y===null)return null; let lo=a, hi=ch.length; while(hi-lo>1){ const m=(lo+hi)>>1, v=mid(m); if(v===null)return null; if(v-y>H)hi=m; else lo=m } if(hi>=ch.length)break; o.push(hi); a=hi } return o };
+    const wd=(a,b,g)=>{ while(b>a&&/[\s\u200b\u2060]/.test(ch[b-1].c))b--; if(d.dataset.hp&&b>a&&HP.test(ch[b-1].c))b--; let t=0;
+      for(let i=a;i<b;i++){ const q=ch[i]; if(q.w===undefined){ q.w=gwW(q.f,q.c,"none")*q.s; const pv=ch[i-1]; q.k=!q.kn||!pv||pv.f!==q.f?0:(gwW(q.f,pv.c+q.c,"normal")-gwW(q.f,pv.c,"none")-gwW(q.f,q.c,"none"))*size }
+        t+=(g?Math.floor(q.w/G+.5)*G:q.w)+(i>a?q.k:0) } return t };
+    const chunk=j=>{ while(j<ch.length-1){ const c=ch[j++].c, n=ch[j].c; if(/\s/.test(n))break; if(/[-–]/.test(c)&&!/\d/.test(n))break; if((CJ.test(c)||CJ.test(n))&&!NS.test(n)&&!NE.test(c)&&!/[\u200b\u2060]/.test(c))return j; if(j===ch.length-1)return ch.length } return j };
+    const pl=parseFloat(cs.paddingLeft)||0, pr=parseFloat(cs.paddingRight)||0, ctr=!/^(left|start|justify)$/.test(cs.textAlign);
+    const x0=ctr?pl+(parseFloat(cs.textIndent)||0):(rc(0).left-box.left)/k, full=W-pr+(parseFloat(cs.marginRight)||0); // full：不含容許量的右邊界
+    const check=L=>{ let bad=0, need=null; for(let i=0;i<L.length;i++){ const a=L[i], b=i+1<L.length?L[i+1]:ch.length, av=full-(i?pl:x0), lim=Math.floor(av/G+1e-4)*G+1e-6;
+        const e=wd(a,b,0); if(e>av-3&&wd(a,b,1)>lim){ if(e<=av+1.2&&/\s/.test(ch.slice(a,b).map(q=>q.c).join("").trim())){ bad++; if(need===null)need=e-av-.03 } }
+        else if(b<ch.length){ const c=chunk(b), e2=wd(a,c,0); if(e2<av+3&&wd(a,c,1)<=lim){ bad++; if(need===null)need=e2-av+.03 } } } return [bad,need] };
+    let L=lines(); if(!L)return; const s=check(L); if(!s[0]||Math.abs(s[1])>1.5)return;
+    const keep=d.style.marginRight; d.style.marginRight=(-s[1]).toFixed(3)+"px"; L=lines(); const e=L&&check(L);
+    if(!e||e[0]>=s[0])d.style.marginRight=keep; else d.dataset.gw="1";
+  });
+}
+function fitSaved(root){
+  root.querySelectorAll("[data-saved]").forEach(box=>{
+    const inner=box.firstElementChild; if(!inner||!box.clientHeight)return; const cs=getComputedStyle(box), avail=parseFloat(box.style.height)-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);
+    const ps=[...inner.children].map(d=>{ const sp=[...d.querySelectorAll("span")].filter(x=>!x.children.length&&x.textContent.trim()), fs=Math.max(0,...sp.map(x=>parseFloat(getComputedStyle(x).fontSize)||0)); return {d,sp,lh:fs*(+d.dataset.lh||1.2),h:d.offsetHeight} }).filter(p=>p.sp.length&&p.h>p.lh*1.5);
+    if(!ps.length)return; const lh=Math.min(...ps.map(p=>p.lh)), fits=()=>inner.offsetHeight<=avail+lh*0.5; if(fits())return;
+    for(const p of ps)p.sp=p.sp.map(x=>({x,o:x.style.letterSpacing,b:parseFloat(getComputedStyle(x).letterSpacing)||0,f:parseFloat(getComputedStyle(x).fontSize)}));
+    const set=(p,k)=>p.sp.forEach(q=>{q.x.style.letterSpacing=k?(q.b-q.f*k)+"px":q.o}); let ok=false;
+    for(let k=0.004;k<=0.0401&&!ok;k+=0.004){ for(const p of ps)if(!p.done){ set(p,k); if(p.d.offsetHeight<p.h-p.lh*0.5)p.done=true } ok=fits() }
+    for(const p of ps)if(!ok||!p.done)set(p,0) // 沒有因此少一行的段落不必縮
   });
 }
 function fitAutofit(root){
@@ -3234,9 +3322,10 @@ function renderPara(p,cx){
   const pPr=kid(p,NS.a,"pPr"); const lvl=+(pPr&&pPr.getAttribute("lvl")||0);
   const chain=cx.chainAt(lvl);
   const div=document.createElement("div"); div.style.cssText=cx.cell?"line-break:strict;":"overflow-wrap:break-word;line-break:strict;"; // 表格裡稍微超出的英數字，PowerPoint 不會從中間切開（例如編號「(10.8-1)」）
+  if(!cx.cell&&wrap)div.style.marginRight="-.1px"; // 剛好塞滿一行的句子，字寬加總會有百分之幾 pt 的小數誤差，留一點容許量才不會多換一行
   div.dataset.pid=paraId(p); // 搜尋用：畫面上的段落對回檔案裡的段落（縮圖複製後也還在）
   if(chainAttr(chain,pPr,"hangingPunct")==="1")div.dataset.hp="1";
-  const algn=chainAttr(chain,pPr,"algn"); div.style.textAlign={ctr:"center",r:"right",just:"justify",dist:"justify",justLow:"justify",l:"left"}[algn]||"left"; if(algn==="dist")div.style.textAlignLast="justify"; /* 均分對齊：連最後一行也撐滿 */
+  const algn=chainAttr(chain,pPr,"algn"); div.style.textAlign={ctr:"center",r:"right",just:"justify",dist:"justify",justLow:"justify",l:"left"}[algn]||"left"; if(algn==="dist"){div.style.textAlignLast="justify"; div.dataset.dist="1"} /* 均分對齊：連最後一行也撐滿 */
   const marL=(+chainAttr(chain,pPr,"marL")||0)/EMU_PT, ind=(+chainAttr(chain,pPr,"indent")||0)/EMU_PT;
   let bullet=null, numbered=false;
   for(const k of Object.keys(counters))if(+k>lvl)delete counters[k];
@@ -3293,6 +3382,7 @@ function renderPara(p,cx){
     if(bl){const z=sizeOf(rPr)*0.66; span.dataset.base=z; span.style.fontSize=(z*fscale)+"px"; span.style.verticalAlign=(bl/100000/0.66).toFixed(3)+"em"; span.style.lineHeight="0"}
     const bold=chainDefRPr(chain,pPr,rPr,s=>s.getAttribute("b")); if(bold==="1")span.style.fontWeight="700";
     const it=chainDefRPr(chain,pPr,rPr,s=>s.getAttribute("i")); if(it==="1")span.style.fontStyle="italic";
+    {const kn=+(chainDefRPr(chain,pPr,rPr,s=>s.getAttribute("kern"))||S.defKern||0); if(!kn||sizeOf(rPr)<kn/100)span.style.fontKerning="none"} // 字距調整：PowerPoint 只在有設 kern、字級又達到門檻時才做，瀏覽器則是一律做
     const u=chainDefRPr(chain,pPr,rPr,s=>s.getAttribute("u")); if(u&&u!=="none")span.style.textDecoration="underline";
     const col=chainDefRPr(chain,pPr,rPr,s=>{const sf=kid(s,NS.a,"solidFill");return sf?colorOf(sf):null});
     span.style.color=col||"#000";
@@ -3346,6 +3436,7 @@ function renderText(box,sp,tx,slideObj,inh){
   const fscale=na&&na.getAttribute("fontScale")?+na.getAttribute("fontScale")/100000:1;
   if(na){box.dataset.autofit="1";box.dataset.fs=fscale;box.dataset.lr=na.getAttribute("lnSpcReduction")?+na.getAttribute("lnSpcReduction")/100000:0}
   const wrap=bpa("wrap","square")!=="none";
+  if(wrap&&kid(bp,NS.a,"spAutoFit")&&path(sp,"p:spPr","a:xfrm","a:ext")&&savedSame(sp,tx))box.dataset.saved="1";
   const inner=document.createElement("div"); inner.style.cssText="width:100%;display:flow-root;"+(wrap?"":"white-space:nowrap;");
   const counters={};
   for(const p of shapeParas(sp))inner.appendChild(renderPara(p,{chainAt:lvl=>styleChain(slideObj,sp,tx,lvl),slideObj,wrap,fscale,counters,first:!inner.children.length}));
@@ -3410,9 +3501,9 @@ async function _renderSlide(idx,host,opts={}){
   host.replaceChildren(el);
   eqWrap(el);
   fit(host);
-  fitAutofit(el);
+  fitAutofit(el); gridWrap(el); fitSaved(el);
   hangPunct(el);
-  lpxShift(el);   layoutTabs(el); eqSqueeze(el); if(document.fonts&&document.fonts.status!=="loaded")document.fonts.ready.then(()=>{ if(el.isConnected){layoutTabs(el); eqSqueeze(el)} }); // 字型載入後寬度會變，Tab 要重量
+  lpxShift(el);   layoutTabs(el); eqSqueeze(el); distWord(el); if(document.fonts&&document.fonts.status!=="loaded")document.fonts.ready.then(()=>{ if(el.isConnected){layoutTabs(el); eqSqueeze(el); distWord(el)} }); // 字型載入後寬度會變，Tab 要重量
   el._ready=hookImages(el,!!opts.hi);
   if(host.id==="preview"){mvShow(el); if(UI.mode==="edit")debounce("shpPane",()=>buildShapePane(),60)}
   return el;
@@ -3430,7 +3521,7 @@ function fit(host){
   const w=S.size.cx/EMU_PT,h=S.size.cy/EMU_PT;
   const ar=(w/h).toFixed(4); if(fit._ar!==ar){fit._ar=ar; document.documentElement.style.setProperty('--ar',ar)} // 只在比例改變時設定：每次都設會逼整頁重算樣式
   const bw=host.clientWidth||host.parentElement.clientWidth; if(!bw)return; const k=bw/w; const ks=String(k);
-  if(el.dataset.ltPending&&host.offsetParent){layoutTabs(el); eqSqueeze(el)}
+  if(el.dataset.ltPending&&host.offsetParent){layoutTabs(el); eqSqueeze(el); distWord(el)}
   if(el._k!==ks){el._k=ks; el.style.transform=`scale(${k})`; el.style.setProperty("--k",k)} const hh=(h*k)+"px"; if(host.style.height!==hh)host.style.height=hh;
 }
 
@@ -3440,6 +3531,7 @@ const timers={};
 function debounce(key,fn,ms){clearTimeout(timers[key]);timers[key]=setTimeout(fn,ms)}
 
 async function buildThumbs(){
+  document.documentElement.style.setProperty("--ar",fit._ar=(S.size.cx/S.size.cy).toFixed(4));
   const box=$("#thumbs"); box.innerHTML="";
   S.slides.forEach((s,i)=>{
     const d=document.createElement("div"); d.className="thumb"; d.dataset.i=i;
@@ -4497,7 +4589,7 @@ const HELP=[
  [IC_PLUS+IC_TRASH,"新增／刪除段落","＋ 在下方加一段；垃圾桶刪除目前這一段。"],
  ["上方列",null,null],
  [SV('<path d="M6 4L3 7l3 3M3 7h7a4 4 0 010 8H7"/>')+SV('<path d="M12 4l3 3-3 3M15 7H8a4 4 0 000 8h3"/>'),"上一步／下一步","最多 50 步；換圖片後，之前的步驟無法還原。"],
- [SV('<circle cx="8" cy="8" r="5"/><path d="M12 12l3.5 3.5"/>'),"搜尋與取代","找投影片、表格和講稿裡的字；電腦可以按 Ctrl+F。圖片和圖表裡的字找不到。按搜尋列左邊的雙箭頭可以取代。"],
+ [SV('<circle cx="8" cy="8" r="5"/><path d="M12 12l3.5 3.5"/>'),"搜尋與取代","找投影片、表格和講稿裡的字；電腦可以按 Ctrl+F。圖片和圖表裡的字找不到。按搜尋列左邊的雙箭頭可以取代；「全字」打開時，找 the 不會找到 other。"],
  ["Aa","全域字型","一次改整份簡報的中文與英數字型。"],
  ["PDF","匯出 PDF",""],
  [SV('<circle cx="9" cy="9" r="6.5"/><path d="M9 2.5a6.5 6.5 0 010 13z" fill="currentColor"/>'),"深色模式",""],
@@ -4656,7 +4748,7 @@ async function makePdfBlob(label,qk){
   const Q=PDFQ[qk||store.get("pptxnotes.pdfq","std")]||PDFQ.std;
   const W=S.size.cx/EMU_PT,Hh=S.size.cy/EMU_PT, sc=Math.min(Q.sc,2400/W);
   const css=[...document.styleSheets].map(ss=>{try{return [...ss.cssRules].filter(r=>r.type!==CSSRule.MEDIA_RULE||!/print/.test(r.conditionText||r.media.mediaText)).map(r=>r.cssText).join("\n")}catch(e){return ""}}).join("\n");
-  try{await Promise.all(['TinosEmb','ArimoEmb','CarlitoEmb','CaladeaEmb','GelasioEmb','SelawikEmb','SelawikLightEmb'].flatMap(f=>[['normal',400],['italic',400],['normal',700],['italic',700]].map(([st,w])=>document.fonts.load(`${st} ${w} 16px ${f}`).catch(()=>{}))).concat(document.fonts.load('16px SymEmb','∇').catch(()=>{})))}catch(e){logErr("內嵌字型載入失敗",e)}
+  try{await Promise.all(['TinosEmb','ArimoEmb','CarlitoEmb','CaladeaEmb','GelasioEmb','SelawikEmb','SelawikLightEmb','JhEmb','JhLightEmb','CarlitoLtEmb'].flatMap(f=>[['normal',400],['italic',400],['normal',700],['italic',700]].map(([st,w])=>document.fonts.load(`${st} ${w} 16px ${f}`).catch(()=>{}))).concat(document.fonts.load('16px SymEmb','∇').catch(()=>{})))}catch(e){logErr("內嵌字型載入失敗",e)}
   const host=document.createElement("div"); host.className="slidebox"; host.style.cssText=`position:absolute;left:-99999px;top:0;width:${W}px`; document.body.appendChild(host);
   const pages=[];
   try{
@@ -4751,7 +4843,9 @@ $("#mmDark").onclick=e=>{e.stopPropagation();applyDark(!document.body.classList.
 const FD={open:false,q:"",hits:[],cur:-1};
 /* 比對前先統一：不分大小寫、全形半形，公式的斜體字母當一般字母；map 記住每個字原本的位置 */
 function fdNorm(t){ let s=""; const map=[]; for(let i=0;i<t.length;){ const c=String.fromCodePoint(t.codePointAt(i)); if(!/[\u200B\u2060]/.test(c)){ const n=/[\s↵]/.test(c)?" ":c.normalize("NFKC").toLowerCase(); for(let k=0;k<n.length;k++)map.push(i); s+=n } i+=c.length } map.push(t.length); return {s,map} }
-function fdFind(t,q){ const {s,map}=fdNorm(t), o=[]; for(let i=s.indexOf(q);i>=0;i=s.indexOf(q,i+q.length)){ let e=map[i+q.length-1]; e+=String.fromCodePoint(t.codePointAt(e)).length; o.push([map[i],e]) } return o }
+/* 全字相符：找到的字前後如果緊接著英數字（或希臘字母）就不算；中文沒有「單字」的界線，所以不受影響 */
+const FDW=/[\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}\p{Nd}_]/u, fdGlue=(a,b)=>!!a&&!!b&&FDW.test(a)&&FDW.test(b);
+function fdFind(t,q){ const {s,map}=fdNorm(t), o=[]; for(let i=s.indexOf(q);i>=0;i=s.indexOf(q,i+q.length)){ if(FD.word&&(fdGlue(s[i-1],q[0])||fdGlue(q[q.length-1],s[i+q.length])))continue; let e=map[i+q.length-1]; e+=String.fromCodePoint(t.codePointAt(e)).length; o.push([map[i],e]) } return o }
 function fdSegs(p){ const o=[]; let n=0; const add=(t,node)=>{o.push({s:n,e:n+t.length,t,node}); n+=t.length}; // node 有值的才能取代；換行、頁碼欄位、公式只能搜尋
   for(const c of p.children){ if(c.localName==="br")add("\n"); else if(c.localName==="r"){const x=kid(c,NS.a,"t"); if(x)add(x.textContent,x)} else if(c.localName==="fld"){const x=kid(c,NS.a,"t"); if(x)add(x.textContent)} else if(isMathEl(c))for(const x of c.getElementsByTagNameNS(NS.m,"t"))add(x.textContent) } return o }
 const fdPara=p=>fdSegs(p).map(x=>x.t).join("");
@@ -4766,7 +4860,7 @@ function fdCount(){ $("#findOne").disabled=$("#findAll").disabled=!FD.hits.lengt
 function fdList(){ const L=$("#findList"), MAX=300, f=document.createDocumentFragment(); const sp=(c,t)=>{const e=document.createElement("span"); e.className=c; e.textContent=t; return e};
   FD.hits.slice(0,MAX).forEach((h,i)=>{ const b=document.createElement("button"); b.type="button"; b.dataset.i=i; const tx=sp("tx",""), a=Math.max(0,h.a-14), m=document.createElement("mark"), cl=t=>t.replace(/[\n↵]/g," "); m.textContent=cl(h.t.slice(h.a,h.b));
     tx.append((a?"…":"")+cl(h.t.slice(a,h.a)),m,cl(h.t.slice(h.b,h.b+36))+(h.b+36<h.t.length?"…":"")); b.append(sp("pg",h.pg+1),sp("wh",h.wh),tx); b.onclick=()=>{ $("#findBar").classList.add("shut"); fdGo(i) }; f.appendChild(b) });
-  if(FD.q&&!FD.hits.length)f.appendChild(sp("hint","找不到。圖片和圖表裡的字搜尋不到。")).style.display="block"; if(FD.hits.length>MAX)f.appendChild(sp("hint",`只列出前 ${MAX} 筆，其他的用上下箭頭看，或多打幾個字。`)).style.display="block";
+  if(FD.q&&!FD.hits.length)f.appendChild(sp("hint",FD.word?"找不到完全相符的字，可以關掉「全字」再試。":"找不到。圖片和圖表裡的字搜尋不到。")).style.display="block"; if(FD.hits.length>MAX)f.appendChild(sp("hint",`只列出前 ${MAX} 筆，其他的用上下箭頭看，或多打幾個字。`)).style.display="block";
   L.replaceChildren(f); fdCount() }
 /* 在一個元素裡找出 q 的位置，轉成可以上色的範圍（文字可能分散在好幾個 span 裡） */
 function fdRanges(el,q){ const ns=[], w=document.createTreeWalker(el,4); let t=""; for(let n;n=w.nextNode();){ if(n.parentNode.closest("[data-bu]"))continue; ns.push([t.length,n]); t+=n.data }
@@ -4817,12 +4911,26 @@ $("#findOne").onclick=fdOne; $("#findAll").onclick=fdAll; $("#findW").addEventLi
 $("#findT").onclick=()=>{ const on=$("#findBar").classList.toggle("rep"); $("#findT").setAttribute("aria-expanded",on); if(on&&!matchMedia("(hover:none)").matches)$("#findW").focus() };
 $("#btnFind").onclick=()=>FD.open?fdClose():fdOpen(); $("#findX").onclick=fdClose; $("#findPrev").onclick=()=>fdStep(-1); $("#findNext").onclick=()=>fdStep(1);
 $("#findN").onclick=()=>$("#findBar").classList.toggle("shut"); $("#findQ").addEventListener("focus",()=>$("#findBar").classList.remove("shut"));
+$("#findF").onclick=()=>{ FD.word=!FD.word; $("#findF").classList.toggle("on",FD.word); $("#findF").setAttribute("aria-pressed",FD.word); FD.cur=-1; FD.hits=[]; $("#findBar").classList.remove("shut"); fdSearch(); fdList(); fdPaint() };
 $("#findQ").addEventListener("input",()=>{ clearTimeout(FD.t); FD.t=setTimeout(()=>{ FD.cur=-1; FD.hits=[]; $("#findBar").classList.remove("shut"); fdSearch(); fdList(); fdPaint() },120) });
 $("#findQ").addEventListener("keydown",e=>{ if(e.key==="Enter"&&!e.isComposing){ e.preventDefault(); clearTimeout(FD.t); fdStep(e.shiftKey?-1:1); if(matchMedia("(hover:none)").matches)$("#findQ").blur() } }); // 注音選字時的 Enter 不算
 document.addEventListener("keydown",e=>{ if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&e.key.toLowerCase()==="f"&&document.body.classList.contains("loaded")&&$("#fsView").hidden){ e.preventDefault(); fdOpen() } else if(e.key==="Escape"&&FD.open&&!e.isComposing){ e.stopImmediatePropagation(); fdClose() } },true);
 addEventListener("resize",()=>{ fdPlace(); if(FD.open)fdPaint() }); if(window.visualViewport)visualViewport.addEventListener("resize",fdPlace); $("#notesEdit").addEventListener("input",()=>{ const o=$("#notesHl"); if(o)o.remove(); clearTimeout(FD.nt); if(FD.open)FD.nt=setTimeout(()=>{ if(FD.open){fdSearch();fdCount();fdPaint()} },600) }); // 打字時先拿掉標示，停下來（講稿也存好了）再重畫
 document.addEventListener("pointerdown",e=>{ if(FD.open&&!e.target.closest("#findBar,#btnFind"))$("#findBar").classList.add("shut") },true); // 點別的地方：清單收起，搜尋列留著
 if(window.ResizeObserver)new ResizeObserver(()=>{ if(FD.open&&FD.q)fdPaint() }).observe($("#notesEdit"));
+/* 縮圖列的卷軸：按住後不管滑鼠移到哪裡都跟著走，放開才結束。縮圖在左側是直的，在上側是橫的 */
+{ const box=$("#thumbs"), bar=$("#thBar"), th=bar.firstElementChild; let grab=null, raf=0, was=null;
+  const V={len:"clientHeight",all:"scrollHeight",pos:"scrollTop",at:"clientY",a:"top",b:"bottom",css:"height",tr:"translateY"}, X={len:"clientWidth",all:"scrollWidth",pos:"scrollLeft",at:"clientX",a:"left",b:"right",css:"width",tr:"translateX"};
+  const ax=()=>PV_MQ.matches?X:V;
+  const size=A=>{ const L=bar[A.len], all=box[A.all], see=box[A.len]; return {L,max:all-see,n:Math.max(30,Math.round(L*see/Math.max(1,all)))} };
+  const draw=()=>{ raf=0; if(!bar.offsetWidth)return; const A=ax(), {L,max,n}=size(A); if(was!==A){was=A; th.style.width=th.style.height=""} th.hidden=max<=1; if(th.hidden)return; th.style[A.css]=n+"px"; if(grab===null)th.style.transform=`${A.tr}(${Math.round((L-n)*Math.min(1,box[A.pos]/max))}px)` };
+  const later=()=>{ if(!raf)raf=requestAnimationFrame(draw) };
+  const drag=e=>{ const A=ax(), {L,max,n}=size(A), t=Math.max(0,Math.min(L-n,e[A.at]-bar.getBoundingClientRect()[A.a]-grab)); th.style.transform=`${A.tr}(${t}px)`; box[A.pos]=L>n?t/(L-n)*max:0 };
+  bar.addEventListener("pointerdown",e=>{ if(e.button||th.hidden)return; e.preventDefault(); const A=ax(), q=th.getBoundingClientRect(), p=e[A.at]; grab=p>=q[A.a]&&p<=q[A.b]?p-q[A.a]:(q[A.b]-q[A.a])/2; bar.setPointerCapture(e.pointerId); bar.classList.add("on"); drag(e) }); // 點在空白處：直接跳到那裡，也可以接著拖
+  bar.addEventListener("pointermove",e=>{ if(grab!==null)drag(e) });
+  const end=()=>{ if(grab===null)return; grab=null; bar.classList.remove("on"); later() }; bar.addEventListener("pointerup",end); bar.addEventListener("pointercancel",end); bar.addEventListener("lostpointercapture",end);
+  bar.addEventListener("wheel",e=>{ box[ax().pos]+=(e.deltaY||e.deltaX)*(e.deltaMode===1?40:1); e.preventDefault() },{passive:false});
+  box.addEventListener("scroll",later,{passive:true}); PV_MQ.addEventListener("change",()=>{grab=null; later()}); new MutationObserver(later).observe(box,{childList:true,subtree:true,attributes:true,attributeFilter:["class","style"]}); if(window.ResizeObserver){const ro=new ResizeObserver(later); ro.observe(box); ro.observe(bar)} }
 /* 滑動翻頁：左右、上下兩組各自開關。往左或往上滑＝下一頁 */
 const SW={h:store.get("pptxnotes.swH","1")==="1", v:store.get("pptxnotes.swV","1")==="1"};
 function swipeDir(dx,dy,dt,vert){ if(dt>=700)return 0; const ax=Math.abs(dx), ay=Math.abs(dy);
@@ -4875,7 +4983,7 @@ async function ufRegister(){
   _kaiOK=null; _kaiSc.clear(); _kpD.clear();
 }
 async function ufSave(){ try{ await DB.set("userFonts",UF.list.map(u=>({id:u.id,file:u.file,names:u.names,data:u.data}))) }catch(e){toast("字體存不下來："+(e.message||e),4000)} }
-async function ufRefresh(){ await ufRegister(); if(document.body.classList.contains("loaded")){ try{S.deco.clear()}catch(e){logErr("字體更新失敗",e)} rcReset(); buildThumbs(); await goto(S.cur) } }
+async function ufRefresh(){ await ufRegister(); _has.clear(); if(document.body.classList.contains("loaded")){ try{S.deco.clear()}catch(e){logErr("字體更新失敗",e)} rcReset(); buildThumbs(); await goto(S.cur) } }
 function ufRender(){
   const box=$("#fmList"); box.innerHTML="";
   if(!UF.list.length){const d=document.createElement("div"); d.className="empty"; d.textContent="還沒有載入字體。按下面的「加入字體檔」，選擇手機或平板裡的 .ttf／.otf 檔。"; box.appendChild(d); return}
@@ -5333,7 +5441,7 @@ function rcGet(i){ for(const x of $("#rMini").children)if(+x.dataset.ri===i)retu
 function rcMake(i,bw){ const th=$("#thumbs").children[i], src=th&&th.querySelector(".slidebox"); if(!(src&&src._done&&src.firstElementChild&&!src._stale))return null;
   const c=src.firstElementChild.cloneNode(true); c.dataset.ri=i; c.style.visibility="hidden"; c._k="";
   if(bw){ const k=bw/(S.size.cx/EMU_PT); c._k=String(k); c.style.transform=`scale(${k})`; c.style.setProperty("--k",k) }
-  $("#rMini").appendChild(c); if(c.dataset.ltPending){layoutTabs(c); eqSqueeze(c)} /* 縮圖收起時縮圖是在隱藏狀態排的版，複製過來後要在看得到時重排 */ hookImages(c,true); return c }
+  $("#rMini").appendChild(c); if(c.dataset.ltPending){layoutTabs(c); eqSqueeze(c); distWord(c)} /* 縮圖收起時縮圖是在隱藏狀態排的版，複製過來後要在看得到時重排 */ hookImages(c,true); return c }
 function rcPrefetch(i){ const tk=rcPrefetch.tk=(rcPrefetch.tk||0)+1;
   (async()=>{ for(const j of [i+1,i-1]){ if(j<0||j>=S.slides.length)continue; await idleGate(); if(tk!==rcPrefetch.tk||UI.mode!=="read")return;
     if(!rcGet(j))rcMake(j,rMiniW()); await idleGate(); if(tk!==rcPrefetch.tk||UI.mode!=="read")return; rPagePrefetch(j) } })() }
